@@ -2,7 +2,7 @@
 body:has(.admin-wrap:not(.logged-in)) {
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
+  min-height: 85dvh;
 }
 
 /* Main admin card matching .detail-panel */
@@ -25,6 +25,37 @@ body:has(.admin-wrap:not(.logged-in)) {
   transition: max-width 0.2s ease;
 }
 
+body:has(.admin-wrap) > header {
+  position: static;
+  margin-top: 1.5rem;
+}
+
+body:has(.admin-wrap:not(.logged-in)) {
+  display: flex;
+  flex-direction: column;
+  min-height: 85dvh;
+  overflow-x: hidden;
+}
+
+.admin-wrap:not(.logged-in) {
+  position: relative;
+  margin: auto;
+}
+
+.admin-wrap:not(.logged-in)::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(440px, 85vw);
+  height: min(440px, 85vw);
+  transform: translate(-50%, -50%);
+  background: url("../assets/glass.png") center / contain no-repeat;
+  opacity: 0.06;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  z-index: -1;
+}
 .admin-wrap:not(.logged-in) {
   margin: auto;
 }
@@ -206,7 +237,6 @@ body:has(.admin-wrap:not(.logged-in)) {
   display: flex;
   align-items: center;
   gap: 0.8rem;
-  background: var(--card-detail-bg);
   border: 1px solid var(--card-detail-border);
   border-radius: 12px;
   padding: 0.5rem 0.7rem;
@@ -430,7 +460,6 @@ body:has(.admin-wrap:not(.logged-in)) {
   padding: 1.1rem 1.2rem;
   border: 1px solid var(--card-detail-border);
   border-radius: 14px;
-  background: var(--card-detail-bg);
 }
 
 .admin-recipe-fields legend {
@@ -593,7 +622,6 @@ textarea.admin-recipe-value,
   width: 100%;
   margin-top: 0;
 }
-
 .admin-variant {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -603,7 +631,6 @@ textarea.admin-recipe-value,
   padding: 1.1rem 1.2rem;
   border: 1px solid var(--card-detail-border);
   border-radius: 14px;
-  background: var(--card-detail-bg);
 }
 
 .admin-variant > legend {
@@ -722,7 +749,6 @@ textarea.admin-recipe-value,
   flex-direction: column;
   gap: 0.5rem;
   padding: 1rem;
-  background: rgba(255, 248, 239, 0.05);
   border: 1px solid var(--card-detail-border);
   border-radius: 12px;
 }
@@ -746,7 +772,6 @@ textarea.admin-recipe-value,
   padding: 0.85rem;
   border: 1px solid var(--card-detail-border);
   border-radius: 12px;
-  background: rgba(255, 248, 239, 0.05);
 }
 
 .admin-spirits-buttons {
@@ -874,9 +899,7 @@ textarea.admin-recipe-value,
 /* Admin timeline preview */
 .admin-timeline {
   padding: 1.25rem;
-  border: 1px solid var(--card-detail-border);
   border-radius: 14px;
-  background: var(--card-detail-bg);
   color: var(--surface);
 }
 
@@ -888,7 +911,7 @@ textarea.admin-recipe-value,
 
 .admin-timeline-intro {
   margin: 0.5rem 0 1.5rem;
-  color: var(--text-muted);
+  color: var(--text);
   font-size: 1rem;
 }
 
@@ -1170,7 +1193,6 @@ textarea.admin-recipe-value,
   padding: 1.1rem 1.2rem;
   border: 1px solid var(--card-detail-border);
   border-radius: 14px;
-  background: var(--card-detail-bg);
 }
 
 .admin-taste-fields > legend {

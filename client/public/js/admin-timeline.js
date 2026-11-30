@@ -13,8 +13,8 @@ export function renderAdminTimeline(container, drinks) {
       .map((drink) => typeof drink.theme === "string" ? drink.theme.trim() : "")
       .filter(Boolean),
   ).size;
-  document.getElementById("admin-timeline-intro").textContent =
-    `Ni har under åren gjort ${drinks.length} drinkar med ${themeCount} olika teman! ` +
+  document.getElementById("admin-timeline-intro").innerHTML =
+  `Ni har under åren gjort <strong>${drinks.length}</strong> drinkar med <strong>${themeCount}</strong> olika teman! ` +
     "Här kan ni kika igenom tidslinjen för Dalgards drinkar.";
 
   if (!drinks.length) {

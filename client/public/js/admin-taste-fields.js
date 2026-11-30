@@ -18,7 +18,7 @@ export function createTasteFields(options = {}) {
       ? "Den sparade profilen kunde inte tolkas. Den behålls tills du väljer nya värden eller rensar profilen."
       : count > 0 && count < 5
         ? `${count} av 5 värden valda.`
-        : "Valfritt.";
+        : "";
   }
   TASTE_LABELS.forEach((label, index) => {
     const row = document.createElement("fieldset");
