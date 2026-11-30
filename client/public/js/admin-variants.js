@@ -12,10 +12,10 @@ export function createDrinkVariants() {
     variant.dataset.variantId = String(id);
     variant.innerHTML = `
       <legend>Drink 2</legend>
-      <button type="button" class="admin-recipe-remove admin-action-remove admin-variant-remove" aria-label="Ta bort denna drink">Ta bort Drink 2</button>
+      <button type="button" class="btn btn-danger admin-recipe-remove admin-action-remove admin-variant-remove" aria-label="Ta bort denna drink">Ta bort Drink 2</button>
       <div class="filter-group full-width">
         <label for="variant-name-${id}">Drinknamn</label>
-        <input type="text" id="variant-name-${id}" class="admin-variant-name" value="">
+        <input type="text" id="variant-name-${id}" class="input admin-variant-name" value="">
       </div>
       <fieldset class="admin-recipe-fields full-width">
         <legend class="admin-recipe-legend">
@@ -29,24 +29,25 @@ export function createDrinkVariants() {
         </legend>
         <div id="variant-ingredients-${id}" class="admin-recipe-rows"></div>
         <div class="admin-recipe-actions">
-          <button type="button" class="admin-recipe-add variant-add-ingredient">+ Lägg till ingrediens</button>
-          <button type="button" class="admin-recipe-add variant-add-ingredient-heading">+ Lägg till rubrik</button>
+          <button type="button" class="btn btn-secondary admin-recipe-add variant-add-ingredient">+ Lägg till ingrediens</button>
+          <button type="button" class="btn btn-secondary admin-recipe-add variant-add-ingredient-heading">+ Lägg till rubrik</button>
         </div>
       </fieldset>
       <fieldset class="admin-recipe-fields full-width">
         <legend>Gör så här</legend>
         <div id="variant-steps-${id}" class="admin-recipe-rows"></div>
         <div class="admin-recipe-actions">
-          <button type="button" class="admin-recipe-add variant-add-step">+ Lägg till steg</button>
-          <button type="button" class="admin-recipe-add variant-add-step-heading">+ Lägg till rubrik</button>
+          <button type="button" class="btn btn-secondary admin-recipe-add variant-add-step">+ Lägg till steg</button>
+          <button type="button" class="btn btn-secondary admin-recipe-add variant-add-step-heading">+ Lägg till rubrik</button>
         </div>
       </fieldset>
       <fieldset class="admin-taste-fields full-width">
         <legend>Smakprofil</legend>
         <p class="admin-taste-hint" role="status" aria-live="polite"></p>
         <div id="variant-taste-${id}" class="admin-taste-rows"></div>
-        <button type="button" class="admin-recipe-remove admin-action-remove variant-taste-clear" aria-label="Rensa smakprofil">Rensa smakprofil</button>
+        <button type="button" class="btn btn-danger admin-recipe-remove admin-action-remove variant-taste-clear" aria-label="Rensa smakprofil">Rensa smakprofil</button>
       </fieldset>`;
+
 
     container.appendChild(variant);
     const name = variant.querySelector(".admin-variant-name");
