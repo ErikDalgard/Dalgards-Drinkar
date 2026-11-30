@@ -15,6 +15,23 @@ export function createSearchSuggestions(onSelect) {
     let active = -1;
     let dismissed = false;
 
+    function scrollSearchIntoViewOnMobile() {
+        if (!window.matchMedia("(max-width: 767px)").matches) return;
+        const target = form || input;
+        const header = document.querySelector("header");
+        const headerOffset = header ? header.getBoundingClientRect().bottom + 12 : 76;
+        const rect = target.getBoundingClientRect();
+        const visibleHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+
+        if (rect.top > visibleHeight * 0.45) {
+            const targetTop = rect.top + window.scrollY;
+            window.scrollTo({
+                top: Math.max(0, targetTop - headerOffset),
+                behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+            });
+        }
+    }
+
     function syncClearButton() {
         clearButton.hidden = !input.value;
     }
@@ -80,6 +97,9 @@ export function createSearchSuggestions(onSelect) {
         });
         popup.hidden = matches.length === 0;
         input.setAttribute("aria-expanded", String(matches.length > 0));
+        if (!popup.hidden) {
+            scrollSearchIntoViewOnMobile();
+        }
     }
     input.addEventListener("input", () => {
         dismissed = false;

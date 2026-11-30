@@ -120,7 +120,7 @@ textarea {
   min-height: 78svh;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  align-items: center;
   border-bottom: 1px solid rgba(255, 255, 255, 0.25);
 
   background-image:
@@ -134,11 +134,11 @@ textarea {
   background-size: cover;
   background-position: center center;
   background-repeat: no-repeat;
-  justify-content: center;
-  align-items: center;
+
   margin-top: -5rem;
-  padding-top:5rem;
+  padding: 5rem 1.25rem 2.5rem;
 }
+
 
 header {
   position: sticky;
@@ -214,19 +214,16 @@ header h1:hover {
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: space-between; /* Trycker isär texten upptill och sök/knapp nertill */
   align-items: center;
-  gap: 2rem; /* Minsta tillåtna mellanrum på väldigt låga skärmar */
+  gap: 2rem;
   width: 100%;
-  grid-template-columns: none;
-  padding: clamp(8rem, 19vh, 13rem) 1.5rem 1.5rem;
+  padding: 2rem 1.5rem 1rem;
 }
-
 
 .intro-copy {
   max-width: 700px;
-  margin: 0 auto;
-  padding: 0;
+  margin-block: auto;
+  padding: 0 0 1rem; /* Subtle optical upward shift */
   color: var(--text-on-bg);
   font-size: 1.3rem;
   font-weight: 500;
@@ -234,6 +231,11 @@ header h1:hover {
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
   text-align: center;
 }
+
+.hero-actions {
+  margin-bottom: 1.5rem; /* Desktop: sits near the bottom with breathing room; decrease to push lower */
+}
+
 
 .hero-title {
   font-size: clamp(2.6rem, 6vw, 4.5rem);
@@ -265,6 +267,7 @@ header h1:hover {
 
 @media (max-width: 650px) {
   .hero-wrapper {
+    padding: 6.5rem 1rem 1.25rem;
     background-position: 94% center;
     background-image:
       linear-gradient(
@@ -273,18 +276,21 @@ header h1:hover {
         rgba(24, 15, 9, 0.28) 55%,
         rgba(24, 15, 9, 0.48) 100%
       ),
-    url('../assets/bg.JPG');
+      url('../assets/bg.JPG');
   }
 
   .brand-header {
     padding: 0.45rem 1.25rem;
     background: var(--brand-gradient);
     width: 100%;
+  }
 
   .intro-wrap {
-    max-width: 100%;
-    padding: clamp(7rem, 20vh, 10rem) 1.25rem 1.5rem;
+    padding: 1.5rem 0.5rem 0;
+  }
 
+  .hero-actions {
+    margin-bottom: 0;
   }
 
   .intro-copy {
@@ -297,14 +303,12 @@ header h1:hover {
     font-size: clamp(2.4rem, 11vw, 3.4rem);
   }
 }
-}
-
 @media (max-width: 767px) {
   #filter-toggle-text {
     display: none;
   }
 
-  .hero-actions .filter-toggle {
+  .filter-toggle {
     width: 54px; /* Matches the 54px height for a clean square button */
     padding: 0;
     justify-content: center;
