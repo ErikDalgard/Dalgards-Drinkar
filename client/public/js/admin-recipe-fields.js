@@ -6,23 +6,54 @@ function createRecipeFields(kind, label, multiline, options = {}) {
   const idPrefix = options.idPrefix || `recipe-${kind}`;
   let nextId = 0;
 
-  function updateLabels() {
+function updateLabels() {
     let number = 0;
+    const isSingleEmpty =
+      container.children.length === 1 &&
+      !container.firstElementChild.querySelector(".admin-recipe-value").value.trim();
+
     [...container.children].forEach((row) => {
       const isHeading = row.dataset.type === "heading";
       if (isHeading) number = 0;
       else number++;
       const rowLabel = isHeading ? "Rubrik" : `${label} ${number}`;
       row.querySelector("label").textContent = rowLabel;
-      row.querySelector("select").setAttribute("aria-label", `Radtyp för ${rowLabel.toLowerCase()}`);
       row.querySelector("button").setAttribute("aria-label", `Ta bort ${rowLabel.toLowerCase()}`);
+      row.querySelector(".admin-drag-handle").style.visibility = isSingleEmpty ? "hidden" : "visible";
+      row.querySelector(".admin-recipe-remove").style.visibility = isSingleEmpty ? "hidden" : "visible";
     });
   }
-  function addRow(value = "", focus = false, type = "item") {
+
+  if (window.Sortable && !container.dataset.sortableReady) {
+    container.dataset.sortableReady = "true";
+    new Sortable(container, {
+      handle: ".admin-drag-handle",
+      animation: 160,
+      forceFallback: true,
+      fallbackOnBody: true,
+      fallbackTolerance: 3,
+      ghostClass: "is-dragging",
+      chosenClass: "is-drag-chosen",
+      dragClass: "is-drag-floating",
+      onEnd: updateLabels,
+    });
+  }
+
+function addRow(value = "", focus = false, type = "item") {
     const row = document.createElement("div");
     row.className = "admin-recipe-row";
+    row.dataset.type = type;
+    row.classList.toggle("admin-recipe-heading-row", type === "heading");
+
     const header = document.createElement("div");
     header.className = "admin-recipe-row-header";
+
+    const dragHandle = document.createElement("span");
+    dragHandle.className = "admin-drag-handle";
+    dragHandle.textContent = "⋮⋮";
+    dragHandle.title = "Dra för att ändra ordning";
+    dragHandle.setAttribute("aria-label", "Dra för att ändra ordning");
+
     const rowLabel = document.createElement("label");
     const input = document.createElement(multiline ? "textarea" : "input");
     input.id = `${idPrefix}-${nextId++}`;
@@ -30,36 +61,17 @@ function createRecipeFields(kind, label, multiline, options = {}) {
     input.className = "input admin-recipe-value";
     if (!multiline) input.type = "text";
     input.value = value;
-    const typeSelect = document.createElement("select");
-    typeSelect.className = "admin-recipe-type";
-    [["item", label], ["heading", "Rubrik"]].forEach(([value, text]) => {
-      const option = document.createElement("option");
-      option.value = value;
-      option.textContent = text;
-      typeSelect.appendChild(option);
-    });
-    function setType(value) {
-      row.dataset.type = value;
-      typeSelect.value = value;
-      row.classList.toggle("admin-recipe-heading-row", value === "heading");
-      input.placeholder = value === "heading" ? "T.ex. Bärsyrup" : multiline ? "Beskriv steget…" : "T.ex. 6 cl whiskey";
-      if (multiline) input.rows = value === "heading" ? 1 : 2;
-    }
-    setType(type);
-    typeSelect.addEventListener("change", () => {
-      setType(typeSelect.value);
-      updateLabels();
-    });
-    header.append(rowLabel, typeSelect);
+    input.placeholder = type === "heading" ? "T.ex. Bärsyrup" : multiline ? "Beskriv steget…" : "T.ex. 6 cl whiskey";
+    if (multiline) input.rows = type === "heading" ? 1 : 2;
+
+    header.append(rowLabel);
+
     const remove = document.createElement("button");
     remove.type = "button";
     remove.className = "admin-recipe-remove";
     remove.textContent = "Ta bort";
     remove.setAttribute("aria-label", `Ta bort ${rowLabel.textContent.toLowerCase()}`);
-    remove.hidden = !input.value.trim();
-    input.addEventListener("input", () => {
-      remove.hidden = !input.value.trim();
-    });
+    input.addEventListener("input", updateLabels);
     remove.addEventListener("click", () => {
       const rows = [...container.children];
       const index = rows.indexOf(row);
@@ -69,7 +81,7 @@ function createRecipeFields(kind, label, multiline, options = {}) {
       const next = container.children[Math.min(index, container.children.length - 1)];
       next.querySelector("input, textarea").focus();
     });
-    row.append(header, input, remove);
+    row.append(header, dragHandle, input, remove);
     container.appendChild(row);
     updateLabels();
     if (focus) input.focus();

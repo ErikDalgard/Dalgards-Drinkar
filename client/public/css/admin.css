@@ -487,16 +487,50 @@ body:has(.admin-wrap:not(.logged-in)) {
 
 .admin-recipe-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.35rem 0.6rem;
-  align-items: start;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.35rem 0.5rem;
+  align-items: center;
+}
+
+.admin-recipe-row-header {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.75rem;
 }
 
 .admin-recipe-row label {
-  grid-column: 1 / -1;
   color: var(--surface);
   font-size: 1rem;
   font-weight: 600;
+}
+
+.admin-drag-handle {
+  grid-column: 1;
+  grid-row: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 44px;
+  color: rgba(255, 248, 239, 0.45);
+  font-size: 1.15rem;
+  letter-spacing: -2px;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.admin-drag-handle:hover,
+.admin-drag-handle:active {
+  color: var(--surface);
+}
+
+.admin-drag-handle:active {
+  cursor: grabbing;
 }
 
 textarea.admin-recipe-value,
@@ -561,8 +595,14 @@ textarea.admin-recipe-value,
   padding: 0 0.9rem;
   font-size: 0.95rem;
 }
+.admin-recipe-row > .admin-recipe-value {
+  grid-column: 2;
+  grid-row: 2;
+}
 
 .admin-recipe-row > .admin-recipe-remove {
+  grid-column: 3;
+  grid-row: 2;
   align-self: center;
 }
 
@@ -575,6 +615,7 @@ textarea.admin-recipe-value,
   align-self: flex-start;
   margin-top: 0.3rem;
 }
+
 
 .admin-recipe-row-header {
   grid-column: 1 / -1;
@@ -1303,4 +1344,33 @@ textarea.admin-recipe-value,
 textarea.input {
   resize: vertical;
   field-sizing: content;
+}
+
+
+.admin-recipe-row.is-drag-floating {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  opacity: 0.95;
+  cursor: grabbing;
+  pointer-events: none;
+  z-index: 1000;
+}
+
+.admin-recipe-row.is-drag-floating .admin-recipe-value {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.6rem 0.85rem;
+    border: 1px solid var(--card-detail-border);
+    border-radius: 10px;
+    background: var(--card-detail-bg);
+    color: var(--surface);
+    font-family: inherit;
+    font-size: 1rem;
+    line-height: 1.4;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.admin-recipe-row.is-dragging {
+  opacity: 0.3;
 }
