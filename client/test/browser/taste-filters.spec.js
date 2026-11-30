@@ -49,9 +49,8 @@ test('taste filters follow the favorite and spirit controls, exclude missing pro
   await page.locator('#spirit-chip-list').getByRole('button', { name: 'Vodka', exact: true }).click();
   await expect(page.locator('#grid .card')).toHaveCount(0);
   await page.locator('#spirit-picker-toggle').click();
-  const applyFilters = page.getByRole('button', { name: 'Visa resultat', exact: true });
-  if (await applyFilters.isVisible()) {
-    await applyFilters.click();
+  if (page.viewportSize().width <= 650) {
+    await page.locator('#filter-panel').getByRole('button', { name: 'Visa resultat', exact: true }).click();
   } else {
     await page.locator('#filter-toggle').click();
   }
