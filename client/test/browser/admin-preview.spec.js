@@ -152,14 +152,22 @@ test('admin navigation separates views and keeps drafts when visiting filters', 
   expect(writes).toEqual([]);
 });
 
-test('recipe headings can be added, previewed and saved using the existing API fields', async ({ page }) => {
+test('recipe headings can be added, reordered, previewed and saved using the existing API fields', async ({ page }) => {
   await page.getByRole('button', { name: 'Redigera en drink', exact: true }).click();
   await page.locator('#edit-search').fill('Test Sour');
   await page.locator('.edit-search-result').click();
   for (const kind of ['ingredients', 'steps']) {
-    const first = page.locator(`#f-${kind} .admin-recipe-row`).first();
-    await first.locator('select').selectOption('heading');
-    await first.locator('.admin-recipe-value').fill('Drinken');
+    // Clear existing rows down to one blank row, then build two sections
+    while (await page.locator(`#f-${kind} .admin-recipe-row`).count() > 1) {
+      await page.locator(`#f-${kind} .admin-recipe-remove`).first().click();
+    }
+    await page.locator(`#f-${kind} .admin-recipe-value`).first().fill('');
+
+    await page.locator(`#add-${kind}-heading`).click();
+    await page.locator(`#f-${kind} .admin-recipe-row`).last().locator('.admin-recipe-value').fill('Drinken');
+    await page.locator(`#add-${kind}`).click();
+    await page.locator(`#f-${kind} .admin-recipe-row`).last().locator('.admin-recipe-value').fill(kind === 'ingredients' ? '3 cl citronjuice' : 'Sila');
+
     await page.locator(`#add-${kind}-heading`).click();
     await page.locator(`#f-${kind} .admin-recipe-row`).last().locator('.admin-recipe-value').fill('Bärsyrup');
     await page.locator(`#add-${kind}`).click();
@@ -177,7 +185,6 @@ test('recipe headings can be added, previewed and saved using the existing API f
   expect(writes[0].body.ingredients).toBe('# Drinken;3 cl citronjuice;# Bärsyrup;150 g bär');
   expect(writes[0].body.steps).toBe('# Drinken;Sila;# Bärsyrup;Koka vatten och socker');
 });
-
 test('optional taste buttons gate partial profiles, render in preview and save existing API format', async ({ page }) => {
   await page.getByRole('button', { name: 'Redigera en drink', exact: true }).click();
   await page.locator('#edit-search').fill('Test Sour');
