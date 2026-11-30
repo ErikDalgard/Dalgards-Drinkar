@@ -10,6 +10,12 @@ body.archive-page {
     linear-gradient(155deg, #291304 0%, #3c1f08 52%, #4a270c 100%);
 }
 
+body.archive-page .search-suggestion + .search-suggestion {
+  border-top-color: rgba(255, 248, 239, 0.16);
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
 #grid {
   scroll-margin-top: 1rem;
 }
