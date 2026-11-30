@@ -480,19 +480,42 @@ textarea.admin-recipe-value,
 }
 
 .admin-recipe-remove:not(.btn) {
-  display: inline-grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 40px;
   height: 40px;
   min-height: 40px;
   padding: 0;
-  border: 0;
+  border: 1px solid transparent;
   border-radius: 50%;
   background: transparent;
   font: inherit;
   font-size: 0;
+  line-height: 0;
   cursor: pointer;
   color: #f2a199;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.admin-recipe-remove:not(.btn)::before {
+  content: "\00D7";
+  font-family: Arial, sans-serif;
+  font-size: 1.35rem;
+  font-weight: 400;
+  line-height: 1;
+  transform: translateY(1px);
+}
+
+
+.admin-recipe-remove:not(.btn):hover {
+  background: rgba(242, 161, 153, 0.14);
+  border-color: rgba(242, 161, 153, 0.35);
+  color: #ffd0cb;
+}
+
+.admin-recipe-remove:not(.btn):active {
+  transform: scale(0.94);
 }
 
 .admin-recipe-remove:not(.btn)::before {
@@ -545,19 +568,19 @@ textarea.admin-recipe-value,
 
 .admin-recipe-actions {
   display: flex;
-  flex-wrap: wrap;
   gap: 0.5rem;
+  margin-top: 1rem;
 }
 
-@media (max-width: 400px) {
-  .admin-recipe-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .admin-recipe-remove {
-    justify-self: end;
-  }
+.admin-recipe-actions > .admin-recipe-add {
+  flex: 1 1 0;
+  min-width: 0;
+  margin-top: 0;
+  padding-inline: 0.5rem;
+  font-size: clamp(0.85rem, 3.4vw, 1rem);
+  white-space: nowrap;
 }
+
 
 .admin-variants {
   display: grid;
