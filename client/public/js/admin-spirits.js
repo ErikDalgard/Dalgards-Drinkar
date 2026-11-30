@@ -42,7 +42,7 @@ export function createSpiritEditor(getKey, showToast, onStateChange = () => {}) 
     nameLabel.textContent = "Spritsort";
     const name = document.createElement("input");
     name.id = nameLabel.htmlFor;
-    name.className = "spirit-name";
+    name.className = "input spirit-name";
     name.value = item.name;
     name.required = true;
     name.maxLength = 80;
@@ -52,14 +52,14 @@ export function createSpiritEditor(getKey, showToast, onStateChange = () => {}) 
     wordsLabel.textContent = "Sökord – ett per rad";
     const words = document.createElement("textarea");
     words.id = wordsLabel.htmlFor;
-    words.className = "spirit-words";
+    words.className = "input spirit-words";
     words.value = item.synonyms.join("\n");
     words.required = true;
     words.rows = 4;
     words.placeholder = "whiskey\nbourbon\nscotch";
     const remove = document.createElement("button");
     remove.type = "button";
-    remove.className = "admin-recipe-remove admin-action-remove";
+    remove.className = "btn btn-danger admin-recipe-remove admin-action-remove";
     remove.textContent = "Ta bort spritsort";
     remove.setAttribute("aria-label", `Ta bort spritsort ${item.name}`);
     remove.addEventListener("click", () => {

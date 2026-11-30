@@ -30,16 +30,16 @@
 <div class="admin-wrap" id="admin-wrap">
 
   <div class="filter-group" id="key-section">
-    <input type="password" id="admin-key-input" placeholder="Lösenord">
+    <input type="password" id="admin-key-input" class="input" placeholder="Lösenord">
     <button type="button" class="btn btn-primary btn-static" id="key-save">Logga in</button>
   </div>
 
   <div id="admin-panel" style="display:none;">
     <nav class="admin-navigation" aria-label="Välj adminvy">
-      <button type="button" class="admin-nav-button" data-admin-mode="add" aria-pressed="true" aria-controls="admin-drinks-view">Lägg till drink</button>
-      <button type="button" class="admin-nav-button" data-admin-mode="edit" aria-pressed="false" aria-controls="admin-drinks-view">Redigera en drink</button>
-      <button type="button" class="admin-nav-button" data-admin-mode="filters" aria-pressed="false" aria-controls="admin-filters-view">Redigera filter</button>
-      <button type="button" class="admin-nav-button" data-admin-mode="timeline" aria-pressed="false" aria-controls="admin-timeline-view">Tidslinje</button>
+      <button type="button" class="btn admin-nav-button" data-admin-mode="add" aria-pressed="true" aria-controls="admin-drinks-view">Lägg till drink</button>
+      <button type="button" class="btn admin-nav-button" data-admin-mode="edit" aria-pressed="false" aria-controls="admin-drinks-view">Redigera en drink</button>
+      <button type="button" class="btn admin-nav-button" data-admin-mode="filters" aria-pressed="false" aria-controls="admin-filters-view">Redigera filter</button>
+      <button type="button" class="btn admin-nav-button" data-admin-mode="timeline" aria-pressed="false" aria-controls="admin-timeline-view">Tidslinje</button>
     </nav>
 
     <section id="admin-drinks-view" aria-label="Hantera drinkar">
@@ -51,27 +51,26 @@
           <circle cx="11" cy="11" r="8"></circle>
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
         </svg>
-        <input type="text" id="edit-search" placeholder="Sök efter drink …" autocomplete="off">
+        <input type="text" id="edit-search" class="input" placeholder="Sök efter drink …" autocomplete="off">
         <div class="edit-search-results" id="edit-search-results"></div>
       </div>
     </div>
-
     <form id="drink-form">
       <div class="filter-group">
         <label for="f-date" class="required-label">Datum</label>
-        <input type="text" id="f-date" placeholder="ÅÅÅÅ-MM-DD" required>
+        <input type="text" id="f-date" class="input" placeholder="ÅÅÅÅ-MM-DD" required>
       </div>
       <div id="f-drink-slot" class="filter-group">
         <label for="f-drink" class="required-label">Drinknamn</label>
-        <input type="text" id="f-drink" required>
+        <input type="text" id="f-drink" class="input" required>
       </div>
       <div class="filter-group">
-        <label for="f-theme">Tema</label>
-        <input type="text" id="f-theme">
+        <label for="f-theme" >Tema</label>
+        <input type="text" id="f-theme" class="input">
       </div>
       <div class="filter-group full-width">
         <label for="f-note">Kommentar</label>
-        <input type="text" id="f-note">
+        <textarea id="f-note" class="input" rows="1"></textarea>
       </div>
       <fieldset class="admin-recipe-fields full-width">
         <legend class="admin-recipe-legend">
@@ -85,33 +84,33 @@
         </legend>
         <div id="f-ingredients" class="admin-recipe-rows"></div>
         <div class="admin-recipe-actions">
-          <button type="button" id="add-ingredients" class="admin-recipe-add">+ Lägg till ingrediens</button>
-          <button type="button" id="add-ingredients-heading" class="admin-recipe-add">+ Lägg till rubrik</button>
+          <button type="button" id="add-ingredients" class="btn btn-secondary admin-recipe-add">+ Lägg till ingrediens</button>
+          <button type="button" id="add-ingredients-heading" class="btn btn-secondary admin-recipe-add">+ Lägg till rubrik</button>
         </div>
       </fieldset>
       <fieldset class="admin-recipe-fields full-width">
         <legend>Gör så här</legend>
         <div id="f-steps" class="admin-recipe-rows"></div>
         <div class="admin-recipe-actions">
-          <button type="button" id="add-steps" class="admin-recipe-add">+ Lägg till steg</button>
-          <button type="button" id="add-steps-heading" class="admin-recipe-add">+ Lägg till rubrik</button>
+          <button type="button" id="add-steps" class="btn btn-secondary admin-recipe-add">+ Lägg till steg</button>
+          <button type="button" id="add-steps-heading" class="btn btn-secondary admin-recipe-add">+ Lägg till rubrik</button>
         </div>
       </fieldset>
       <fieldset class="admin-taste-fields full-width" aria-describedby="admin-taste-hint">
         <legend>Smakprofil</legend>
         <p id="admin-taste-hint" role="status" aria-live="polite"></p>
         <div id="admin-taste-rows" class="admin-taste-rows"></div>
-        <button type="button" id="admin-taste-clear" class="admin-recipe-remove admin-action-remove" aria-label="Rensa smakprofil" disabled>Rensa smakprofil</button>
+        <button type="button" id="admin-taste-clear" class="btn btn-danger" aria-label="Rensa smakprofil" disabled>Rensa smakprofil</button>
       </fieldset>
       <div id="admin-variants" class="admin-variants full-width"></div>
-      <button type="button" id="add-drink-variant" class="admin-recipe-add full-width">
+      <button type="button" id="add-drink-variant" class="btn btn-secondary admin-recipe-add full-width">
         + Lägg till ytterligare drink på samma kort
       </button>
 
         <div class="filter-group">
         <label class="required-label">Video</label>
         <div class="file-input-wrap">
-            <label for="f-video-file" class="file-button">Välj fil</label>
+            <label for="f-video-file" class="btn btn-secondary file-button">Välj fil</label>
             <span class="file-name" id="f-video-filename">Ingen fil vald</span>
         </div>
         <input type="file" id="f-video-file" accept="video/*" class="file-input-hidden">
@@ -120,7 +119,7 @@
         <div class="filter-group">
         <label class="required-label">Poster-bild</label>
         <div class="file-input-wrap">
-            <label for="f-photo-file" class="file-button">Välj fil</label>
+            <label for="f-photo-file" class="btn btn-secondary file-button">Välj fil</label>
             <span class="file-name" id="f-photo-filename">Ingen fil vald</span>
         </div>
         <input type="file" id="f-photo-file" accept="image/*" class="file-input-hidden">
@@ -131,18 +130,18 @@
       <input type="hidden" id="f-id">
 
       <div class="form-actions">
-        <button type="submit" class="filter-toggle" id="submit-btn" disabled>
+        <button type="submit" class="btn btn-primary filter-toggle" id="submit-btn" disabled>
           Lägg till drink
         </button>
 
-        <button type="submit" class="filter-toggle" id="edit-submit-btn" disabled style="display:none;">
+        <button type="submit" class="btn btn-primary filter-toggle" id="edit-submit-btn" disabled style="display:none;">
           Spara ändringar
         </button>
 
-        <button type="button" class="filter-clear" id="delete-btn" style="display:none;">
+        <button type="button" class="btn btn-danger filter-clear" id="delete-btn" style="display:none;">
           Ta bort denna drink
         </button>
-        <button type="button" class="filter-toggle" id="preview-btn" disabled>Förhandsgranska</button>
+        <button type="button" class="btn btn-secondary filter-toggle" id="preview-btn" disabled>Förhandsgranska</button>
       </div>
 
     </form>
@@ -155,18 +154,18 @@
       <form id="spirits-form">
         <fieldset id="spirits-fields" aria-label="Redigera spritsorter" disabled>
           <div id="spirits-rows" class="admin-spirits-rows"></div>
-          <button type="button" id="spirits-add" class="admin-recipe-add">+ Lägg till spritsort</button>
+          <button type="button" id="spirits-add" class="btn btn-secondary admin-recipe-add">+ Lägg till spritsort</button>
           <div class="admin-spirits-actions">
             <span id="spirits-unsaved" class="admin-unsaved-badge" role="status" aria-live="polite" hidden>Osparade ändringar</span>
             <div class="admin-spirits-buttons">
-              <button type="submit" id="spirits-save" class="filter-toggle" disabled>Spara spritsorter</button>
-              <button type="button" id="spirits-discard" class="filter-clear" disabled>Ångra ändringar</button>
+              <button type="submit" id="spirits-save" class="btn btn-primary filter-toggle" disabled>Spara spritsorter</button>
+              <button type="button" id="spirits-discard" class="btn btn-secondary filter-clear" disabled>Ångra ändringar</button>
             </div>
           </div>
         </fieldset>
       </form>
       <p id="spirits-status" role="status" aria-live="polite" hidden></p>
-      <button type="button" id="spirits-retry" class="filter-toggle" hidden>Försök igen</button>
+      <button type="button" id="spirits-retry" class="btn btn-secondary filter-toggle" hidden>Försök igen</button>
     </section>
 
     <section id="admin-timeline-view" class="admin-timeline" aria-labelledby="admin-timeline-title" hidden>
@@ -203,11 +202,11 @@
                   <span class="date" id="modal-date"></span>
                 </div>
                 <div class="drink-share">
-                  <button type="button" id="modal-favorite" class="modal-favorite" aria-pressed="false" disabled>
+                  <button type="button" id="modal-favorite" class="btn modal-favorite" aria-pressed="false" disabled>
                     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
                     <span>Spara som favorit</span>
                   </button>
-                  <button type="button" id="share-drink" class="share-drink" disabled>
+                  <button type="button" id="share-drink" class="btn btn-secondary share-drink" disabled>
                     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/></svg>
                     <span>Dela</span>
                   </button>
