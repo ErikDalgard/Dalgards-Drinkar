@@ -122,8 +122,8 @@ function render() {
         document.getElementById("empty-reset").textContent = hasFavorites
             ? "Rensa sökning och filter" : "Visa alla drinkar";
     } else {
-        document.getElementById("empty-title").textContent = "Inget resultat hittades i Urkällan!";
-        document.getElementById("empty-reset").textContent = "Rensa sökning och filter";
+        document.getElementById("empty-title").textContent = "Inga drinkar hittades!";
+        document.getElementById("empty-reset").textContent = "Rensa filter";
     }
     renderLoadMore(totalBatches);
 }
