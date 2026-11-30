@@ -34,7 +34,7 @@ for (const kind of ['ingredients', 'steps']) {
 }
 
 for (const kind of ['ingredients', 'steps']) {
-  test(`${kind}: headings round-trip, reset numbering and support converting old rows`, () => {
+  test(`${kind}: headings round-trip, reset numbering and support reordering rows`, () => {
     const dom = new JSDOM(`<div id="f-${kind}"></div><button id="add-${kind}"></button><button id="add-${kind}-heading"></button>`, { runScripts: 'outside-only' });
     try {
       dom.window.eval(source);
@@ -54,12 +54,12 @@ for (const kind of ['ingredients', 'steps']) {
         'Rubrik', `${kind === 'steps' ? 'Steg' : 'Ingrediens'} 1`, `${kind === 'steps' ? 'Steg' : 'Ingrediens'} 2`,
       ]);
       assert.equal(editor.getValue(), '# Drinken;Skaka;Sila;# Bärsyrup;Koka;Låt svalna');
-      editor.setValue('Bärsyrup;Koka');
-      const type = rows.firstElementChild.querySelector('select');
-      type.value = 'heading';
-      type.dispatchEvent(new dom.window.Event('change'));
-      assert.equal(editor.getValue(), '# Bärsyrup;Koka');
-      rows.firstElementChild.querySelector('button').click();
+
+      editor.setValue('# Bärsyrup;Koka');
+      rows.appendChild(rows.firstElementChild);
+      assert.equal(editor.getValue(), 'Koka;# Bärsyrup');
+
+      rows.lastElementChild.querySelector('button').click();
       assert.equal(editor.getValue(), 'Koka');
       assert.match(rows.firstElementChild.querySelector('label').textContent, /1$/);
     } finally { dom.window.close(); }
