@@ -663,9 +663,7 @@ textarea.admin-recipe-value,
 /* Spirit catalog editor */
 .admin-spirits {
   padding: 1.25rem;
-  border: 1px solid var(--card-detail-border);
   border-radius: 14px;
-  background: var(--card-detail-bg);
   color: var(--surface);
 }
 
@@ -731,17 +729,29 @@ textarea.admin-recipe-value,
 .admin-spirits-buttons {
   display: flex;
   flex-wrap: wrap;
-  flex: 1;
+  flex: 1 1 auto;
   justify-content: flex-end;
   gap: 0.75rem;
 }
 
 .admin-spirits-buttons > button {
+  flex: 1 1 11rem;
   min-height: 44px;
   height: auto;
   padding: 0.7rem 1rem;
   white-space: normal;
 }
+
+#spirits-retry {
+  margin-top: 0.75rem;
+}
+
+#spirits-retry[hidden],
+.admin-unsaved-badge[hidden],
+#spirits-status[hidden] {
+  display: none;
+}
+
 
 .admin-unsaved-badge {
   display: inline-flex;
