@@ -1,7 +1,7 @@
 import { getDrinkSpirits } from "./spirits.js";
 import { hashHue } from "./utils.js";
 
-import { TASTE_LABELS } from "./taste.js";
+import { parseTasteProfile, TASTE_LABELS } from "./taste.js";
 
 const FRACTIONS = {
     "¼": 0.25,
@@ -237,10 +237,90 @@ function makeRecipeSection(title, items, ordered, headingAccessory = null) {
     return section;
 }
 
-export function renderSpiritLinks(ingredients, onSpiritSelect) {
+const DRINK_NAME_ALIASES = {
+    coffe: "coffee",
+    kaffe: "coffee",
+    espresso: "coffee",
+};
+const GENERIC_DRINK_NAME_WORDS = new Set([
+    "a", "an", "and", "classic", "cocktail", "cocktails", "de", "drink", "drinkar",
+    "drinks", "el", "la", "med", "och", "the", "with",
+]);
+
+function getDrinkNameKeywords(name) {
+    const words = (name || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLocaleLowerCase("sv")
+        .match(/[a-z0-9]+/g) || [];
+    return new Set(words
+        .map((word) => DRINK_NAME_ALIASES[word] || word)
+        .filter((word) => !GENERIC_DRINK_NAME_WORDS.has(word)));
+}
+
+function getNameSimilarity(first, second) {
+    const firstKeywords = getDrinkNameKeywords(first);
+    const secondKeywords = getDrinkNameKeywords(second);
+    const union = new Set([...firstKeywords, ...secondKeywords]);
+    if (!union.size) return 0;
+    const shared = [...firstKeywords].filter((word) => secondKeywords.has(word)).length;
+    return shared / union.size;
+}
+
+function getTasteSimilarity(first, second) {
+    const firstProfiles = String(first || "").split("||").map(parseTasteProfile).filter(Boolean);
+    const secondProfiles = String(second || "").split("||").map(parseTasteProfile).filter(Boolean);
+    if (!firstProfiles.length || !secondProfiles.length) return null;
+
+    return Math.max(...firstProfiles.flatMap((firstProfile) =>
+        secondProfiles.map((secondProfile) => {
+            const difference = firstProfile.reduce(
+                (sum, value, index) => sum + Math.abs(value - secondProfile[index]),
+                0,
+            );
+            return 1 - difference / (firstProfile.length * 5);
+        }),
+    ));
+}
+
+export function getSpiritRecommendations(drink, drinks, { limit = 3, excludedIds = [] } = {}) {
+    if (!drink || !Array.isArray(drinks) || !Number.isInteger(limit) || limit <= 0) return [];
+    const drinkSpirits = new Set(getDrinkSpirits(drink.ingredients));
+    if (!drinkSpirits.size) return [];
+    const excluded = new Set(excludedIds.map(String));
+    return drinks
+        .filter((candidate) =>
+            String(candidate.id) !== String(drink.id) &&
+            !excluded.has(String(candidate.id)),
+        )
+        .map((candidate) => {
+            const candidateSpirits = new Set(getDrinkSpirits(candidate.ingredients));
+            const sharedCount = [...drinkSpirits].filter((spirit) => candidateSpirits.has(spirit)).length;
+            const unionCount = new Set([...drinkSpirits, ...candidateSpirits]).size;
+            return {
+                drink: candidate,
+                similarity: unionCount ? sharedCount / unionCount : 0,
+                tasteSimilarity: getTasteSimilarity(drink.taste, candidate.taste),
+                nameSimilarity: getNameSimilarity(drink.drink, candidate.drink),
+                sharedCount,
+            };
+        })
+        .filter(({ sharedCount }) => sharedCount > 0)
+        .sort((a, b) =>
+            b.similarity - a.similarity ||
+            (b.tasteSimilarity ?? -1) - (a.tasteSimilarity ?? -1) ||
+            b.nameSimilarity - a.nameSimilarity ||
+            b.sharedCount - a.sharedCount ||
+            a.drink.drink.localeCompare(b.drink.drink, "sv"),
+        )
+        .slice(0, limit)
+        .map(({ drink: recommendation }) => recommendation);
+}
+
+export function renderSpiritLinks(drink, drinks, onSpiritSelect, onDrinkSelect, mediaUrl, excludedIds = []) {
     const container = document.getElementById("recipe-spirit-links");
     container.replaceChildren();
-    const spirits = getDrinkSpirits(ingredients);
+    const spirits = getDrinkSpirits(drink.ingredients);
     container.hidden = spirits.length === 0;
     if (!spirits.length) return;
     const heading = document.createElement("h3");
@@ -260,4 +340,47 @@ export function renderSpiritLinks(ingredients, onSpiritSelect) {
         buttons.appendChild(button);
     });
     container.appendChild(buttons);
+
+    const recommendations = getSpiritRecommendations(drink, drinks, { excludedIds });
+    if (!recommendations.length) return;
+    const nextExcludedIds = [...new Set([
+        String(drink.id),
+        ...excludedIds.map(String),
+        ...recommendations.map(({ id }) => String(id)),
+    ])];
+    const recommendationHeading = document.createElement("h3");
+    recommendationHeading.className = "recipe-heading recipe-recommendations-heading";
+    recommendationHeading.textContent = "Du kanske också gillar";
+    container.appendChild(recommendationHeading);
+    const cards = document.createElement("div");
+    cards.className = "recipe-recommendations";
+    recommendations.forEach((recommendation) => {
+        const card = document.createElement("article");
+        card.className = "card recipe-recommendation";
+        const media = document.createElement("span");
+        media.className = "card-media";
+        if (recommendation.photo) {
+            const image = document.createElement("img");
+            image.src = mediaUrl(recommendation.photo);
+            image.alt = "";
+            image.loading = "lazy";
+            image.decoding = "async";
+            media.appendChild(image);
+        }
+        const body = document.createElement("div");
+        body.className = "card-body";
+        const heading = document.createElement("h2");
+        heading.className = "card-drink";
+        const openButton = document.createElement("button");
+        openButton.type = "button";
+        openButton.className = "card-open";
+        openButton.textContent = recommendation.drink;
+        openButton.setAttribute("aria-label", `Visa ${recommendation.drink}`);
+        openButton.addEventListener("click", () => onDrinkSelect(recommendation, nextExcludedIds));
+        heading.appendChild(openButton);
+        body.appendChild(heading);
+        card.append(media, body);
+        cards.appendChild(card);
+    });
+    container.appendChild(cards);
 }

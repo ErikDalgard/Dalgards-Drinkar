@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
-import { renderRecipeGroups, renderTasteProfile, scaleIngredientQuantity } from '../../public/js/recipes.js';
+import { getSpiritRecommendations, renderRecipeGroups, renderSpiritLinks, renderTasteProfile, scaleIngredientQuantity } from '../../public/js/recipes.js';
+import { setSpirits } from '../../public/js/spirits.js';
 
 function withRecipe(callback) {
   const dom = new JSDOM('<div id="recipe-groups"></div>');
@@ -87,6 +88,90 @@ test('unnamed opening items remain visible and headings render as text', () => w
   assert.equal(document.querySelectorAll('img').length, 0);
   assert.equal(document.querySelectorAll('ol').length, 0);
 }));
+
+test('spirit recommendations rank by shared spirit similarity and exclude the current drink', () => {
+  setSpirits([
+    { name: 'Gin', synonyms: ['gin'] },
+    { name: 'Vodka', synonyms: ['vodka'] },
+    { name: 'Rum', synonyms: ['rum'] },
+  ]);
+  const current = { id: 1, drink: 'Current', ingredients: '4 cl gin;2 cl vodka' };
+  const drinks = [
+    { id: 1, drink: 'Current', ingredients: '4 cl gin;2 cl vodka' },
+    { id: 2, drink: 'Gin drink', ingredients: '4 cl gin' },
+    { id: 3, drink: 'Gin and vodka', ingredients: '4 cl gin;2 cl vodka' },
+    { id: 4, drink: 'Vodka and rum', ingredients: '4 cl vodka;2 cl rum' },
+    { id: 5, drink: 'No overlap', ingredients: '4 cl rum' },
+  ];
+  assert.deepEqual(getSpiritRecommendations(current, drinks).map(({ drink }) => drink), [
+    'Gin and vodka',
+    'Gin drink',
+    'Vodka and rum',
+  ]);
+  assert.deepEqual(
+    getSpiritRecommendations(current, drinks, { excludedIds: [1, 3, 2] }).map(({ id }) => id),
+    [4],
+  );
+});
+
+test('similar name keywords including Coffee and Kaffe rank spirit-equivalent drinks higher', () => {
+  setSpirits([{ name: 'Gin', synonyms: ['gin'] }]);
+  const current = { id: 1, drink: 'Gin Coffee', ingredients: '4 cl gin' };
+  const drinks = [
+    { id: 1, drink: 'Gin Coffee', ingredients: '4 cl gin' },
+    { id: 2, drink: 'Gin Fizz', ingredients: '4 cl gin' },
+    { id: 3, drink: 'Gin Kaffe', ingredients: '4 cl gin' },
+  ];
+  assert.deepEqual(getSpiritRecommendations(current, drinks).map(({ id }) => id), [3, 2]);
+});
+
+test('similar taste profiles improve recommendation ranking after spirit similarity', () => {
+  setSpirits([{ name: 'Gin', synonyms: ['gin'] }]);
+  const current = {
+    id: 1,
+    drink: 'Gin Coffee',
+    ingredients: '4 cl gin',
+    taste: '4/5,4/5,0/5,2/5,0/5||1/5,2/5,4/5,1/5,1/5',
+  };
+  const drinks = [
+    { id: 1, drink: 'Gin Coffee', ingredients: '4 cl gin', taste: current.taste },
+    { id: 2, drink: 'Gin Coffee', ingredients: '4 cl gin', taste: '0/5,0/5,5/5,0/5,5/5' },
+    { id: 3, drink: 'Gin Fizz', ingredients: '4 cl gin', taste: '1/5,2/5,4/5,1/5,1/5' },
+  ];
+  assert.deepEqual(getSpiritRecommendations(current, drinks).map(({ id }) => id), [3, 2]);
+});
+
+test('recommendation cards show photos and open their drink', () => {
+  const dom = new JSDOM('<div id="recipe-spirit-links"></div>');
+  globalThis.document = dom.window.document;
+  setSpirits([{ name: 'Gin', synonyms: ['gin'] }]);
+  const current = { id: 1, drink: 'Current', ingredients: '4 cl gin' };
+  const recommendation = { id: 2, drink: 'Gin drink', ingredients: '3 cl gin', photo: 'gin.jpg' };
+  let openedDrink = null;
+  let excludedIds = null;
+  try {
+    renderSpiritLinks(
+      current,
+      [current, recommendation],
+      () => {},
+      (drink, exclusions) => {
+        openedDrink = drink;
+        excludedIds = exclusions;
+      },
+      (photo) => `https://example.test/${photo}`,
+    );
+    const card = document.querySelector('.recipe-recommendation');
+    const openButton = card.querySelector('.card-open');
+    assert.equal(card.querySelector('img').src, 'https://example.test/gin.jpg');
+    assert.equal(openButton.getAttribute('aria-label'), 'Visa Gin drink');
+    openButton.click();
+    assert.equal(openedDrink, recommendation);
+    assert.deepEqual(excludedIds, ['1', '2']);
+  } finally {
+    delete globalThis.document;
+    dom.window.close();
+  }
+});
 
 test('multiple taste profiles render after their matching drink', () => {
   const dom = new JSDOM(`
