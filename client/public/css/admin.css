@@ -436,6 +436,67 @@ body:has(.admin-wrap:not(.logged-in)) {
   opacity: 0.8;
 }
 
+.file-name-with-video,
+.file-name-with-photo {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+.file-video-preview-toggle,
+.file-photo-preview-toggle {
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--surface);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.file-video-preview-toggle:hover,
+.file-photo-preview-toggle:hover {
+  opacity: 0.8;
+}
+
+.file-video-preview-toggle:focus-visible,
+.file-photo-preview-toggle:focus-visible {
+  outline: 2px solid var(--surface);
+  outline-offset: 3px;
+}
+
+.file-video-preview,
+.file-photo-preview {
+  display: block;
+  width: min(100%, 32rem);
+  max-height: 50vh;
+  margin-top: .5rem;
+  border-radius: 8px;
+}
+
+.file-video-preview {
+  background: #000;
+}
+
+.file-photo-preview {
+  object-fit: contain;
+  background: rgba(0, 0, 0, .35);
+}
+
+.file-video-preview[hidden],
+.file-photo-preview[hidden] {
+  display: none;
+}
+
 /* Drink search */
 .edit-search-wrap {
   position: relative;

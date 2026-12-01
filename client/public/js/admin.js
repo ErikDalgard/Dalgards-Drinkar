@@ -444,13 +444,94 @@ function clearForm() {
   document.getElementById("f-video-file").value = "";
   document.getElementById("f-photo-file").value = "";
 
-  document.getElementById("f-video-filename").textContent =
+  const videoFilenameEl = document.getElementById("f-video-filename");
+  videoFilenameEl.classList.remove("file-name-with-video");
+  videoFilenameEl.textContent =
     "Ingen fil vald";
 
-  document.getElementById("f-photo-filename").textContent =
-    "Ingen fil vald";
+  const photoFilenameEl = document.getElementById("f-photo-filename");
+  photoFilenameEl.classList.remove("file-name-with-photo");
+  photoFilenameEl.textContent = "Ingen fil vald";
   unsavedChanges.markClean(drinkForm);
   updateFormActions();
+}
+
+function renderExistingVideo(videoFilenameEl, videoUrl, filename) {
+  videoFilenameEl.classList.remove("file-name-with-video");
+  if (!videoUrl) {
+    videoFilenameEl.textContent = "Ingen fil vald";
+    return;
+  }
+
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "file-video-preview-toggle";
+  toggle.textContent = filename;
+  toggle.setAttribute("aria-label", `Visa och spela upp videon ${filename}`);
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.setAttribute("aria-controls", "admin-existing-video-preview");
+
+  const video = document.createElement("video");
+  video.id = "admin-existing-video-preview";
+  video.className = "file-video-preview";
+  video.controls = true;
+  video.playsInline = true;
+  video.preload = "none";
+  video.src = `${R2_BASE_URL}${videoUrl}`;
+  video.hidden = true;
+
+  toggle.addEventListener("click", () => {
+    if (!video.hidden) {
+      video.pause();
+      video.hidden = true;
+      toggle.setAttribute("aria-expanded", "false");
+      return;
+    }
+
+    video.hidden = false;
+    video.preload = "metadata";
+    toggle.setAttribute("aria-expanded", "true");
+    video.play().catch((error) => {
+      console.error("Kunde inte spela upp videon:", error);
+      showToast("Kunde inte spela upp videon automatiskt. Tryck på uppspelningsknappen.", "error");
+    });
+  });
+
+  videoFilenameEl.classList.add("file-name-with-video");
+  videoFilenameEl.replaceChildren(toggle, video);
+}
+
+function renderExistingPhoto(photoFilenameEl, photoUrl, filename) {
+  photoFilenameEl.classList.remove("file-name-with-photo");
+  if (!photoUrl) {
+    photoFilenameEl.textContent = "Ingen fil vald";
+    return;
+  }
+
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "file-photo-preview-toggle";
+  toggle.textContent = filename;
+  toggle.setAttribute("aria-label", `Visa förhandsvisning av bilden ${filename}`);
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.setAttribute("aria-controls", "admin-existing-photo-preview");
+
+  const image = document.createElement("img");
+  image.id = "admin-existing-photo-preview";
+  image.className = "file-photo-preview";
+  image.alt = `Förhandsvisning av ${filename}`;
+  image.hidden = true;
+
+  toggle.addEventListener("click", () => {
+    image.hidden = !image.hidden;
+    toggle.setAttribute("aria-expanded", String(!image.hidden));
+    if (!image.hidden && !image.hasAttribute("src")) {
+      image.src = `${R2_BASE_URL}${photoUrl}`;
+    }
+  });
+
+  photoFilenameEl.classList.add("file-name-with-photo");
+  photoFilenameEl.replaceChildren(toggle, image);
 }
 
 function fillForm(d) {
@@ -490,25 +571,8 @@ function fillForm(d) {
 const videoFilenameEl = document.getElementById("f-video-filename");
 const photoFilenameEl = document.getElementById("f-photo-filename");
 
-if (d.url) {
-  videoFilenameEl.innerHTML = `
-    <a href="${R2_BASE_URL}${d.url}" download target="_blank">
-      ${escapeHtml(videoFilename)}
-    </a>
-  `;
-} else {
-  videoFilenameEl.textContent = "Ingen fil vald";
-}
-
-if (d.photo) {
-  photoFilenameEl.innerHTML = `
-    <a href="${R2_BASE_URL}${d.photo}" download target="_blank">
-      ${escapeHtml(photoFilename)}
-    </a>
-  `;
-} else {
-  photoFilenameEl.textContent = "Ingen fil vald";
-}
+renderExistingVideo(videoFilenameEl, d.url, videoFilename);
+renderExistingPhoto(photoFilenameEl, d.photo, photoFilename);
 
   // Visa redigeringsknappar
   document.getElementById("submit-btn").style.display = "none";
@@ -562,15 +626,17 @@ function validateForm() {
 document.getElementById("f-video-file").addEventListener("change", (e) => {
   const file = e.target.files[0];
 
-  document.getElementById("f-video-filename").textContent =
-    file?.name || "Ingen fil vald";
+  const filename = document.getElementById("f-video-filename");
+  filename.classList.remove("file-name-with-video");
+  filename.textContent = file?.name || "Ingen fil vald";
 });
 
 document.getElementById("f-photo-file").addEventListener("change", (e) => {
   const file = e.target.files[0];
 
-  document.getElementById("f-photo-filename").textContent =
-    file?.name || "Ingen fil vald";
+  const filename = document.getElementById("f-photo-filename");
+  filename.classList.remove("file-name-with-photo");
+  filename.textContent = file?.name || "Ingen fil vald";
 });
 
 

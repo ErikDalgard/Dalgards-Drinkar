@@ -69,6 +69,16 @@ test('existing media enables edit preview; saving resets action availability', a
   await page.locator('.edit-search-result').click();
   const save = page.locator('#edit-submit-btn');
   const preview = page.locator('#preview-btn');
+  await page.locator('.file-video-preview-toggle').click();
+  await expect(page.locator('#admin-existing-video-preview')).toBeVisible();
+  await expect(page.locator('#f-video-filename .file-video-preview-toggle')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page).toHaveURL(/\/admin\.html$/);
+  await expect(page.locator('#admin-panel')).toBeVisible();
+  await page.locator('.file-photo-preview-toggle').click();
+  await expect(page.locator('#admin-existing-photo-preview')).toBeVisible();
+  await expect(page.locator('#f-photo-filename .file-photo-preview-toggle')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page).toHaveURL(/\/admin\.html$/);
+  await expect(page.locator('#admin-panel')).toBeVisible();
   await expect(save).toBeEnabled();
   await expect(preview).toBeEnabled();
   await preview.click();
