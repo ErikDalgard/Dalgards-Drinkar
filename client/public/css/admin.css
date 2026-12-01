@@ -199,8 +199,179 @@ body:has(.admin-wrap:not(.logged-in)) {
 
 #admin-drinks-view[hidden],
 #admin-filters-view[hidden],
+#admin-themes-view[hidden],
 #admin-timeline-view[hidden] {
   display: none;
+}
+
+.admin-themes > h2 {
+  margin-top: 0;
+  color: var(--surface);
+}
+
+.admin-theme-add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.6rem 0.8rem;
+  align-items: end;
+  margin: 1.2rem 0;
+}
+
+.admin-theme-add label {
+  grid-column: 1 / -1;
+  color: var(--surface);
+  font-family: "Archivo", sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.admin-themes-rows {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.admin-theme-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.7rem;
+  border: 1px solid var(--card-detail-border);
+  border-radius: 12px;
+}
+
+.admin-theme-count {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.admin-theme-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.admin-theme-actions .btn {
+  white-space: nowrap;
+}
+
+.admin-theme-name {
+  color: var(--surface);
+}
+
+.admin-theme-drinks {
+  margin-top: 1.4rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--card-detail-border);
+}
+
+.admin-theme-drinks-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.admin-theme-drinks-header h3 {
+  margin: 0;
+  color: var(--surface);
+}
+
+.admin-theme-search-wrap {
+  margin-bottom: 1rem;
+}
+
+.admin-theme-search-wrap label {
+  display: block;
+  margin-bottom: 0.35rem;
+  color: var(--surface);
+  font-family: "Archivo", sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.admin-theme-search-wrap .edit-search-results {
+  top: calc(100% + 4px);
+}
+
+.admin-theme-drinks-list {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.admin-theme-drink-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem;
+  border: 1px solid var(--card-detail-border);
+  border-radius: 12px;
+}
+
+.admin-theme-drink-info {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--surface);
+  cursor: default;
+}
+
+.admin-theme-drink-info:hover {
+  background: transparent;
+}
+
+.admin-theme-drink-info img {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.admin-theme-empty {
+  color: var(--text-muted);
+}
+
+@media (max-width: 600px) {
+  .admin-theme-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.45rem;
+  }
+
+  .admin-theme-row .theme-name {
+    width: 100%;
+    min-height: 48px;
+    box-sizing: border-box;
+    font-size: 1.15rem;
+  }
+
+  .admin-theme-count,
+  .admin-theme-actions {
+    grid-column: 1;
+  }
+
+  .admin-theme-actions {
+    gap: 0.4rem;
+  }
+
+  .admin-theme-actions .btn {
+    min-height: 36px;
+    height: auto;
+    padding: 0.4rem 0.65rem;
+    font-size: 0.84rem;
+  }
+
+  .admin-theme-drink-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 600px) {
@@ -836,6 +1007,7 @@ textarea.admin-recipe-value,
 }
 
 #spirits-retry[hidden],
+#themes-retry[hidden],
 .admin-unsaved-badge[hidden],
 #spirits-status[hidden] {
   display: none;
@@ -893,7 +1065,7 @@ textarea.admin-recipe-value,
 /* Admin view navigation */
 .admin-navigation {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.6rem;
   margin-bottom: 1.5rem;
 }
@@ -925,15 +1097,50 @@ textarea.admin-recipe-value,
   filter: brightness(1.08);
 }
 
+.admin-subnavigation {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: -0.75rem 0 1.25rem;
+}
+
+.admin-subnavigation[hidden] {
+  display: none;
+}
+
+.admin-subnav-button {
+  min-height: 40px;
+  padding: 0.5rem 0.65rem;
+  border-color: var(--card-detail-border);
+  background: var(--card-detail-bg);
+  color: var(--surface);
+  font-size: 0.92rem;
+}
+
+.admin-subnav-button[aria-pressed="true"] {
+  border-color: var(--leaf);
+  background: var(--leaf);
+  color: var(--surface);
+}
+
 @media (max-width: 600px) {
   .admin-navigation {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.5rem;
+    gap: 0.4rem;
   }
 
   .admin-nav-button {
-    padding: 0.65rem 0.4rem;
-    font-size: 0.95rem;
+    min-height: 42px;
+    padding: 0.5rem 0.3rem;
+    font-size: 0.9rem;
+  }
+
+  .admin-subnavigation {
+    gap: 0.4rem;
+  }
+
+  .admin-subnav-button {
+    padding: 0.45rem 0.35rem;
+    font-size: 0.86rem;
   }
 }
 

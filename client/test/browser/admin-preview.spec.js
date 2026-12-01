@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 const spirits = JSON.parse(readFileSync(new URL("../spirits.json", import.meta.url), "utf8"));
 import { test, expect } from '@playwright/test';
 const savedDrink = {
-  id: 42, date: '2026-01-02', drink: 'Test Sour', theme: 'Fredag', note: 'Sparad drink',
+  id: 42, date: '2026-01-02', drink: 'Test Sour', theme: 'Fredag', themeId: 1, note: 'Sparad drink',
   url: 'existing.mp4', photo: 'existing.jpeg', ingredients: '6 cl whiskey;3 cl citronjuice',
   steps: 'Skaka;Sila', taste: '', servings: 2,
 };
@@ -14,6 +14,7 @@ test.beforeEach(async ({ page }) => {
     const url = new URL(request.url());
     if (url.origin === 'http://localhost:8787') {
       if (url.pathname === '/spirits') return route.fulfill({ json: spirits });
+      if (url.pathname === '/themes') return route.fulfill({ json: [{ id: 1, name: 'Fredag', drinkCount: 1 }] });
       if (url.pathname === '/admin/verify') return route.fulfill({ json: { success: true } });
       if (url.pathname === '/drinks' && request.method() === 'GET') return route.fulfill({ json: [savedDrink] });
       writes.push({ path: url.pathname, body: request.postDataJSON() });
@@ -125,16 +126,25 @@ test('admin can preview and save a separate servings baseline for each drink', a
 test('admin navigation separates views and keeps drafts when visiting filters', async ({ page }) => {
   const add = page.getByRole('button', { name: 'Lägg till drink', exact: true }).first();
   const edit = page.getByRole('button', { name: 'Redigera en drink', exact: true });
-  const filters = page.getByRole('button', { name: 'Redigera filter', exact: true });
+  const filters = page.getByRole('button', { name: 'Spritsorter', exact: true });
+  await expect(page.locator('[data-admin-group]')).toHaveCount(3);
+  await expect(page.locator('#admin-drinks-navigation')).toBeVisible();
+  await expect(page.locator('#admin-catalog-navigation')).toBeHidden();
+  const groupTops = await page.locator('[data-admin-group]').evaluateAll(buttons =>
+    buttons.map(button => Math.round(button.getBoundingClientRect().top)));
+  expect(new Set(groupTops).size).toBe(1);
   await expect(add).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#drink-form')).toBeVisible();
   await expect(page.locator('#edit-picker-group')).toBeHidden();
   await expect(page.locator('#admin-filters-view')).toBeHidden();
   await page.locator('#f-drink').fill('Osparad drink');
+  await page.locator('[data-admin-group="catalogs"]').click();
   await filters.click();
+  await expect(page.locator('[data-admin-group="catalogs"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(filters).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#admin-drinks-view')).toBeHidden();
   await expect(page.locator('#admin-filters-view')).toBeVisible();
+  await page.locator('[data-admin-group="drinks"]').click();
   await add.click();
   await expect(page.locator('#f-drink')).toHaveValue('Osparad drink');
   page.once('dialog', dialog => dialog.accept());
@@ -144,7 +154,9 @@ test('admin navigation separates views and keeps drafts when visiting filters', 
   await page.locator('#edit-search').fill('Test Sour');
   await page.locator('.edit-search-result').click();
   await expect(page.locator('#f-drink')).toHaveValue('Test Sour');
+  await page.locator('[data-admin-group="catalogs"]').click();
   await filters.click();
+  await page.locator('[data-admin-group="drinks"]').click();
   await edit.click();
   await expect(page.locator('#f-drink')).toHaveValue('Test Sour');
   await expect(page.locator('#edit-submit-btn')).toBeVisible();

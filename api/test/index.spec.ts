@@ -23,11 +23,17 @@ async function create(overrides = {}) {
 async function list() {
   const response = await request("/drinks");
   expect(response.status).toBe(200);
-  return response.json<Array<Omit<typeof sample, "servings"> & { servings: number | number[]; id: number }>>();
+  const drinks = await response.json<Array<Omit<typeof sample, "servings"> & {
+    servings: number | number[];
+    id: number;
+    themeId: number | null;
+  }>>();
+  return drinks.map(({ themeId: _themeId, ...drink }) => drink);
 }
 beforeEach(async () => {
   // Test schema matches the columns currently used by the API.
-  await env.DB.exec(`CREATE TABLE IF NOT EXISTS drinks (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT NOT NULL, theme TEXT, drink TEXT NOT NULL, video_url TEXT NOT NULL, photo_url TEXT, note TEXT, ingredients TEXT, steps TEXT, taste TEXT, servings INTEGER NOT NULL DEFAULT 1)`);
+  await env.DB.exec(`CREATE TABLE IF NOT EXISTS themes (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL COLLATE NOCASE UNIQUE, position INTEGER NOT NULL DEFAULT 0)`);
+  await env.DB.exec(`CREATE TABLE IF NOT EXISTS drinks (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT NOT NULL, theme_id INTEGER REFERENCES themes(id) ON DELETE SET NULL, drink TEXT NOT NULL, video_url TEXT NOT NULL, photo_url TEXT, note TEXT, ingredients TEXT, steps TEXT, taste TEXT, servings INTEGER NOT NULL DEFAULT 1)`);
 });
 
 describe("public API", () => {
@@ -49,6 +55,71 @@ describe("public API", () => {
   it("returns 404 for unknown routes", async () => {
     const response = await request("/does-not-exist");
     expect(response.status).toBe(404); expect(await response.text()).toBe("Not found");
+  });
+  it("returns the theme id alongside its name for drink editing", async () => {
+    const id = await create();
+    const response = await request(`/drinks/${id}`);
+    expect(await response.json()).toMatchObject({ theme: "Fredag", themeId: expect.any(Number) });
+  });
+  it("creates themes without drinks, renames them, and unassigns drinks when deleted", async () => {
+    const created = await request("/themes", "POST", { name: " Helg " }, env.ADMIN_KEY);
+    expect(created.status).toBe(201);
+    const theme = await created.json<{ id: number; name: string }>();
+    expect(theme.name).toBe("Helg");
+    expect(await (await request("/themes")).json()).toEqual([
+      { id: theme.id, name: "Helg", drinkCount: 0 },
+    ]);
+
+    const drinkId = await create({ themeId: theme.id });
+    const renamed = await request(`/themes/${theme.id}`, "PUT", { name: "Långhelg" }, env.ADMIN_KEY);
+    expect(renamed.status).toBe(200);
+    const updatedDrink = await (await request(`/drinks/${drinkId}`)).json<{ theme: string }>();
+    expect(updatedDrink.theme).toBe("Långhelg");
+
+    expect(await (await request("/themes")).json()).toEqual([
+      { id: theme.id, name: "Långhelg", drinkCount: 1 },
+    ]);
+
+    const deleted = await request(`/themes/${theme.id}`, "DELETE", undefined, env.ADMIN_KEY);
+    expect(deleted.status).toBe(200);
+    expect(await (await request(`/drinks/${drinkId}`)).json()).toMatchObject({ theme: "", themeId: null });
+  });
+  it("rejects unauthorized and duplicate theme changes", async () => {
+    expect((await request("/themes", "POST", { name: "New" })).status).toBe(401);
+    const created = await request("/themes", "POST", { name: "New" }, env.ADMIN_KEY);
+    const theme = await created.json<{ id: number }>();
+    expect((await request("/themes", "POST", { name: " new " }, env.ADMIN_KEY)).status).toBe(409);
+    expect((await request(`/themes/${theme.id}`, "PUT", { name: " " }, env.ADMIN_KEY)).status).toBe(400);
+  });
+  it("keeps themes in the order they were created", async () => {
+    await request("/themes", "POST", { name: "Zebra" }, env.ADMIN_KEY);
+    await request("/themes", "POST", { name: "Alfa" }, env.ADMIN_KEY);
+    expect(await (await request("/themes")).json()).toEqual([
+      { id: 1, name: "Zebra", drinkCount: 0 },
+      { id: 2, name: "Alfa", drinkCount: 0 },
+    ]);
+  });
+  it("moves a drink between themes without changing its other data", async () => {
+    const drinkId = await create();
+    const destination = await request("/themes", "POST", { name: "Lördag" }, env.ADMIN_KEY);
+    const theme = await destination.json<{ id: number }>();
+    const moved = await request(`/drinks/${drinkId}/theme`, "PUT", { themeId: theme.id }, env.ADMIN_KEY);
+    expect(moved.status).toBe(200);
+    expect(await (await request(`/drinks/${drinkId}`)).json()).toMatchObject({
+      ...sample,
+      id: drinkId,
+      theme: "Lördag",
+      themeId: theme.id,
+    });
+
+    const removed = await request(`/drinks/${drinkId}/theme`, "PUT", { themeId: null }, env.ADMIN_KEY);
+    expect(removed.status).toBe(200);
+    expect(await (await request(`/drinks/${drinkId}`)).json()).toMatchObject({
+      ...sample,
+      id: drinkId,
+      theme: "",
+      themeId: null,
+    });
   });
   it("allows CORS preflight without authentication", async () => {
     const response = await request("/drinks", "OPTIONS");
@@ -286,7 +357,7 @@ describe("individual drink links", () => {
     const id = await create();
     const response = await request(`/drinks/${id}`);
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ ...sample, id });
+    expect(await response.json()).toMatchObject({ ...sample, id, themeId: expect.any(Number) });
   });
   it("returns JSON 404 when the drink does not exist", async () => {
     const response = await request('/drinks/999');

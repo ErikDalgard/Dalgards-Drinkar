@@ -7,6 +7,7 @@ import { createDrinkPage } from "./dialogs.js";
 import { createDrinkNavigation } from "./drink-links.js";
 import { createSearchSuggestions } from "./search-suggestions.js";
 import { loadSpirits } from "./spirits.js";
+import { loadThemes } from "./theme-catalog.js";
 let allVideos = [];
 let visibleBatches = 1;
 let animateCardsFrom = null;
@@ -17,6 +18,7 @@ let drinkPage;
 let drinkNavigation;
 let searchSuggestions;
 let analyticsTimer = null;
+let themeCatalog = [];
 function reportPageView() {
     fetch(`${API_BASE}/analytics/event`, {
         method: "POST",
@@ -50,10 +52,15 @@ function reportArchiveFilters(state) {
 async function init() {
     reportPageView();
     try {
-        const [res] = await Promise.all([fetch(`${API_BASE}/drinks`), loadSpirits(API_BASE)]);
+        const [res, themes] = await Promise.all([
+            fetch(`${API_BASE}/drinks`),
+            loadThemes(API_BASE),
+            loadSpirits(API_BASE),
+        ]);
         if (!res.ok)
             throw new Error(`HTTP ${res.status}`);
         allVideos = await res.json();
+        themeCatalog = themes;
     }
     catch (err) {
         console.error(err);
@@ -63,9 +70,9 @@ async function init() {
         document.getElementById("load-error-title").focus({ preventScroll: true });
         return;
     }
-    const themes = [...new Set(allVideos.map((v) => v.theme))].filter(Boolean).sort();
-    buildThemeColorMap(themes);
-    filters = createFilters(themes, () => {
+    const themeNames = themeCatalog.map((theme) => theme.name);
+    buildThemeColorMap(themeNames);
+    filters = createFilters(themeNames, () => {
         visibleBatches = 1;
         animateCardsFrom = null;
         filterLinks?.update();

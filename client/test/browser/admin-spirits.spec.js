@@ -12,6 +12,7 @@ test('admin changes persist and drive public spirit filters and recipe links', a
     if (url.origin === 'http://localhost:8787') {
       if (url.pathname === '/admin/verify') return route.fulfill({ json: { success: true } });
       if (url.pathname === '/drinks') return route.fulfill({ json: [drink] });
+      if (url.pathname === '/themes') return route.fulfill({ json: [{ id: 1, name: 'Fredag', drinkCount: 1 }] });
       if (url.pathname === '/spirits') {
         if (request.method() === 'PUT') {
           expect(request.headers()['x-admin-key']).toBe('test-only');
@@ -27,7 +28,8 @@ test('admin changes persist and drive public spirit filters and recipe links', a
   await page.goto('/admin.html');
   await page.locator('#admin-key-input').fill('test-only');
   await page.getByRole('button', { name: 'Logga in' }).click();
-  await page.getByRole('button', { name: 'Redigera filter', exact: true }).click();
+  await page.locator('[data-admin-group="catalogs"]').click();
+  await page.getByRole('button', { name: 'Spritsorter', exact: true }).click();
   await expect(page.locator('.admin-spirit-row')).toHaveCount(11);
   const whiskey = page.locator('.admin-spirit-row').nth(5);
   await expect(whiskey.getByLabel('Spritsort', { exact: true })).toHaveValue('Whiskey');
@@ -64,6 +66,7 @@ test('unsaved filter badge clears when edits are reverted', async ({ page }) => 
     if (url.origin === 'http://localhost:8787') {
       if (url.pathname === '/admin/verify') return route.fulfill({ json: { success: true } });
       if (url.pathname === '/drinks') return route.fulfill({ json: [] });
+      if (url.pathname === '/themes') return route.fulfill({ json: [] });
       if (url.pathname === '/spirits') return route.fulfill({ json: initial });
     }
     if (url.origin === 'http://127.0.0.1:4173') return route.continue();
@@ -72,6 +75,7 @@ test('unsaved filter badge clears when edits are reverted', async ({ page }) => 
   await page.goto('/admin.html');
   await page.locator('#admin-key-input').fill('test-only');
   await page.locator('#key-save').click();
+  await page.locator('[data-admin-group="catalogs"]').click();
   await page.locator('[data-admin-mode="filters"]').click();
   const name = page.locator('.spirit-name').first();
   await expect(name).toHaveValue('Vodka');

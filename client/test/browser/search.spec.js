@@ -14,6 +14,8 @@ test.beforeEach(async ({ page }) => {
     const url = new URL(route.request().url());
     if (url.origin === 'http://localhost:8787' && url.pathname === '/spirits') {
       await route.fulfill({ json: spirits });
+    } else if (url.origin === 'http://localhost:8787' && url.pathname === '/themes') {
+      await route.fulfill({ json: [{ id: 1, name: 'Klassiker' }] });
     } else if (url.origin === 'http://localhost:8787' && url.pathname === '/drinks') {
       await route.fulfill({ json: drinks });
     } else if (url.origin === 'http://127.0.0.1:4173') {
