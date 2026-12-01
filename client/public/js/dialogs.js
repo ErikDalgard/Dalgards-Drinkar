@@ -6,10 +6,10 @@ import { hideFavoriteToast, showFavoriteToast } from "./favorite-toast.js";
 export function createDrinkDialog(onThemeSelect, onClose = () => {}, onSpiritSelect = () => {}, mediaUrl = (path) => `${R2_BASE_URL}${path}`) {
     return createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, false);
 }
-export function createDrinkPage(onThemeSelect, onClose = () => {}, onSpiritSelect = () => {}, mediaUrl = (path) => `${R2_BASE_URL}${path}`) {
-    return createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, true);
+export function createDrinkPage(onThemeSelect, onClose = () => {}, onSpiritSelect = () => {}, mediaUrl = (path) => `${R2_BASE_URL}${path}`, drinks = [], onDrinkSelect = () => {}) {
+    return createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, true, drinks, onDrinkSelect);
 }
-function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageMode) {
+function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageMode, drinks = [], onDrinkSelect = () => {}) {
     let modalTrigger = null;
     let previousBodyOverflow = "";
     let currentDrink = null;
@@ -134,7 +134,7 @@ function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageM
         subscribeFavorites(syncFavoriteButton);
     }
 
-    function openModal(v) {
+    function openModal(v, excludedRecommendationIds = []) {
         if (favoriteButton) hideFavoriteToast(true);
         currentDrink = v;
         syncFavoriteButton();
@@ -169,10 +169,10 @@ function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageM
         document.getElementById("recipe-block").style.display = hasRecipe ? "block" : "none";
         preparePortionCounters(v);
         renderCurrentRecipe();
-        renderSpiritLinks(v.ingredients, (spirit) => {
+        renderSpiritLinks(v, drinks, (spirit) => {
             closeModal();
             onSpiritSelect(spirit);
-        });
+        }, onDrinkSelect, mediaUrl, excludedRecommendationIds);
         if (pageMode) {
             window.scrollTo(0, 0);
             document.getElementById("modal-drink").focus({ preventScroll: true });
