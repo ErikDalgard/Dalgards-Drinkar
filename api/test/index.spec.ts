@@ -73,7 +73,8 @@ describe("public API", () => {
     const drinkId = await create({ themeId: theme.id });
     const renamed = await request(`/themes/${theme.id}`, "PUT", { name: "Långhelg" }, env.ADMIN_KEY);
     expect(renamed.status).toBe(200);
-    expect((await (await request(`/drinks/${drinkId}`)).json()).theme).toBe("Långhelg");
+    const updatedDrink = await (await request(`/drinks/${drinkId}`)).json<{ theme: string }>();
+    expect(updatedDrink.theme).toBe("Långhelg");
 
     expect(await (await request("/themes")).json()).toEqual([
       { id: theme.id, name: "Långhelg", drinkCount: 1 },

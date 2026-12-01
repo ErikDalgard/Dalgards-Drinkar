@@ -27,8 +27,8 @@ describe("theme catalog migration", () => {
   it("moves existing drink themes into the catalog and replaces text with a foreign key", async () => {
     const themes = await env.DB.prepare("SELECT id, name, position FROM themes ORDER BY position").all();
     expect(themes.results).toHaveLength(2);
-    expect(themes.results.map((theme: { name: string }) => theme.name)).toEqual(["Summer", "Friday"]);
-    expect(themes.results.map((theme: { position: number }) => theme.position)).toEqual([0, 1]);
+    expect(themes.results.map((theme) => theme.name)).toEqual(["Summer", "Friday"]);
+    expect(themes.results.map((theme) => theme.position)).toEqual([0, 1]);
 
     const drinks = await env.DB.prepare("SELECT drink, theme_id FROM drinks ORDER BY id").all();
     expect(drinks.results[0].theme_id).toBe(themes.results[1].id);
@@ -37,7 +37,7 @@ describe("theme catalog migration", () => {
     expect(drinks.results[3].theme_id).toBe(themes.results[0].id);
 
     const columns = await env.DB.prepare("PRAGMA table_info(drinks)").all();
-    expect(columns.results.map((column: { name: string }) => column.name)).not.toContain("theme");
-    expect(columns.results.map((column: { name: string }) => column.name)).toContain("theme_id");
+    expect(columns.results.map((column) => column.name)).not.toContain("theme");
+    expect(columns.results.map((column) => column.name)).toContain("theme_id");
   });
 });
