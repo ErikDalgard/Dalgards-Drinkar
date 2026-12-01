@@ -1554,10 +1554,6 @@ body.archive-page .search-suggestion[aria-selected="true"] {
   font: 1.2rem/1 sans-serif;
 }
 
-.active-filter-chip:hover {
-  background: var(--glass-bg);
-  border-color: rgba(255,248,239,.5);
-}
 
 .active-filter-theme {
   background: hsl(var(--theme-hue),45%,38%);
@@ -1569,28 +1565,6 @@ body.archive-page .search-suggestion[aria-selected="true"] {
   background: hsl(var(--theme-hue),45%,32%);
 }
 
-.active-filter-spirit {
-    display: inline-flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.65rem;
-    max-width: 100%;
-    min-height: 40px;
-    padding: 0.4rem 0.8rem;
-    border: 1px solid rgba(255, 248, 239, .28);
-    border-radius: 20px;
-    background: var(--text-muted);
-    color: var(--surface);
-    font: inherit;
-    font-size: 1rem;
-    cursor: pointer;
-    text-align: left;
-}
-
-.active-filter-spirit:hover {
-  background: var(--glass-bg);
-  border-color: rgba(255, 248, 239, 0.5);
-}
 
 .active-filter-clear {
   display: inline-flex;

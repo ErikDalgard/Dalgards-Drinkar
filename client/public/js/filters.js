@@ -173,8 +173,8 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
                 button.style.setProperty("--theme-hue", themeHue(selectedTheme));
             }
             if (selection.spirit) {
-                button.classList.add("active-filter-spirit");
-                button.style.setProperty("--spirit-hue", hashHue(selection.label));
+            button.classList.add("btn", "btn-secondary");  
+            button.style.setProperty("--spirit-hue", hashHue(selection.label));
             }
             button.addEventListener("click", () => {
                 selection.remove();
