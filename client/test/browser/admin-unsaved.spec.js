@@ -23,7 +23,10 @@ test.beforeEach(async ({ page }) => {
         return route.fulfill({ json: url.pathname === '/spirits' ? request.postDataJSON() : { success: true } });
       }
       if (url.pathname === '/drinks') return route.fulfill({ json: drinks });
-      if (url.pathname === '/themes') return route.fulfill({ json: [{ id: 1, name: 'Fredag', drinkCount: 2 }] });
+      if (url.pathname === '/themes') return route.fulfill({ json: [
+        { id: 1, name: 'Fredag', drinkCount: 2 },
+        { id: 2, name: 'Övrigt', drinkCount: 0 },
+      ] });
       if (url.pathname === '/spirits') return route.fulfill({ json: initialSpirits });
     }
     if (url.origin === 'http://127.0.0.1:4173') return route.continue();
@@ -60,6 +63,19 @@ test('mode changes ask before discarding, cancel preserves drafts, and reverted 
   await page.locator('[data-admin-mode="add"]').click();
   await expect(page.locator('#f-note')).toHaveValue('');
   expect(await blocked(page)).toBe(false);
+});
+test('loading the default theme does not count as an unsaved drink change', async ({ page }) => {
+  await expect(page.locator('#f-theme option')).toHaveCount(3);
+  let prompted = false;
+  const dismissPrompt = dialog => {
+    prompted = true;
+    dialog.dismiss();
+  };
+  page.on('dialog', dismissPrompt);
+  await page.locator('[data-admin-mode="edit"]').click();
+  page.off('dialog', dismissPrompt);
+  expect(prompted).toBe(false);
+  await expect(page.locator('#edit-picker-group')).toBeVisible();
 });
 test('selecting another drink protects recipe edits and selected files', async ({ page }) => {
   await page.locator('[data-admin-mode="edit"]').click();

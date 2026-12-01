@@ -28,7 +28,9 @@ const preview = createAdminPreview();
 const drinkForm = document.getElementById("drink-form");
 const spiritsForm = document.getElementById("spirits-form");
 const themeEditor = createThemeEditor(() => adminKey, () => allDrinks, async () => {
-  updateThemeOptions();
+  const drinkHasChanges = unsavedChanges.hasChanges(drinkForm);
+  updateThemeOptions(!drinkHasChanges);
+  if (!drinkHasChanges) unsavedChanges.markClean(drinkForm);
   await loadDrinks();
 }, showToast);
 const spiritEditor = createSpiritEditor(() => adminKey, showToast, (clean = false) => {
@@ -193,7 +195,7 @@ async function loadDrinks() {
   renderAdminTimeline(document.getElementById("admin-timeline-content"), allDrinks);
 }
 
-function updateThemeOptions() {
+function updateThemeOptions(selectDefault = true) {
   const select = document.getElementById("f-theme");
   const selected = select.value;
   select.replaceChildren(new Option("Inget tema", ""));
@@ -201,11 +203,11 @@ function updateThemeOptions() {
     select.add(new Option(theme.name, String(theme.id)));
   });
   const defaultTheme = THEMES.find((theme) => theme.name.toLocaleLowerCase("sv") === "övrigt");
-  if (!selected && defaultTheme) {
+  if (!selected && defaultTheme && selectDefault) {
     select.value = String(defaultTheme.id);
   } else if ([...select.options].some((option) => option.value === selected)) {
     select.value = selected;
-  } else if (defaultTheme) {
+  } else if (defaultTheme && selectDefault) {
     select.value = String(defaultTheme.id);
   }
 }
