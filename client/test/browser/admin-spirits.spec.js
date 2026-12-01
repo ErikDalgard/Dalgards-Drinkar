@@ -12,6 +12,7 @@ test('admin changes persist and drive public spirit filters and recipe links', a
     if (url.origin === 'http://localhost:8787') {
       if (url.pathname === '/admin/verify') return route.fulfill({ json: { success: true } });
       if (url.pathname === '/drinks') return route.fulfill({ json: [drink] });
+      if (url.pathname === '/themes') return route.fulfill({ json: [{ id: 1, name: 'Fredag', drinkCount: 1 }] });
       if (url.pathname === '/spirits') {
         if (request.method() === 'PUT') {
           expect(request.headers()['x-admin-key']).toBe('test-only');
@@ -64,6 +65,7 @@ test('unsaved filter badge clears when edits are reverted', async ({ page }) => 
     if (url.origin === 'http://localhost:8787') {
       if (url.pathname === '/admin/verify') return route.fulfill({ json: { success: true } });
       if (url.pathname === '/drinks') return route.fulfill({ json: [] });
+      if (url.pathname === '/themes') return route.fulfill({ json: [] });
       if (url.pathname === '/spirits') return route.fulfill({ json: initial });
     }
     if (url.origin === 'http://127.0.0.1:4173') return route.continue();

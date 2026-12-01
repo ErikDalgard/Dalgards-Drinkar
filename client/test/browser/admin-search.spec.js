@@ -10,6 +10,7 @@ test('admin suggestions show thumbnails, date and theme and select the correct d
     if (url.origin === 'http://localhost:8787') {
       if (url.pathname === '/admin/verify') return route.fulfill({ json: { success: true } });
       if (url.pathname === '/drinks') return route.fulfill({ json: drinks });
+      if (url.pathname === '/themes') return route.fulfill({ json: [{ id: 1, name: 'Klassiker', drinkCount: 2 }] });
       if (url.pathname === '/spirits') return route.fulfill({ json: [{ name: 'Gin', synonyms: ['gin'] }] });
     }
     if (url.origin === 'http://127.0.0.1:4173') return route.continue();

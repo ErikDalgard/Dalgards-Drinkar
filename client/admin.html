@@ -38,6 +38,7 @@
       <button type="button" class="btn admin-nav-button" data-admin-mode="add" aria-pressed="true" aria-controls="admin-drinks-view">Lägg till drink</button>
       <button type="button" class="btn admin-nav-button" data-admin-mode="edit" aria-pressed="false" aria-controls="admin-drinks-view">Redigera en drink</button>
       <button type="button" class="btn admin-nav-button" data-admin-mode="filters" aria-pressed="false" aria-controls="admin-filters-view">Redigera filter</button>
+      <button type="button" class="btn admin-nav-button" data-admin-mode="themes" aria-pressed="false" aria-controls="admin-themes-view">Redigera teman</button>
       <button type="button" class="btn admin-nav-button" data-admin-mode="timeline" aria-pressed="false" aria-controls="admin-timeline-view">Tidslinje</button>
     </nav>
 
@@ -64,8 +65,10 @@
         <input type="text" id="f-drink" class="input" required>
       </div>
       <div class="filter-group">
-        <label for="f-theme" >Tema</label>
-        <input type="text" id="f-theme" class="input">
+        <label for="f-theme">Tema</label>
+        <select id="f-theme" class="input">
+          <option value="">Inget tema</option>
+        </select>
       </div>
       <div class="filter-group full-width">
         <label for="f-note">Kommentar</label>
@@ -167,6 +170,19 @@
       <button type="button" id="spirits-retry" class="btn btn-secondary filter-toggle" hidden>Försök igen</button>
     </section>
 
+    <section id="admin-themes-view" class="admin-themes" aria-labelledby="admin-themes-title" hidden>
+      <h2 id="admin-themes-title">Teman</h2>
+      <p>Skapa teman, byt namn eller ta bort teman. Teman kan finnas även utan kopplade drinkar.</p>
+      <form id="theme-add-form" class="admin-theme-add">
+        <label for="theme-add-name">Nytt temanamn</label>
+        <input type="text" id="theme-add-name" class="input" maxlength="80" required>
+        <button type="submit" class="btn btn-primary">Skapa tema</button>
+      </form>
+      <div id="themes-rows" class="admin-themes-rows"></div>
+      <p id="themes-status" role="status" aria-live="polite" hidden></p>
+      <button type="button" id="themes-retry" class="btn btn-secondary filter-toggle" hidden>Försök igen</button>
+    </section>
+
     <section id="admin-timeline-view" class="admin-timeline" aria-labelledby="admin-timeline-title" hidden>
       <p class="admin-timeline-intro" id="admin-timeline-intro">Sammanställer drinkarnas tidslinje…</p>
       <div id="admin-timeline-content">
@@ -233,6 +249,6 @@
 <script src="public/js/config.js"></script>
 <script src="public/js/admin-recipe-fields.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
-<script type="module" src="public/js/admin.js?v=20261125-timeline-connections"></script>
+<script type="module" src="public/js/admin.js?v=20261201-theme-catalog"></script>
 </body>
 </html>

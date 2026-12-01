@@ -1,0 +1,20 @@
+CREATE TABLE themes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL COLLATE NOCASE UNIQUE
+);
+
+INSERT INTO themes (name)
+SELECT MIN(TRIM(theme))
+FROM drinks
+WHERE theme IS NOT NULL AND TRIM(theme) <> ''
+GROUP BY TRIM(theme) COLLATE NOCASE;
+
+ALTER TABLE drinks ADD COLUMN theme_id INTEGER REFERENCES themes(id) ON DELETE SET NULL;
+
+UPDATE drinks
+SET theme_id = (
+  SELECT id FROM themes WHERE name = TRIM(drinks.theme) COLLATE NOCASE
+)
+WHERE theme IS NOT NULL AND TRIM(theme) <> '';
+
+ALTER TABLE drinks DROP COLUMN theme;

@@ -5,6 +5,8 @@ import { createAdminPreview } from "./admin-preview.js";
 import { createDrinkVariants } from "./admin-variants.js?v=20261119";
 import { createTasteFields } from "./admin-taste-fields.js";
 import { renderAdminTimeline } from "./admin-timeline.js?v=20261125-timeline-connections";
+import { createThemeEditor } from "./admin-themes.js";
+import { THEMES } from "./theme-catalog.js";
 
 // ============================================
 // Configuration & State
@@ -25,6 +27,10 @@ const drinkVariants = createDrinkVariants();
 const preview = createAdminPreview();
 const drinkForm = document.getElementById("drink-form");
 const spiritsForm = document.getElementById("spirits-form");
+const themeEditor = createThemeEditor(() => adminKey, () => {
+  updateThemeOptions();
+  loadDrinks();
+}, showToast);
 const spiritEditor = createSpiritEditor(() => adminKey, showToast, (clean = false) => {
   if (clean) unsavedChanges.markClean(spiritsForm);
   else unsavedChanges.refresh();
@@ -44,10 +50,14 @@ function collectDrink() {
     Number(document.getElementById("f-servings").value),
     ...variants.servings,
   ];
+  const themeSelect = document.getElementById("f-theme");
   return {
     date: document.getElementById("f-date").value.trim(),
     drink: names.join(" & "),
-    theme: document.getElementById("f-theme").value.trim() || "Övrigt",
+    theme: themeSelect.value ? themeSelect.selectedOptions[0]?.textContent || "" : "",
+    themeId: themeSelect.value
+      ? Number(themeSelect.value)
+      : null,
     note: document.getElementById("f-note").value,
     servings: servings.length > 1 ? servings : servings[0],
     ingredients: ingredients.join("||"),
@@ -153,6 +163,7 @@ async function login() {
 
     loadDrinks();
     spiritEditor.load();
+    themeEditor.load();
   } catch (err) {
     alert("Kunde inte ansluta till servern.");
   }
@@ -181,6 +192,23 @@ async function loadDrinks() {
   renderAdminTimeline(document.getElementById("admin-timeline-content"), allDrinks);
 }
 
+function updateThemeOptions() {
+  const select = document.getElementById("f-theme");
+  const selected = select.value;
+  select.replaceChildren(new Option("Inget tema", ""));
+  THEMES.forEach((theme) => {
+    select.add(new Option(theme.name, String(theme.id)));
+  });
+  const defaultTheme = THEMES.find((theme) => theme.name.toLocaleLowerCase("sv") === "övrigt");
+  if (!selected && defaultTheme) {
+    select.value = String(defaultTheme.id);
+  } else if ([...select.options].some((option) => option.value === selected)) {
+    select.value = selected;
+  } else if (defaultTheme) {
+    select.value = String(defaultTheme.id);
+  }
+}
+
 
 // ============================================
 // Mode Selection
@@ -192,12 +220,14 @@ function selectAdminMode(mode) {
   document.querySelectorAll("[data-admin-mode]").forEach((button) => {
     button.setAttribute("aria-pressed", String(button.dataset.adminMode === mode));
   });
-  document.getElementById("admin-drinks-view").hidden = mode === "filters" || mode === "timeline";
+  document.getElementById("admin-drinks-view").hidden =
+    mode === "filters" || mode === "themes" || mode === "timeline";
   document.getElementById("admin-filters-view").hidden = mode !== "filters";
+  document.getElementById("admin-themes-view").hidden = mode !== "themes";
   document.getElementById("admin-timeline-view").hidden = mode !== "timeline";
 
   // Switching to filters and back keeps the current drink draft/search intact.
-  if (mode === "filters" || mode === "timeline" || mode === drinkMode) return;
+  if (mode === "filters" || mode === "themes" || mode === "timeline" || mode === drinkMode) return;
   drinkMode = mode;
   const isEdit = mode === "edit";
   const form = document.getElementById("drink-form");
@@ -227,7 +257,8 @@ document.querySelectorAll("[data-admin-mode]").forEach((button) => {
   button.addEventListener("click", () => {
     if (isSaving) return;
     const mode = button.dataset.adminMode;
-    if (mode !== "filters" && mode !== "timeline" && mode !== drinkMode && !unsavedChanges.confirmDiscard(drinkForm)) return;
+    if (mode !== "filters" && mode !== "themes" && mode !== "timeline" &&
+        mode !== drinkMode && !unsavedChanges.confirmDiscard(drinkForm)) return;
     selectAdminMode(mode);
   });
 });
@@ -400,7 +431,7 @@ function fillForm(d) {
   const drinkNames = String(d.drink || "").split("&").map((value) => value.trim());
   document.getElementById("f-drink").value = drinkNames[0] || "";
   updatePrimaryServingsLabel();
-  document.getElementById("f-theme").value = d.theme;
+  document.getElementById("f-theme").value = d.themeId == null ? "" : String(d.themeId);
   document.getElementById("f-note").value = d.note;
   const servings = Array.isArray(d.servings) ? d.servings : null;
   document.getElementById("f-servings").value = String(servings?.[0] ?? d.servings ?? 1);

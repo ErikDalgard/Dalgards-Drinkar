@@ -23,6 +23,7 @@ test.beforeEach(async ({ page }) => {
         return route.fulfill({ json: url.pathname === '/spirits' ? request.postDataJSON() : { success: true } });
       }
       if (url.pathname === '/drinks') return route.fulfill({ json: drinks });
+      if (url.pathname === '/themes') return route.fulfill({ json: [{ id: 1, name: 'Fredag', drinkCount: 2 }] });
       if (url.pathname === '/spirits') return route.fulfill({ json: initialSpirits });
     }
     if (url.origin === 'http://127.0.0.1:4173') return route.continue();

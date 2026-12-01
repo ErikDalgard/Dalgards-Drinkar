@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 const spirits = JSON.parse(readFileSync(new URL("../spirits.json", import.meta.url), "utf8"));
 import { test, expect } from '@playwright/test';
 const savedDrink = {
-  id: 42, date: '2026-01-02', drink: 'Test Sour', theme: 'Fredag', note: 'Sparad drink',
+  id: 42, date: '2026-01-02', drink: 'Test Sour', theme: 'Fredag', themeId: 1, note: 'Sparad drink',
   url: 'existing.mp4', photo: 'existing.jpeg', ingredients: '6 cl whiskey;3 cl citronjuice',
   steps: 'Skaka;Sila', taste: '', servings: 2,
 };
@@ -14,6 +14,7 @@ test.beforeEach(async ({ page }) => {
     const url = new URL(request.url());
     if (url.origin === 'http://localhost:8787') {
       if (url.pathname === '/spirits') return route.fulfill({ json: spirits });
+      if (url.pathname === '/themes') return route.fulfill({ json: [{ id: 1, name: 'Fredag', drinkCount: 1 }] });
       if (url.pathname === '/admin/verify') return route.fulfill({ json: { success: true } });
       if (url.pathname === '/drinks' && request.method() === 'GET') return route.fulfill({ json: [savedDrink] });
       writes.push({ path: url.pathname, body: request.postDataJSON() });

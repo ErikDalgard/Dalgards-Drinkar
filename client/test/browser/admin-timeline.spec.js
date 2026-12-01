@@ -13,6 +13,7 @@ test('timeline shows drinks grouped by descending year and theme without losing 
     if (url.origin === 'http://localhost:8787') {
       if (url.pathname === '/admin/verify') return route.fulfill({ json: { success: true } });
       if (url.pathname === '/drinks') return route.fulfill({ json: drinks });
+      if (url.pathname === '/themes') return route.fulfill({ json: [{ id: 1, name: 'Vinter', drinkCount: 1 }, { id: 2, name: 'Vår', drinkCount: 2 }] });
       if (url.pathname === '/spirits') return route.fulfill({ json: [] });
     }
     if (url.origin === 'http://127.0.0.1:4173') return route.continue();

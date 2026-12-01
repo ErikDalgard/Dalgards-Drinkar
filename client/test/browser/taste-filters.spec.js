@@ -10,6 +10,7 @@ test('taste filters follow the favorite and spirit controls, exclude missing pro
     const url = new URL(route.request().url());
     if (url.origin === 'http://localhost:8787' && url.pathname === '/drinks') return route.fulfill({ json: drinks });
     if (url.origin === 'http://localhost:8787' && url.pathname === '/spirits') return route.fulfill({ json: [{ name: 'Gin', synonyms: ['gin'] }, { name: 'Vodka', synonyms: ['vodka'] }] });
+    if (url.origin === 'http://localhost:8787' && url.pathname === '/themes') return route.fulfill({ json: [{ id: 1, name: 'Klassiker' }] });
     if (url.origin === 'http://127.0.0.1:4173') return route.continue();
     return route.abort();
   });

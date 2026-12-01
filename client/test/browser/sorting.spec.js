@@ -10,6 +10,7 @@ test('sort control defaults to newest and supports date and Swedish alphabetical
     if (url.origin === 'http://localhost:8787') {
       if (url.pathname === '/drinks') return route.fulfill({ json: drinks });
       if (url.pathname === '/spirits') return route.fulfill({ json: [{ name: 'Gin', synonyms: ['gin'] }] });
+      if (url.pathname === '/themes') return route.fulfill({ json: [] });
     }
     if (url.origin === 'http://127.0.0.1:4173') return route.continue();
     return route.abort();

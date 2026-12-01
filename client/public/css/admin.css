@@ -199,8 +199,66 @@ body:has(.admin-wrap:not(.logged-in)) {
 
 #admin-drinks-view[hidden],
 #admin-filters-view[hidden],
+#admin-themes-view[hidden],
 #admin-timeline-view[hidden] {
   display: none;
+}
+
+.admin-themes > h2 {
+  margin-top: 0;
+  color: var(--surface);
+}
+
+.admin-theme-add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.6rem 0.8rem;
+  align-items: end;
+  margin: 1.2rem 0;
+}
+
+.admin-theme-add label {
+  grid-column: 1 / -1;
+  color: var(--surface);
+  font-family: "Archivo", sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.admin-themes-rows {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.admin-theme-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.7rem;
+  border: 1px solid var(--card-detail-border);
+  border-radius: 12px;
+}
+
+.admin-theme-count {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .admin-theme-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .admin-theme-row .admin-theme-count {
+    grid-column: 1;
+  }
+
+  .admin-theme-row .btn {
+    grid-row: 2;
+  }
 }
 
 @media (max-width: 600px) {
