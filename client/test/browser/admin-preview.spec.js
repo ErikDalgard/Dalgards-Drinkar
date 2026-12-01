@@ -126,16 +126,25 @@ test('admin can preview and save a separate servings baseline for each drink', a
 test('admin navigation separates views and keeps drafts when visiting filters', async ({ page }) => {
   const add = page.getByRole('button', { name: 'Lägg till drink', exact: true }).first();
   const edit = page.getByRole('button', { name: 'Redigera en drink', exact: true });
-  const filters = page.getByRole('button', { name: 'Redigera filter', exact: true });
+  const filters = page.getByRole('button', { name: 'Spritsorter', exact: true });
+  await expect(page.locator('[data-admin-group]')).toHaveCount(3);
+  await expect(page.locator('#admin-drinks-navigation')).toBeVisible();
+  await expect(page.locator('#admin-catalog-navigation')).toBeHidden();
+  const groupTops = await page.locator('[data-admin-group]').evaluateAll(buttons =>
+    buttons.map(button => Math.round(button.getBoundingClientRect().top)));
+  expect(new Set(groupTops).size).toBe(1);
   await expect(add).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#drink-form')).toBeVisible();
   await expect(page.locator('#edit-picker-group')).toBeHidden();
   await expect(page.locator('#admin-filters-view')).toBeHidden();
   await page.locator('#f-drink').fill('Osparad drink');
+  await page.locator('[data-admin-group="catalogs"]').click();
   await filters.click();
+  await expect(page.locator('[data-admin-group="catalogs"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(filters).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#admin-drinks-view')).toBeHidden();
   await expect(page.locator('#admin-filters-view')).toBeVisible();
+  await page.locator('[data-admin-group="drinks"]').click();
   await add.click();
   await expect(page.locator('#f-drink')).toHaveValue('Osparad drink');
   page.once('dialog', dialog => dialog.accept());
@@ -145,7 +154,9 @@ test('admin navigation separates views and keeps drafts when visiting filters', 
   await page.locator('#edit-search').fill('Test Sour');
   await page.locator('.edit-search-result').click();
   await expect(page.locator('#f-drink')).toHaveValue('Test Sour');
+  await page.locator('[data-admin-group="catalogs"]').click();
   await filters.click();
+  await page.locator('[data-admin-group="drinks"]').click();
   await edit.click();
   await expect(page.locator('#f-drink')).toHaveValue('Test Sour');
   await expect(page.locator('#edit-submit-btn')).toBeVisible();

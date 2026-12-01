@@ -27,9 +27,9 @@ const drinkVariants = createDrinkVariants();
 const preview = createAdminPreview();
 const drinkForm = document.getElementById("drink-form");
 const spiritsForm = document.getElementById("spirits-form");
-const themeEditor = createThemeEditor(() => adminKey, () => {
+const themeEditor = createThemeEditor(() => adminKey, () => allDrinks, async () => {
   updateThemeOptions();
-  loadDrinks();
+  await loadDrinks();
 }, showToast);
 const spiritEditor = createSpiritEditor(() => adminKey, showToast, (clean = false) => {
   if (clean) unsavedChanges.markClean(spiritsForm);
@@ -104,7 +104,7 @@ function updateFormActions() {
   unsavedChanges.refresh();
   const missing = validateForm();
   const disabled = isSaving || missing.length > 0;
-  document.querySelectorAll("[data-admin-mode]").forEach((button) => {
+  document.querySelectorAll("[data-admin-group], [data-admin-mode]").forEach((button) => {
     button.disabled = isSaving;
   });
   ["submit-btn", "edit-submit-btn", "preview-btn"].forEach((id) => {
@@ -189,6 +189,7 @@ document.getElementById("home-link").addEventListener("click", ()=>{
 async function loadDrinks() {
   const res = await fetch(`${API_BASE}/drinks`);
   allDrinks = await res.json();
+  themeEditor.setDrinks();
   renderAdminTimeline(document.getElementById("admin-timeline-content"), allDrinks);
 }
 
@@ -215,16 +216,28 @@ function updateThemeOptions() {
 // ============================================
 
 let drinkMode = "add";
+let catalogMode = "themes";
 
 function selectAdminMode(mode) {
+  const group = mode === "add" || mode === "edit"
+    ? "drinks"
+    : mode === "filters" || mode === "themes"
+      ? "catalogs"
+      : "timeline";
+  document.querySelectorAll("[data-admin-group]").forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.adminGroup === group));
+  });
   document.querySelectorAll("[data-admin-mode]").forEach((button) => {
     button.setAttribute("aria-pressed", String(button.dataset.adminMode === mode));
   });
+  document.getElementById("admin-drinks-navigation").hidden = group !== "drinks";
+  document.getElementById("admin-catalog-navigation").hidden = group !== "catalogs";
   document.getElementById("admin-drinks-view").hidden =
     mode === "filters" || mode === "themes" || mode === "timeline";
   document.getElementById("admin-filters-view").hidden = mode !== "filters";
   document.getElementById("admin-themes-view").hidden = mode !== "themes";
   document.getElementById("admin-timeline-view").hidden = mode !== "timeline";
+  if (group === "catalogs") catalogMode = mode;
 
   // Switching to filters and back keeps the current drink draft/search intact.
   if (mode === "filters" || mode === "themes" || mode === "timeline" || mode === drinkMode) return;
@@ -253,13 +266,27 @@ function selectAdminMode(mode) {
   }
 }
 
+function requestAdminMode(mode) {
+  if (isSaving) return;
+  if (mode !== "filters" && mode !== "themes" && mode !== "timeline" &&
+      mode !== drinkMode && !unsavedChanges.confirmDiscard(drinkForm)) return;
+  selectAdminMode(mode);
+}
+
 document.querySelectorAll("[data-admin-mode]").forEach((button) => {
   button.addEventListener("click", () => {
-    if (isSaving) return;
-    const mode = button.dataset.adminMode;
-    if (mode !== "filters" && mode !== "themes" && mode !== "timeline" &&
-        mode !== drinkMode && !unsavedChanges.confirmDiscard(drinkForm)) return;
-    selectAdminMode(mode);
+    requestAdminMode(button.dataset.adminMode);
+  });
+});
+
+document.querySelectorAll("[data-admin-group]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const mode = {
+      drinks: drinkMode,
+      catalogs: catalogMode,
+      timeline: "timeline",
+    }[button.dataset.adminGroup];
+    requestAdminMode(mode);
   });
 });
 

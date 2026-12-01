@@ -43,7 +43,7 @@ export default {
       const { results } = await env.DB.prepare(
         `SELECT themes.id, themes.name, COUNT(drinks.id) AS drink_count
          FROM themes LEFT JOIN drinks ON drinks.theme_id = themes.id
-         GROUP BY themes.id ORDER BY themes.name COLLATE NOCASE`
+         GROUP BY themes.id ORDER BY themes.position`
       ).all();
       return Response.json(results.map((row: any) => ({
         id: row.id,
@@ -73,7 +73,9 @@ export default {
         return Response.json({ error: "Det temat finns redan." }, { status: 409, headers: corsHeaders });
       }
 
-      const result = await env.DB.prepare("INSERT INTO themes (name) VALUES (?)").bind(name).run();
+      const result = await env.DB.prepare(
+        "INSERT INTO themes (name, position) SELECT ?, COALESCE(MAX(position), -1) + 1 FROM themes"
+      ).bind(name).run();
       return Response.json({ id: result.meta.last_row_id, name }, {
         status: 201,
         headers: corsHeaders,
@@ -130,6 +132,57 @@ export default {
         status: 405,
         headers: { ...corsHeaders, Allow: "GET, POST, PUT, DELETE, OPTIONS" },
       });
+    }
+
+    const drinkThemeMatch = url.pathname.match(/^\/drinks\/(\d+)\/theme$/);
+    if (drinkThemeMatch && request.method === "PUT") {
+      if (!isAuthorized(request)) {
+        return Response.json({ error: "Unauthorized" }, { status: 401, headers: corsHeaders });
+      }
+
+      let body: unknown;
+      try {
+        body = await request.json();
+      } catch {
+        return Response.json({ error: "Ogiltig JSON" }, { status: 400, headers: corsHeaders });
+      }
+      if (!body || typeof body !== "object" || !Object.hasOwn(body, "themeId")) {
+        return Response.json({ error: "Välj ett giltigt tema." }, { status: 400, headers: corsHeaders });
+      }
+
+      const themeId = (body as Record<string, unknown>).themeId;
+      if (themeId !== null &&
+          (typeof themeId !== "number" || !Number.isSafeInteger(themeId) || themeId < 1)) {
+        return Response.json({ error: "Välj ett giltigt tema." }, { status: 400, headers: corsHeaders });
+      }
+      if (themeId !== null) {
+        const theme = await env.DB.prepare("SELECT id FROM themes WHERE id=?").bind(themeId).first();
+        if (!theme) {
+          return Response.json({ error: "Temat hittades inte." }, { status: 404, headers: corsHeaders });
+        }
+      }
+
+      const drink = await env.DB.prepare(
+        `SELECT drinks.id, drinks.drink, drinks.theme_id, themes.name AS theme_name
+         FROM drinks LEFT JOIN themes ON themes.id = drinks.theme_id
+         WHERE drinks.id=?`
+      ).bind(drinkThemeMatch[1]).first();
+      if (!drink) {
+        return Response.json({ error: "Drink not found" }, { status: 404, headers: corsHeaders });
+      }
+      await env.DB.prepare("UPDATE drinks SET theme_id=? WHERE id=?")
+        .bind(themeId, drinkThemeMatch[1]).run();
+      const newTheme = themeId === null
+        ? null
+        : await env.DB.prepare("SELECT name FROM themes WHERE id=?").bind(themeId).first();
+      console.log(JSON.stringify({
+        event: "drink_theme_changed",
+        drink_id: String(drink.id),
+        drink_name: drink.drink,
+        from: drink.theme_name || null,
+        to: newTheme?.name || null,
+      }));
+      return Response.json({ success: true }, { headers: corsHeaders });
     }
 
     // GET /spirits — hämta spritsorter och sökord, publik
@@ -806,7 +859,11 @@ async function resolveTheme(db: any, body: unknown): Promise<{
       ? { valid: true, id: null, name: "" }
       : { valid: false, id: null, name: "" };
   }
-  await db.prepare("INSERT INTO themes (name) VALUES (?) ON CONFLICT(name) DO NOTHING")
+  await db.prepare(
+    `INSERT INTO themes (name, position)
+     VALUES (?, COALESCE((SELECT MAX(position) + 1 FROM themes), 0))
+     ON CONFLICT(name) DO NOTHING`
+  )
     .bind(legacyName).run();
   const theme = await db.prepare("SELECT id, name FROM themes WHERE name=?").bind(legacyName).first();
   return theme

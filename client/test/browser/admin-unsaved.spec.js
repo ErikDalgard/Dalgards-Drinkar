@@ -45,7 +45,9 @@ test('mode changes ask before discarding, cancel preserves drafts, and reverted 
   await page.locator('[data-admin-mode="edit"]').click();
   await expect(page.locator('[data-admin-mode="add"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#f-drink')).toHaveValue('Osparad drink');
+  await page.locator('[data-admin-group="catalogs"]').click();
   await page.locator('[data-admin-mode="filters"]').click();
+  await page.locator('[data-admin-group="drinks"]').click();
   await page.locator('[data-admin-mode="add"]').click();
   await expect(page.locator('#f-drink')).toHaveValue('Osparad drink');
   await page.locator('#f-drink').fill('');
@@ -104,12 +106,15 @@ test('successful save clears the warning, failed save and preview keep it', asyn
   expect(await blocked(page)).toBe(true);
 });
 test('filter drafts survive view switches, and only saving or discarding clears their warning', async ({ page }) => {
+  await page.locator('[data-admin-group="catalogs"]').click();
   await page.locator('[data-admin-mode="filters"]').click();
   const name = page.locator('.spirit-name');
   await name.fill('Ginsorter');
   expect(await blocked(page)).toBe(true);
+  await page.locator('[data-admin-group="drinks"]').click();
   await page.locator('[data-admin-mode="add"]').click();
   expect(await blocked(page)).toBe(true);
+  await page.locator('[data-admin-group="catalogs"]').click();
   await page.locator('[data-admin-mode="filters"]').click();
   await expect(name).toHaveValue('Ginsorter');
   await page.locator('#spirits-discard').click();

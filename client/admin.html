@@ -35,11 +35,17 @@
 
   <div id="admin-panel" style="display:none;">
     <nav class="admin-navigation" aria-label="Välj adminvy">
-      <button type="button" class="btn admin-nav-button" data-admin-mode="add" aria-pressed="true" aria-controls="admin-drinks-view">Lägg till drink</button>
-      <button type="button" class="btn admin-nav-button" data-admin-mode="edit" aria-pressed="false" aria-controls="admin-drinks-view">Redigera en drink</button>
-      <button type="button" class="btn admin-nav-button" data-admin-mode="filters" aria-pressed="false" aria-controls="admin-filters-view">Redigera filter</button>
-      <button type="button" class="btn admin-nav-button" data-admin-mode="themes" aria-pressed="false" aria-controls="admin-themes-view">Redigera teman</button>
-      <button type="button" class="btn admin-nav-button" data-admin-mode="timeline" aria-pressed="false" aria-controls="admin-timeline-view">Tidslinje</button>
+      <button type="button" class="btn admin-nav-button" data-admin-group="drinks" aria-pressed="true" aria-controls="admin-drinks-navigation admin-drinks-view">Drinkar</button>
+      <button type="button" class="btn admin-nav-button" data-admin-group="catalogs" aria-pressed="false" aria-controls="admin-catalog-navigation admin-filters-view admin-themes-view">Kataloger</button>
+      <button type="button" class="btn admin-nav-button" data-admin-group="timeline" aria-pressed="false" aria-controls="admin-timeline-view">Tidslinje</button>
+    </nav>
+    <nav id="admin-drinks-navigation" class="admin-subnavigation" aria-label="Drinkhantering">
+      <button type="button" class="btn admin-subnav-button" data-admin-mode="add" aria-pressed="true" aria-controls="admin-drinks-view">Lägg till drink</button>
+      <button type="button" class="btn admin-subnav-button" data-admin-mode="edit" aria-pressed="false" aria-controls="admin-drinks-view">Redigera en drink</button>
+    </nav>
+    <nav id="admin-catalog-navigation" class="admin-subnavigation" aria-label="Kataloghantering" hidden>
+      <button type="button" class="btn admin-subnav-button" data-admin-mode="themes" aria-pressed="false" aria-controls="admin-themes-view">Teman</button>
+      <button type="button" class="btn admin-subnav-button" data-admin-mode="filters" aria-pressed="false" aria-controls="admin-filters-view">Spritsorter</button>
     </nav>
 
     <section id="admin-drinks-view" aria-label="Hantera drinkar">
@@ -179,6 +185,18 @@
         <button type="submit" class="btn btn-primary">Skapa tema</button>
       </form>
       <div id="themes-rows" class="admin-themes-rows"></div>
+      <section id="theme-drinks-panel" class="admin-theme-drinks" aria-labelledby="theme-drinks-title" hidden>
+        <div class="admin-theme-drinks-header">
+          <h3 id="theme-drinks-title"></h3>
+          <button type="button" id="theme-drinks-close" class="btn btn-secondary">Stäng</button>
+        </div>
+        <div class="admin-theme-search-wrap edit-search-wrap">
+          <label for="theme-drink-search">Sök drink att lägga till</label>
+          <input type="text" id="theme-drink-search" class="input" placeholder="Sök på drinknamn eller datum …" autocomplete="off">
+          <div id="theme-drink-search-results" class="edit-search-results"></div>
+        </div>
+        <div id="theme-drinks-list" class="admin-theme-drinks-list"></div>
+      </section>
       <p id="themes-status" role="status" aria-live="polite" hidden></p>
       <button type="button" id="themes-retry" class="btn btn-secondary filter-toggle" hidden>Försök igen</button>
     </section>

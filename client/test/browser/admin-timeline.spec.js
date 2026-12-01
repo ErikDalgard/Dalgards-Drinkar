@@ -29,7 +29,7 @@ test('timeline shows drinks grouped by descending year and theme without losing 
   );
 
   await page.locator('#f-drink').fill('Osparat utkast');
-  await page.locator('[data-admin-mode="timeline"]').click();
+  await page.locator('[data-admin-group="timeline"]').click();
 
   await expect(page.locator('#admin-timeline-view')).toBeVisible();
   await expect(page.locator('.admin-timeline-years')).toHaveCount(1);
@@ -69,6 +69,7 @@ test('timeline shows drinks grouped by descending year and theme without losing 
   await newestYear.locator('.admin-timeline-year-title').click();
   await expect(newestYear.locator('.admin-timeline-group').first()).toBeHidden();
 
+  await page.locator('[data-admin-group="drinks"]').click();
   await page.locator('[data-admin-mode="add"]').click();
   await expect(page.locator('#f-drink')).toHaveValue('Osparat utkast');
 });

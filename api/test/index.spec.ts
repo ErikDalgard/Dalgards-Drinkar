@@ -32,7 +32,7 @@ async function list() {
 }
 beforeEach(async () => {
   // Test schema matches the columns currently used by the API.
-  await env.DB.exec(`CREATE TABLE IF NOT EXISTS themes (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL COLLATE NOCASE UNIQUE)`);
+  await env.DB.exec(`CREATE TABLE IF NOT EXISTS themes (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL COLLATE NOCASE UNIQUE, position INTEGER NOT NULL DEFAULT 0)`);
   await env.DB.exec(`CREATE TABLE IF NOT EXISTS drinks (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT NOT NULL, theme_id INTEGER REFERENCES themes(id) ON DELETE SET NULL, drink TEXT NOT NULL, video_url TEXT NOT NULL, photo_url TEXT, note TEXT, ingredients TEXT, steps TEXT, taste TEXT, servings INTEGER NOT NULL DEFAULT 1)`);
 });
 
@@ -89,6 +89,36 @@ describe("public API", () => {
     const theme = await created.json<{ id: number }>();
     expect((await request("/themes", "POST", { name: " new " }, env.ADMIN_KEY)).status).toBe(409);
     expect((await request(`/themes/${theme.id}`, "PUT", { name: " " }, env.ADMIN_KEY)).status).toBe(400);
+  });
+  it("keeps themes in the order they were created", async () => {
+    await request("/themes", "POST", { name: "Zebra" }, env.ADMIN_KEY);
+    await request("/themes", "POST", { name: "Alfa" }, env.ADMIN_KEY);
+    expect(await (await request("/themes")).json()).toEqual([
+      { id: 1, name: "Zebra", drinkCount: 0 },
+      { id: 2, name: "Alfa", drinkCount: 0 },
+    ]);
+  });
+  it("moves a drink between themes without changing its other data", async () => {
+    const drinkId = await create();
+    const destination = await request("/themes", "POST", { name: "Lördag" }, env.ADMIN_KEY);
+    const theme = await destination.json<{ id: number }>();
+    const moved = await request(`/drinks/${drinkId}/theme`, "PUT", { themeId: theme.id }, env.ADMIN_KEY);
+    expect(moved.status).toBe(200);
+    expect(await (await request(`/drinks/${drinkId}`)).json()).toMatchObject({
+      ...sample,
+      id: drinkId,
+      theme: "Lördag",
+      themeId: theme.id,
+    });
+
+    const removed = await request(`/drinks/${drinkId}/theme`, "PUT", { themeId: null }, env.ADMIN_KEY);
+    expect(removed.status).toBe(200);
+    expect(await (await request(`/drinks/${drinkId}`)).json()).toMatchObject({
+      ...sample,
+      id: drinkId,
+      theme: "",
+      themeId: null,
+    });
   });
   it("allows CORS preflight without authentication", async () => {
     const response = await request("/drinks", "OPTIONS");

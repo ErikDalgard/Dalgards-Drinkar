@@ -28,7 +28,8 @@ test('admin changes persist and drive public spirit filters and recipe links', a
   await page.goto('/admin.html');
   await page.locator('#admin-key-input').fill('test-only');
   await page.getByRole('button', { name: 'Logga in' }).click();
-  await page.getByRole('button', { name: 'Redigera filter', exact: true }).click();
+  await page.locator('[data-admin-group="catalogs"]').click();
+  await page.getByRole('button', { name: 'Spritsorter', exact: true }).click();
   await expect(page.locator('.admin-spirit-row')).toHaveCount(11);
   const whiskey = page.locator('.admin-spirit-row').nth(5);
   await expect(whiskey.getByLabel('Spritsort', { exact: true })).toHaveValue('Whiskey');
@@ -74,6 +75,7 @@ test('unsaved filter badge clears when edits are reverted', async ({ page }) => 
   await page.goto('/admin.html');
   await page.locator('#admin-key-input').fill('test-only');
   await page.locator('#key-save').click();
+  await page.locator('[data-admin-group="catalogs"]').click();
   await page.locator('[data-admin-mode="filters"]').click();
   const name = page.locator('.spirit-name').first();
   await expect(name).toHaveValue('Vodka');
