@@ -1169,7 +1169,7 @@ body.drink-page-active .site-footer {
   flex: 0 0 clamp(18px, 25vw, 150px);
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
-  min-height: 5.5rem;
+  min-height: 6.5rem;
   scroll-snap-align: start;
 }
 
@@ -1190,7 +1190,7 @@ body.drink-page-active .site-footer {
 
 .recipe-recommendation .card-drink {
   margin: 0;
-  font-size: 1.3rem;
+  font-size: 1.1rem;
   line-height: 1.15;
 }
 
