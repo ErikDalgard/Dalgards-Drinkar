@@ -193,7 +193,7 @@ async function login(inputKey = document.getElementById("admin-key-input").value
   }
 }
 // Koppla knappen till login-funktionen
-document.getElementById("key-save").addEventListener("click", login);
+document.getElementById("key-save").addEventListener("click", () => login());
 
 // Gör så att man kan trycka Enter i lösenordsfältet
 document.getElementById("admin-key-input").addEventListener("keydown", (e) => {
