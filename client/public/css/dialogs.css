@@ -723,6 +723,7 @@ body.drink-page-active .site-footer {
   body.drink-page-active,
   html.drink-page-loading body {
     background: linear-gradient(155deg, #291304 0%, #3c1f08 52%, #4a270c 100%);
+    background-color: var(--bg);
   }
 
   body.drink-page-active::before,
