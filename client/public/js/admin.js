@@ -13,8 +13,8 @@ import { THEMES } from "./theme-catalog.js";
 // ============================================
 
 
-
 let adminKey = "";
+const ADMIN_KEY_STORAGE_KEY = "dalgardsarkivet-admin-key";
 let allDrinks = [];
 let toastTimeout = null;
 let statusTimeout = null;
@@ -141,8 +141,7 @@ updateFormActions();
 // Admin Login
 // ============================================
 
-async function login() {
-  const inputKey = document.getElementById("admin-key-input").value.trim();
+async function login(inputKey = document.getElementById("admin-key-input").value.trim(), restoring = false) {
   if (!inputKey) return;
 
   try {
@@ -153,13 +152,36 @@ async function login() {
     });
 
     if (!res.ok) {
-      showToast("Fel lösenord!", "error")
+      if (restoring) {
+        document.getElementById("remember-login").checked = false;
+        try {
+          localStorage.removeItem(ADMIN_KEY_STORAGE_KEY);
+        } catch (error) {
+          console.error("Kunde inte ta bort den sparade adminnyckeln:", error);
+          showToast("Den sparade nyckeln fungerar inte och kunde inte tas bort.", "error");
+          return;
+        }
+        showToast("Den sparade nyckeln fungerar inte längre. Logga in igen.", "error");
+      } else {
+        showToast("Fel lösenord!", "error");
+      }
       return;
     }
 
     // Om nyckeln var rätt: spara den och visa adminpanelen
     adminKey = inputKey;
+    try {
+      if (document.getElementById("remember-login").checked) {
+        localStorage.setItem(ADMIN_KEY_STORAGE_KEY, inputKey);
+      } else {
+        localStorage.removeItem(ADMIN_KEY_STORAGE_KEY);
+      }
+    } catch (error) {
+      console.error("Kunde inte uppdatera sparad admininloggning:", error);
+      showToast("Inloggad, men kunde inte spara inställningen på den här enheten.", "error");
+    }
     document.getElementById("key-section").style.display = "none";
+    document.getElementById("admin-logout").hidden = false;
     document.getElementById("admin-panel").style.display = "block";
     document.getElementById("admin-wrap").classList.add("logged-in");
 
@@ -171,7 +193,7 @@ async function login() {
   }
 }
 // Koppla knappen till login-funktionen
-document.getElementById("key-save").addEventListener("click", login);
+document.getElementById("key-save").addEventListener("click", () => login());
 
 // Gör så att man kan trycka Enter i lösenordsfältet
 document.getElementById("admin-key-input").addEventListener("keydown", (e) => {
@@ -179,6 +201,28 @@ document.getElementById("admin-key-input").addEventListener("keydown", (e) => {
     login();
   }
 });
+
+document.getElementById("admin-logout").addEventListener("click", () => {
+  try {
+    localStorage.removeItem(ADMIN_KEY_STORAGE_KEY);
+  } catch (error) {
+    console.error("Kunde inte ta bort den sparade adminnyckeln:", error);
+    showToast("Kunde inte ta bort den sparade inloggningen.", "error");
+    return;
+  }
+  window.location.reload();
+});
+
+try {
+  const rememberedKey = localStorage.getItem(ADMIN_KEY_STORAGE_KEY);
+  if (rememberedKey) {
+    document.getElementById("remember-login").checked = true;
+    login(rememberedKey, true);
+  }
+} catch (error) {
+  console.error("Kunde inte läsa sparad admininloggning:", error);
+  showToast("Kunde inte läsa sparad inloggning. Logga in manuellt.", "error");
+}
 
 document.getElementById("home-link").addEventListener("click", ()=>{
     window.location.href = "index.html";
