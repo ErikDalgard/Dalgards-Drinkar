@@ -62,6 +62,7 @@ body:has(.admin-wrap:not(.logged-in)) {
 
 .admin-wrap.logged-in {
   max-width: 960px;
+  margin-top: .75rem;
 }
 
 /* Dark glass skin for shared .input fields */
@@ -195,6 +196,46 @@ body:has(.admin-wrap:not(.logged-in)) {
   gap: 0.85rem;
   margin: 0 auto;
   max-width: min(400px, 90%);
+}
+
+#key-section .remember-login {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  color: var(--text-on-bg-muted);
+  font-size: .95rem;
+  font-weight: 500;
+  letter-spacing: normal;
+  opacity: 1;
+  text-align: left;
+  text-transform: none;
+  cursor: pointer;
+}
+
+#key-section .remember-login input[type="checkbox"] {
+  flex: 0 0 1.1rem;
+  width: 1.1rem;
+  min-height: 0;
+  height: 1.1rem;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--card-detail-border);
+  border-radius: 4px;
+  background: var(--card-detail-bg);
+  accent-color: var(--leaf);
+}
+
+.admin-logout {
+  display: flex;
+  width: fit-content;
+  min-height: 38px;
+  margin: 1.5rem max(5vw, calc((100vw - 960px) / 2)) 0 auto;
+  padding: .45rem .85rem;
+  font-size: .9rem;
+}
+
+.admin-logout[hidden] {
+  display: none;
 }
 
 #admin-drinks-view[hidden],
