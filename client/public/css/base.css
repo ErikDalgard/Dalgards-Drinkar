@@ -830,8 +830,15 @@ header h1:hover {
 
   .contact-dialog-content {
     width: 100%;
+    height: fit-content;
+    align-self: center;
+    padding: 1rem;
     display: grid;
     place-items: safe center;
+  }
+
+  .contact-dialog-content > p {
+    margin-bottom: 0.8rem;
   }
 
   .contact-form-view {
