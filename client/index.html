@@ -24,6 +24,7 @@
 <link rel="manifest" href="public/assets/icons/site.webmanifest">
 <script src="public/js/config.js"></script>
 <script type="module" src="public/js/script.js"></script>
+<script type="module" src="public/js/contact-form.js"></script>
 
 
 </head>
@@ -301,11 +302,11 @@
 <footer class="site-footer">
   <div class="footer-content">
     <div class="footer-text">
-      <p class="footer-credit">Av <strong>Dalgards Drinkar</strong>.</p>
-      <p class="footer-contact">
-        Har du idéer?
-        <a href="https://www.instagram.com/dalgardsdrinkar/" target="_blank" rel="noopener">Skriv till oss</a>
-      </p>
+      <section class="footer-contact" aria-labelledby="footer-contact-title">
+        <h2 id="footer-contact-title">Har du idéer?</h2>
+        <p>Skicka gärna ett förslag, en kommentar eller en fråga.</p>
+        <button class="footer-contact-trigger" id="open-contact-dialog" type="button">Skriv till oss</button>
+      </section>
     </div>
     <div class="footer-glass-wrap">
       <img
@@ -317,5 +318,27 @@
     </div>
   </div>
 </footer>
+<dialog class="contact-dialog" id="contact-dialog" aria-labelledby="contact-dialog-title">
+  <button class="btn btn-primary contact-dialog-back" id="close-contact-dialog" type="button">Tillbaka</button>
+  <div class="contact-dialog-content">
+    <div class="contact-form-view">
+      <h2 id="contact-dialog-title">Skriv till oss</h2>
+      <p>Skicka gärna ett förslag, en kommentar eller en fråga.</p>
+      <form class="contact-form" id="contact-form" action="https://api.web3forms.com/submit" method="POST">
+        <input type="hidden" name="access_key" value="a1b67833-dad9-46e5-a24f-7e51265534eb">
+        <input type="hidden" name="subject" value="Meddelande från Urkällan!">
+        <label for="contact-name">Namn</label>
+        <input id="contact-name" name="name" type="text" autocomplete="name" autofocus>
+        <label for="contact-message">Idé eller kommentar</label>
+        <textarea id="contact-message" name="message" rows="4" required></textarea>
+        <button class="btn btn-primary" type="submit">Skicka meddelande</button>
+      </form>
+    </div>
+    <section class="contact-success" id="contact-success" aria-labelledby="contact-success-title" role="status" aria-live="polite" hidden>
+      <img class="contact-success-glass" src="public/assets/glass.png" alt="">
+      <h2 id="contact-success-title">Tack för ditt meddelande!</h2>
+    </section>
+  </div>
+</dialog>
 </body>
 </html>
