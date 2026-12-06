@@ -128,7 +128,7 @@ test('disables the standard delete action while the request is pending', async (
   const loaded = page.waitForResponse((response) => response.url() === 'http://localhost:8787/drinks');
   await page.getByRole('button', { name: 'Logga in' }).click();
   await loaded;
-  await page.getByRole('button', { name: 'Redigera en drink' }).click();
+  await page.getByRole('button', { name: 'Redigera' }).click();
   await page.locator('#edit-search').fill('Active Sour');
   await page.locator('.edit-search-result').click();
 
