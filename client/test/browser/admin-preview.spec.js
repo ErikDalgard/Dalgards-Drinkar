@@ -64,7 +64,7 @@ test('required fields gate preview/save; local preview uploads nothing and retai
   await expect(preview).toBeDisabled();
 });
 test('existing media enables edit preview; saving resets action availability', async ({ page }) => {
-  await page.getByRole('button', { name: 'Redigera en drink', exact: true }).click();
+  await page.getByRole('button', { name: 'Redigera', exact: true }).click();
   await page.locator('#edit-search').fill('Test Sour');
   await page.locator('.edit-search-result').click();
   const save = page.locator('#edit-submit-btn');
@@ -103,7 +103,7 @@ test('existing media enables edit preview; saving resets action availability', a
 });
 
 test('admin can preview and save a separate servings baseline for each drink', async ({ page }) => {
-  await page.getByRole('button', { name: 'Redigera en drink', exact: true }).click();
+  await page.getByRole('button', { name: 'Redigera', exact: true }).click();
   await page.locator('#edit-search').fill('Test Sour');
   await page.locator('.edit-search-result').click();
   await page.locator('#add-drink-variant').click();
@@ -134,8 +134,8 @@ test('admin can preview and save a separate servings baseline for each drink', a
 });
 
 test('admin navigation separates views and keeps drafts when visiting filters', async ({ page }) => {
-  const add = page.getByRole('button', { name: 'Lägg till drink', exact: true }).first();
-  const edit = page.getByRole('button', { name: 'Redigera en drink', exact: true });
+  const add = page.getByRole('button', { name: 'Skapa', exact: true }).first();
+  const edit = page.getByRole('button', { name: 'Redigera', exact: true });
   const filters = page.getByRole('button', { name: 'Spritsorter', exact: true });
   await expect(page.locator('[data-admin-group]')).toHaveCount(3);
   await expect(page.locator('#admin-drinks-navigation')).toBeVisible();
@@ -175,7 +175,7 @@ test('admin navigation separates views and keeps drafts when visiting filters', 
 });
 
 test('recipe headings can be added, reordered, previewed and saved using the existing API fields', async ({ page }) => {
-  await page.getByRole('button', { name: 'Redigera en drink', exact: true }).click();
+  await page.getByRole('button', { name: 'Redigera', exact: true }).click();
   await page.locator('#edit-search').fill('Test Sour');
   await page.locator('.edit-search-result').click();
   for (const kind of ['ingredients', 'steps']) {
@@ -208,7 +208,7 @@ test('recipe headings can be added, reordered, previewed and saved using the exi
   expect(writes[0].body.steps).toBe('# Drinken;Sila;# Bärsyrup;Koka vatten och socker');
 });
 test('optional taste buttons gate partial profiles, render in preview and save existing API format', async ({ page }) => {
-  await page.getByRole('button', { name: 'Redigera en drink', exact: true }).click();
+  await page.getByRole('button', { name: 'Redigera', exact: true }).click();
   await page.locator('#edit-search').fill('Test Sour');
   await page.locator('.edit-search-result').click();
   const save = page.locator('#edit-submit-btn');

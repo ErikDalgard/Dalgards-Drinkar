@@ -51,3 +51,9 @@ dalgardsdrinkar/
 ## CI & tests
 
 GitHub Actions runs API and Frontend tests and TypeScript checks on every push and pull request. Tests use isolated local D1 and R2 storage, without touching development or production data.
+
+## Backups & recovery
+
+The [weekly backup workflow](.github/workflows/weekly-backup.yml) exports the production D1 database and backs up R2 media to Google Drive for recovery beyond Cloudflare D1 Time Travel's retention window.
+
+Deleted drinks move to the admin panel's Recently Deleted view and are permanently removed after 30 days.

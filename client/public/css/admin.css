@@ -1201,9 +1201,18 @@ textarea.admin-recipe-value,
 
 .admin-subnavigation {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.5rem;
-  margin: -0.75rem 0 1.25rem;
+  margin: -0.75rem 0 1.25rem 0.6rem;
+  padding: 0.65rem;
+  border: 1px solid var(--card-detail-border);
+  border-left: 3px solid var(--leaf);
+  border-radius: 0 0 12px 12px;
+  background: rgba(0, 0, 0, 0.12);
+}
+
+#admin-catalog-navigation {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .admin-subnavigation[hidden] {
@@ -1211,18 +1220,64 @@ textarea.admin-recipe-value,
 }
 
 .admin-subnav-button {
-  min-height: 40px;
-  padding: 0.5rem 0.65rem;
-  border-color: var(--card-detail-border);
-  background: var(--card-detail-bg);
+  min-height: 38px;
+  padding: 0.45rem 0.6rem;
+  border-color: rgba(255, 248, 239, 0.16);
+  background: transparent;
   color: var(--surface);
-  font-size: 0.92rem;
+  font-size: 0.88rem;
 }
 
 .admin-subnav-button[aria-pressed="true"] {
   border-color: var(--leaf);
-  background: var(--leaf);
+  background: rgba(255, 248, 239, 0.1);
   color: var(--surface);
+  font-weight: 700;
+  box-shadow: inset 0 -2px var(--leaf);
+}
+
+.admin-trash {
+  padding: 1.25rem;
+  border-radius: 14px;
+  color: var(--surface);
+}
+
+.admin-trash h2 {
+  margin-top: 0;
+  color: var(--surface);
+}
+
+.admin-trash-list {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.admin-trash-item {
+  padding: 1rem;
+  border: 1px solid var(--card-detail-border);
+  border-radius: 12px;
+  background: var(--card-detail-bg);
+}
+
+.admin-trash-item h3,
+.admin-trash-item p {
+  margin: 0 0 0.5rem;
+}
+
+.admin-trash-countdown {
+  font-weight: 700;
+}
+
+.admin-trash-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+}
+
+.admin-trash-error {
+  color: #ffb4a9;
 }
 
 @media (max-width: 600px) {
@@ -1238,6 +1293,8 @@ textarea.admin-recipe-value,
 
   .admin-subnavigation {
     gap: 0.4rem;
+    margin-left: 0.35rem;
+    padding: 0.5rem;
   }
 
   .admin-subnav-button {

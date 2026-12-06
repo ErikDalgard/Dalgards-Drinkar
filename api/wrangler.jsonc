@@ -11,6 +11,9 @@
     }
   },
   "upload_source_maps": true,
+  "triggers": {
+    "crons": ["0 4 * * *"]
+  },
 
   "d1_databases": [
     {

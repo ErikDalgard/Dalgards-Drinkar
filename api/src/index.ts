@@ -12,7 +12,7 @@ export default {
     }
 
     // Kontrollerar att requesten har rätt hemlig nyckel i headern.
-    // Används bara av skriv-routes (POST/PUT/DELETE) — GET förblir öppen.
+    // Skriv-routes och privata adminvyer kräver adminnyckel.
     function isAuthorized(req: Request): boolean {
       const providedKey = req.headers.get("X-Admin-Key");
       return providedKey === env.ADMIN_KEY;
@@ -38,11 +38,68 @@ export default {
       return "Other";
     }
 
+    if (url.pathname === "/admin/drinks/trash" && request.method === "GET") {
+      if (!isAuthorized(request)) {
+        return Response.json({ error: "Unauthorized" }, { status: 401, headers: corsHeaders });
+      }
+      const { results } = await env.DB.prepare(
+        `SELECT drinks.*, themes.name AS theme_name
+         FROM drinks LEFT JOIN themes ON themes.id = drinks.theme_id
+         WHERE drinks.deleted_at IS NOT NULL
+         ORDER BY drinks.deleted_at DESC`
+      ).all();
+      return Response.json(results.map((row: any) => ({
+        ...rowToDrink({
+          ...row,
+          video_url: trashMediaKey(row.video_url),
+          photo_url: trashMediaKey(row.photo_url),
+        }),
+        deletedAt: row.deleted_at,
+        daysRemaining: daysRemaining(row.deleted_at),
+      })), { headers: corsHeaders });
+    }
+
+    const restoreMatch = url.pathname.match(/^\/(?:admin\/)?drinks\/(\d+)\/restore$/);
+    if (restoreMatch && request.method === "POST") {
+      if (!isAuthorized(request)) {
+        return Response.json({ error: "Unauthorized" }, { status: 401, headers: corsHeaders });
+      }
+      const id = restoreMatch[1];
+      const drink = await env.DB.prepare(
+        "SELECT photo_url, video_url FROM drinks WHERE id=? AND deleted_at IS NOT NULL"
+      ).bind(id).first();
+      if (!drink) {
+        return Response.json({ error: "Drink not found" }, { status: 404, headers: corsHeaders });
+      }
+      await restoreMedia(env.MEDIA, drink.photo_url);
+      await restoreMedia(env.MEDIA, drink.video_url);
+      await env.DB.prepare("UPDATE drinks SET deleted_at=NULL WHERE id=?").bind(id).run();
+      return Response.json({ success: true }, { headers: corsHeaders });
+    }
+
+    const permanentDeleteMatch = url.pathname.match(/^\/(?:admin\/)?drinks\/(\d+)\/permanent$/);
+    if (permanentDeleteMatch && request.method === "DELETE") {
+      if (!isAuthorized(request)) {
+        return Response.json({ error: "Unauthorized" }, { status: 401, headers: corsHeaders });
+      }
+      const id = permanentDeleteMatch[1];
+      const drink = await env.DB.prepare(
+        "SELECT photo_url, video_url FROM drinks WHERE id=? AND deleted_at IS NOT NULL"
+      ).bind(id).first();
+      if (!drink) {
+        return Response.json({ error: "Drink not found" }, { status: 404, headers: corsHeaders });
+      }
+      await deleteDrinkMedia(env.MEDIA, drink.photo_url);
+      await deleteDrinkMedia(env.MEDIA, drink.video_url);
+      await env.DB.prepare("DELETE FROM drinks WHERE id=?").bind(id).run();
+      return Response.json({ success: true }, { headers: corsHeaders });
+    }
+
     // GET /themes — hämta temakatalogen, även teman utan drinkar
     if (url.pathname === "/themes" && request.method === "GET") {
       const { results } = await env.DB.prepare(
         `SELECT themes.id, themes.name, COUNT(drinks.id) AS drink_count
-         FROM themes LEFT JOIN drinks ON drinks.theme_id = themes.id
+         FROM themes LEFT JOIN drinks ON drinks.theme_id = themes.id AND drinks.deleted_at IS NULL
          GROUP BY themes.id ORDER BY themes.position`
       ).all();
       return Response.json(results.map((row: any) => ({
@@ -165,12 +222,12 @@ export default {
       const drink = await env.DB.prepare(
         `SELECT drinks.id, drinks.drink, drinks.theme_id, themes.name AS theme_name
          FROM drinks LEFT JOIN themes ON themes.id = drinks.theme_id
-         WHERE drinks.id=?`
+         WHERE drinks.id=? AND drinks.deleted_at IS NULL`
       ).bind(drinkThemeMatch[1]).first();
       if (!drink) {
         return Response.json({ error: "Drink not found" }, { status: 404, headers: corsHeaders });
       }
-      await env.DB.prepare("UPDATE drinks SET theme_id=? WHERE id=?")
+      await env.DB.prepare("UPDATE drinks SET theme_id=? WHERE id=? AND deleted_at IS NULL")
         .bind(themeId, drinkThemeMatch[1]).run();
       const newTheme = themeId === null
         ? null
@@ -245,6 +302,7 @@ export default {
       const { results } = await env.DB.prepare(
         `SELECT drinks.*, themes.name AS theme_name
          FROM drinks LEFT JOIN themes ON themes.id = drinks.theme_id
+         WHERE drinks.deleted_at IS NULL
          ORDER BY drinks.date DESC`
       ).all();
       const drinks = results.map(rowToDrink);
@@ -376,7 +434,7 @@ export default {
       const row = await env.DB.prepare(
         `SELECT drinks.*, themes.name AS theme_name
          FROM drinks LEFT JOIN themes ON themes.id = drinks.theme_id
-         WHERE drinks.id=?`
+         WHERE drinks.id=? AND drinks.deleted_at IS NULL`
       )
         .bind(getMatch[1]).first();
       if (row) {
@@ -457,16 +515,19 @@ export default {
       }
       const id = putMatch[1];
       const body: any = await request.json();
+      const previous = await env.DB.prepare(
+        `SELECT drinks.*, themes.name AS theme_name
+         FROM drinks LEFT JOIN themes ON themes.id = drinks.theme_id
+         WHERE drinks.id=? AND drinks.deleted_at IS NULL`
+      )
+        .bind(id).first();
+      if (!previous) {
+        return Response.json({ error: "Drink not found" }, { status: 404, headers: corsHeaders });
+      }
       const theme = await resolveTheme(env.DB, body);
       if (!theme.valid) {
         return Response.json({ error: "Välj ett giltigt tema." }, { status: 400, headers: corsHeaders });
       }
-      const previous = await env.DB.prepare(
-        `SELECT drinks.*, themes.name AS theme_name
-         FROM drinks LEFT JOIN themes ON themes.id = drinks.theme_id
-         WHERE drinks.id=?`
-      )
-        .bind(id).first();
       const previousServings = parseStoredServings(previous?.servings ?? 1);
       const servings = normalizeServings(body.servings, previousServings);
       if (servings === null) {
@@ -478,7 +539,7 @@ export default {
       const storedServings = serializeServings(servings);
       await env.DB.prepare(
         `UPDATE drinks SET date=?, theme_id=?, drink=?, video_url=?, photo_url=?,
-         note=?, ingredients=?, steps=?, taste=?, servings=? WHERE id=?`
+         note=?, ingredients=?, steps=?, taste=?, servings=? WHERE id=? AND deleted_at IS NULL`
       ).bind(
         body.date, theme.id, body.drink, body.url,
         body.photo || "", body.note || "", body.ingredients || "",
@@ -488,7 +549,7 @@ export default {
       const updated = await env.DB.prepare(
         `SELECT drinks.*, themes.name AS theme_name
          FROM drinks LEFT JOIN themes ON themes.id = drinks.theme_id
-         WHERE drinks.id=?`
+         WHERE drinks.id=? AND drinks.deleted_at IS NULL`
       )
         .bind(id).first();
       if (updated) {
@@ -537,7 +598,7 @@ export default {
       });
     }
 
-    // DELETE /drinks/:id — ta bort, KRÄVER nyckel
+    // DELETE /drinks/:id — flytta till Recently Deleted, KRÄVER nyckel
    const deleteMatch = url.pathname.match(/^\/drinks\/(\d+)$/);
 
   if (deleteMatch && request.method === "DELETE") {
@@ -552,7 +613,7 @@ export default {
 
     // Hämta drinken först så vi vet vilka mediafiler som hör till den
     const drink = await env.DB
-      .prepare("SELECT drink, photo_url, video_url FROM drinks WHERE id=?")
+      .prepare("SELECT drink, photo_url, video_url FROM drinks WHERE id=? AND deleted_at IS NULL")
       .bind(id)
       .first();
 
@@ -563,24 +624,13 @@ export default {
       });
     }
 
-    // Ta bort eventuell bild från R2
-    if (drink.photo_url) {
-      await env.MEDIA.delete(drink.photo_url);
-    }
-
-    // Ta bort eventuell video från R2
-    if (drink.video_url) {
-      await env.MEDIA.delete(drink.video_url);
-    }
-
-    // Ta bort drinken från D1
-    await env.DB
-      .prepare("DELETE FROM drinks WHERE id=?")
-      .bind(id)
-      .run();
+    await moveToTrash(env.MEDIA, drink.photo_url);
+    await moveToTrash(env.MEDIA, drink.video_url);
+    await env.DB.prepare("UPDATE drinks SET deleted_at=datetime('now') WHERE id=?")
+      .bind(id).run();
 
     console.log(JSON.stringify({
-      event: "drink_deleted",
+      event: "drink_soft_deleted",
       drink_id: id,
       drink_name: drink.drink,
     }));
@@ -809,7 +859,56 @@ export default {
 
     return new Response("Not found", { status: 404, headers: corsHeaders });
   },
+  async scheduled(_controller: ScheduledController, env: any, _ctx: ExecutionContext) {
+    const { results } = await env.DB.prepare(
+      `SELECT id, photo_url, video_url FROM drinks
+       WHERE deleted_at IS NOT NULL AND deleted_at <= datetime('now', '-30 days')`
+    ).all();
+    for (const drink of results) {
+      await deleteDrinkMedia(env.MEDIA, drink.photo_url);
+      await deleteDrinkMedia(env.MEDIA, drink.video_url);
+      await env.DB.prepare("DELETE FROM drinks WHERE id=?").bind(drink.id).run();
+    }
+  },
 };
+
+function trashMediaKey(key: unknown): string {
+  if (typeof key !== "string" || !key || key.startsWith("trash/")) return typeof key === "string" ? key : "";
+  return `trash/${key}`;
+}
+
+function daysRemaining(deletedAt: string): number {
+  const timestamp = Date.parse(`${deletedAt.replace(" ", "T")}Z`);
+  if (!Number.isFinite(timestamp)) return 0;
+  return Math.max(0, Math.ceil((timestamp + 30 * 24 * 60 * 60 * 1000 - Date.now()) / (24 * 60 * 60 * 1000)));
+}
+
+async function moveR2Object(bucket: any, fromKey: string, toKey: string) {
+  const object = await bucket.get(fromKey);
+  if (!object?.body) return;
+  await bucket.put(toKey, object.body, {
+    httpMetadata: object.httpMetadata,
+    customMetadata: object.customMetadata,
+  });
+  await bucket.delete(fromKey);
+}
+
+async function moveToTrash(bucket: any, key: unknown) {
+  if (typeof key !== "string" || !key || key.startsWith("trash/")) return;
+  await moveR2Object(bucket, key, `trash/${key}`);
+}
+
+async function restoreMedia(bucket: any, key: unknown) {
+  if (typeof key !== "string" || !key) return;
+  const originalKey = key.startsWith("trash/") ? key.slice("trash/".length) : key;
+  await moveR2Object(bucket, `trash/${originalKey}`, originalKey);
+}
+
+async function deleteDrinkMedia(bucket: any, key: unknown) {
+  if (typeof key !== "string" || !key) return;
+  const originalKey = key.startsWith("trash/") ? key.slice("trash/".length) : key;
+  await bucket.delete([originalKey, `trash/${originalKey}`]);
+}
 
 function rowToDrink(row: any) {
   return {
