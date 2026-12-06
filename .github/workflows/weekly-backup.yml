@@ -1,0 +1,39 @@
+name: Weekly backup (D1 and R2)
+
+on:
+  schedule:
+    - cron: "0 3 * * 0" # Sunday at 03:00 UTC
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install rclone
+        run: sudo -v ; curl https://rclone.org/install.sh | sudo bash
+
+      - name: Configure rclone
+        run: |
+          mkdir -p ~/.config/rclone
+          echo "${{ secrets.RCLONE_CONF_BASE64 }}" | base64 -d > ~/.config/rclone/rclone.conf
+
+      - name: Export D1 db and upload to Google Drive
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          DATE=$(date +%F)
+          npx --yes wrangler d1 export dalgardsdrinkar-db --remote --output="d1-$DATE.sql"
+          rclone copy "d1-$DATE.sql" "gdrive:Hobby Projekt/DalgardsDrinkar-Backups/db/"
+          rclone delete "gdrive:Hobby Projekt/DalgardsDrinkar-Backups/db/" --min-age 60d
+
+      - name: Export R2 bucket and upload to Google Drive
+        run: |
+          DATE=$(date +%F)
+          rclone sync r2:dalgardsdrinkar-media "gdrive:Hobby Projekt/DalgardsDrinkar-Backups/media/current" \
+            --backup-dir "gdrive:Hobby Projekt/DalgardsDrinkar-Backups/media/archive/$DATE" \
+            --transfers 8 \
+            --checkers 16 \
+            --fast-list
+          rclone delete "gdrive:Hobby Projekt/DalgardsDrinkar-Backups/media/archive/" --min-age 21d
+          rclone rmdirs "gdrive:Hobby Projekt/DalgardsDrinkar-Backups/media/archive/" --leave-root
