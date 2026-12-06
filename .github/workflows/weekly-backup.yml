@@ -35,5 +35,7 @@ jobs:
             --transfers 8 \
             --checkers 16 \
             --fast-list
-          rclone delete "gdrive:Hobby Projekt/DalgardsDrinkar-Backups/media/archive/" --min-age 21d
-          rclone rmdirs "gdrive:Hobby Projekt/DalgardsDrinkar-Backups/media/archive/" --leave-root
+          if rclone lsd "gdrive:Hobby Projekt/DalgardsDrinkar-Backups/media/archive" >/dev/null 2>&1; then
+            rclone delete "gdrive:Hobby Projekt/DalgardsDrinkar-Backups/media/archive/" --min-age 21d
+            rclone rmdirs "gdrive:Hobby Projekt/DalgardsDrinkar-Backups/media/archive/" --leave-root
+          fi
