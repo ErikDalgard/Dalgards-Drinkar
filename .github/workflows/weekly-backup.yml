@@ -29,13 +29,15 @@ jobs:
 
       - name: Export R2 bucket and upload to Google Drive
         run: |
-          DATE=$(date +%F)
-          rclone sync r2:dalgardsdrinkar-media "gdrive:Hobby Projekt/DalgardsDrinkar-Backups/media/current" \
-            --backup-dir "gdrive:Hobby Projekt/DalgardsDrinkar-Backups/media/archive/$DATE" \
-            --transfers 8 \
-            --checkers 16 \
-            --fast-list
-          if rclone lsd "gdrive:Hobby Projekt/DalgardsDrinkar-Backups/media/archive" >/dev/null 2>&1; then
-            rclone delete "gdrive:Hobby Projekt/DalgardsDrinkar-Backups/media/archive/" --min-age 21d
-            rclone rmdirs "gdrive:Hobby Projekt/DalgardsDrinkar-Backups/media/archive/" --leave-root
-          fi
+            DATE=$(date +%F)
+                    ARCHIVE_DIR="gdrive:Hobby Projekt/DalgardsDrinkar-Backups/media/archive/$DATE"
+                    rclone mkdir "$ARCHIVE_DIR"
+                    rclone sync r2:dalgardsdrinkar-media "gdrive:Hobby Projekt/DalgardsDrinkar-Backups/media/current" \
+                        --backup-dir "$ARCHIVE_DIR" \
+                        --transfers 8 \
+                        --checkers 16
+                    rclone rmdir "$ARCHIVE_DIR" 2>/dev/null || true
+                    if rclone lsd "gdrive:Hobby Projekt/DalgardsDrinkar-Backups/media/archive" >/dev/null 2>&1; then
+                        rclone delete "gdrive:Hobby Projekt/DalgardsDrinkar-Backups/media/archive/" --min-age 21d
+                        rclone rmdirs "gdrive:Hobby Projekt/DalgardsDrinkar-Backups/media/archive/" --leave-root
+                    fi
