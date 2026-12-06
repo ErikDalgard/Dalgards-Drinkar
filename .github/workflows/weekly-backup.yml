@@ -23,16 +23,17 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           DATE=$(date +%F)
-          npx --yes wrangler d1 export dalgardsdrinkar-db --remote --output=d1-$DATE.sql
-          rclone copy d1-$DATE.sql gdrive:DalgardsDrinkar-Backups/db/
-          rclone delete gdrive:DalgardsDrinkar-Backups/db/ --min-age 60d
+          npx --yes wrangler d1 export dalgardsdrinkar-db --remote --output="d1-$DATE.sql"
+          rclone copy "d1-$DATE.sql" "gdrive:Hobby Projekt/DalgardsDrinkar-Backups/db/"
+          rclone delete "gdrive:Hobby Projekt/DalgardsDrinkar-Backups/db/" --min-age 60d
 
       - name: Export R2 bucket and upload to Google Drive
         run: |
           DATE=$(date +%F)
-          rclone sync r2:dalgardsdrinkar-media gdrive:DalgardsDrinkar-Backups/media/current \
-            --backup-dir gdrive:DalgardsDrinkar-Backups/media/archive/$DATE \
+          rclone sync r2:dalgardsdrinkar-media "gdrive:Hobby Projekt/DalgardsDrinkar-Backups/media/current" \
+            --backup-dir "gdrive:Hobby Projekt/DalgardsDrinkar-Backups/media/archive/$DATE" \
             --transfers 8 \
             --checkers 16 \
             --fast-list
-          rclone delete gdrive:DalgardsDrinkar-Backups/media/archive/ --min-age 21d --rmdirs
+          rclone delete "gdrive:Hobby Projekt/DalgardsDrinkar-Backups/media/archive/" --min-age 21d
+          rclone rmdirs "gdrive:Hobby Projekt/DalgardsDrinkar-Backups/media/archive/" --leave-root
