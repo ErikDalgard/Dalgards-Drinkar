@@ -38,6 +38,20 @@ export default {
       return "Other";
     }
 
+    // Admin
+    if (url.pathname === "/admin/verify" && request.method === "POST") {
+      if (!isAuthorized(request)) {
+        return new Response(JSON.stringify({ error: "Unauthorized" }), {
+          status: 401,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        });
+      }
+      return new Response(JSON.stringify({ success: true }), {
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      });
+    }
+
+    // Recently deleted drinks
     if (url.pathname === "/admin/drinks/trash" && request.method === "GET") {
       if (!isAuthorized(request)) {
         return Response.json({ error: "Unauthorized" }, { status: 401, headers: corsHeaders });
@@ -95,6 +109,7 @@ export default {
       return Response.json({ success: true }, { headers: corsHeaders });
     }
 
+    // Themes
     // GET /themes — hämta temakatalogen, även teman utan drinkar
     if (url.pathname === "/themes" && request.method === "GET") {
       const { results } = await env.DB.prepare(
@@ -242,6 +257,7 @@ export default {
       return Response.json({ success: true }, { headers: corsHeaders });
     }
 
+    // Spirits
     // GET /spirits — hämta spritsorter och sökord, publik
     if (url.pathname === "/spirits" && request.method === "GET") {
       const { results } = await env.DB.prepare(
@@ -297,6 +313,7 @@ export default {
       });
     }
 
+    // Drinks
     // GET /drinks — hämta alla, publik, ingen nyckel krävs
     if (url.pathname === "/drinks" && request.method === "GET") {
       const { results } = await env.DB.prepare(
@@ -308,123 +325,6 @@ export default {
       const drinks = results.map(rowToDrink);
       return new Response(JSON.stringify(drinks), {
         headers: { "Content-Type": "application/json", ...corsHeaders },
-      });
-    }
-
-    // POST /analytics/event — publik, endast normaliserade filter- och sökinformation loggas
-    if (url.pathname === "/analytics/event" && request.method === "POST") {
-      const userAgent = request.headers.get("User-Agent") || "";
-      if (/GrafanaSyntheticMonitoring/i.test(userAgent)) {
-        return Response.json({ success: true, synthetic: true }, { headers: corsHeaders });
-      }
-
-      let body: unknown;
-      try {
-        body = await request.json();
-      } catch {
-        return Response.json({ error: "Ogiltig JSON" }, {
-          status: 400,
-          headers: corsHeaders,
-        });
-      }
-
-      if (!body || typeof body !== "object") {
-        return Response.json({ error: "Ogiltigt analytics-event" }, {
-          status: 400,
-          headers: corsHeaders,
-        });
-      }
-
-      const payload = body as Record<string, unknown>;
-      if (payload.event !== "archive_filters" &&
-          payload.event !== "drink_favorite_changed" &&
-          payload.event !== "page_view") {
-        return Response.json({ error: "Okänd analytics-händelse" }, {
-          status: 400,
-          headers: corsHeaders,
-        });
-      }
-
-      if (payload.event === "page_view") {
-        const page = typeof payload.page === "string"
-          ? payload.page.trim().slice(0, 40)
-          : "";
-        if (page !== "archive" && page !== "admin") {
-          return Response.json({ error: "Ogiltig sida" }, {
-            status: 400,
-            headers: corsHeaders,
-          });
-        }
-
-        console.log(JSON.stringify({
-          event: "page_view",
-          page,
-        }));
-
-        return Response.json({ success: true }, { headers: corsHeaders });
-      }
-
-      if (payload.event === "drink_favorite_changed") {
-        const drinkId = typeof payload.drinkId === "string"
-          ? payload.drinkId.trim().slice(0, 30)
-          : typeof payload.drinkId === "number"
-            ? String(payload.drinkId).slice(0, 30)
-            : "";
-        const drinkName = typeof payload.drinkName === "string"
-          ? payload.drinkName.trim().slice(0, 100)
-          : "";
-        if (!drinkId || !drinkName || (payload.action !== "added" && payload.action !== "removed")) {
-          return Response.json({ error: "Ogiltig favorit-händelse" }, {
-            status: 400,
-            headers: corsHeaders,
-          });
-        }
-
-        console.log(JSON.stringify({
-          event: "drink_favorite_changed",
-          action: payload.action,
-          drink_id: drinkId,
-          drink_name: drinkName,
-        }));
-
-        return Response.json({ success: true }, { headers: corsHeaders });
-      }
-
-      const cleanArray = (value: unknown, maximum: number): string[] =>
-        Array.isArray(value)
-          ? [...new Set(value
-              .filter((item): item is string => typeof item === "string")
-              .map((item) => item.trim())
-              .filter(Boolean)
-              .slice(0, maximum))]
-          : [];
-
-      const theme = typeof payload.theme === "string" ? payload.theme.trim().slice(0, 80) : "";
-      const search = typeof payload.search === "string" ? payload.search.trim().slice(0, 100) : "";
-      const spirits = cleanArray(payload.spirits, 10);
-      const tastes = cleanArray(payload.tastes, 10);
-      const resultCount = typeof payload.resultCount === "number" &&
-        Number.isSafeInteger(payload.resultCount) && payload.resultCount >= 0
-        ? payload.resultCount
-        : null;
-
-      console.log(JSON.stringify({
-        event: "archive_filters",
-        theme: theme || null,
-        spirits,
-        tastes,
-        search: search || null,
-        result_count: resultCount,
-        favorites_only: payload.favoritesOnly === true,
-      }));
-
-      return Response.json({ success: true }, { headers: corsHeaders });
-    }
-
-    if (url.pathname === "/analytics/event") {
-      return new Response("Method not allowed", {
-        status: 405,
-        headers: { ...corsHeaders, Allow: "POST, OPTIONS" },
       });
     }
 
@@ -640,6 +540,125 @@ export default {
     });
   }
 
+    // Analytics
+    // POST /analytics/event — publik, endast normaliserade filter- och sökinformation loggas
+    if (url.pathname === "/analytics/event" && request.method === "POST") {
+      const userAgent = request.headers.get("User-Agent") || "";
+      if (/GrafanaSyntheticMonitoring/i.test(userAgent)) {
+        return Response.json({ success: true, synthetic: true }, { headers: corsHeaders });
+      }
+
+      let body: unknown;
+      try {
+        body = await request.json();
+      } catch {
+        return Response.json({ error: "Ogiltig JSON" }, {
+          status: 400,
+          headers: corsHeaders,
+        });
+      }
+
+      if (!body || typeof body !== "object") {
+        return Response.json({ error: "Ogiltigt analytics-event" }, {
+          status: 400,
+          headers: corsHeaders,
+        });
+      }
+
+      const payload = body as Record<string, unknown>;
+      if (payload.event !== "archive_filters" &&
+          payload.event !== "drink_favorite_changed" &&
+          payload.event !== "page_view") {
+        return Response.json({ error: "Okänd analytics-händelse" }, {
+          status: 400,
+          headers: corsHeaders,
+        });
+      }
+
+      if (payload.event === "page_view") {
+        const page = typeof payload.page === "string"
+          ? payload.page.trim().slice(0, 40)
+          : "";
+        if (page !== "archive" && page !== "admin") {
+          return Response.json({ error: "Ogiltig sida" }, {
+            status: 400,
+            headers: corsHeaders,
+          });
+        }
+
+        console.log(JSON.stringify({
+          event: "page_view",
+          page,
+        }));
+
+        return Response.json({ success: true }, { headers: corsHeaders });
+      }
+
+      if (payload.event === "drink_favorite_changed") {
+        const drinkId = typeof payload.drinkId === "string"
+          ? payload.drinkId.trim().slice(0, 30)
+          : typeof payload.drinkId === "number"
+            ? String(payload.drinkId).slice(0, 30)
+            : "";
+        const drinkName = typeof payload.drinkName === "string"
+          ? payload.drinkName.trim().slice(0, 100)
+          : "";
+        if (!drinkId || !drinkName || (payload.action !== "added" && payload.action !== "removed")) {
+          return Response.json({ error: "Ogiltig favorit-händelse" }, {
+            status: 400,
+            headers: corsHeaders,
+          });
+        }
+
+        console.log(JSON.stringify({
+          event: "drink_favorite_changed",
+          action: payload.action,
+          drink_id: drinkId,
+          drink_name: drinkName,
+        }));
+
+        return Response.json({ success: true }, { headers: corsHeaders });
+      }
+
+      const cleanArray = (value: unknown, maximum: number): string[] =>
+        Array.isArray(value)
+          ? [...new Set(value
+              .filter((item): item is string => typeof item === "string")
+              .map((item) => item.trim())
+              .filter(Boolean)
+              .slice(0, maximum))]
+          : [];
+
+      const theme = typeof payload.theme === "string" ? payload.theme.trim().slice(0, 80) : "";
+      const search = typeof payload.search === "string" ? payload.search.trim().slice(0, 100) : "";
+      const spirits = cleanArray(payload.spirits, 10);
+      const tastes = cleanArray(payload.tastes, 10);
+      const resultCount = typeof payload.resultCount === "number" &&
+        Number.isSafeInteger(payload.resultCount) && payload.resultCount >= 0
+        ? payload.resultCount
+        : null;
+
+      console.log(JSON.stringify({
+        event: "archive_filters",
+        theme: theme || null,
+        spirits,
+        tastes,
+        search: search || null,
+        result_count: resultCount,
+        favorites_only: payload.favoritesOnly === true,
+      }));
+
+      return Response.json({ success: true }, { headers: corsHeaders });
+    }
+
+    if (url.pathname === "/analytics/event") {
+      return new Response("Method not allowed", {
+        status: 405,
+        headers: { ...corsHeaders, Allow: "POST, OPTIONS" },
+      });
+    }
+
+    // Uploads
     // POST /upload — laddar upp en fil (video eller bild) till R2, KRÄVER nyckel
   if (url.pathname === "/upload" && request.method === "POST") {
     if (!isAuthorized(request)) {
@@ -732,7 +751,7 @@ export default {
     );
   }
 
-  // VIDEO MULTIPART
+  // Multipart video uploads
   if (url.pathname === "/upload/start" && request.method === "POST") {
     if (!isAuthorized(request)) return new Response(JSON.stringify({error:"Unauthorized"}),{status:401,headers:{"Content-Type":"application/json",...corsHeaders}});
 
@@ -839,26 +858,9 @@ export default {
       return new Response(JSON.stringify({error:String(err)}),{status:500,headers:{"Content-Type":"application/json",...corsHeaders}});
     }
   }
-
-
-      // POST /admin/verify — validera om nyckeln är rätt
-    if (url.pathname === "/admin/verify" && request.method === "POST") {
-      if (!isAuthorized(request)) {
-        return new Response(JSON.stringify({ error: "Unauthorized" }), {
-          status: 401,
-          headers: { "Content-Type": "application/json", ...corsHeaders },
-        });
-      }
-      return new Response(JSON.stringify({ success: true }), {
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      });
-    }
-
-
-
-
     return new Response("Not found", { status: 404, headers: corsHeaders });
   },
+  // Daily cleanup for expired trash items
   async scheduled(_controller: ScheduledController, env: any, _ctx: ExecutionContext) {
     const { results } = await env.DB.prepare(
       `SELECT id, photo_url, video_url FROM drinks
@@ -872,6 +874,7 @@ export default {
   },
 };
 
+// Shared helpers
 function trashMediaKey(key: unknown): string {
   if (typeof key !== "string" || !key || key.startsWith("trash/")) return typeof key === "string" ? key : "";
   return `trash/${key}`;
