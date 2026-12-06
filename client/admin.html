@@ -7,7 +7,7 @@
 <title>Admin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Archivo:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="public/css/styles.css?v=20261125-timeline-terminal-line">
+<link rel="stylesheet" href="public/css/styles.css?v=20261206-admin-nav">
 <link rel="icon" href="public/assets/icons/favicon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="public/assets/icons/apple-touch-icon.png">
 <link rel="manifest" href="public/assets/icons/site.webmanifest">
@@ -46,8 +46,9 @@
       <button type="button" class="btn admin-nav-button" data-admin-group="timeline" aria-pressed="false" aria-controls="admin-timeline-view">Tidslinje</button>
     </nav>
     <nav id="admin-drinks-navigation" class="admin-subnavigation" aria-label="Drinkhantering">
-      <button type="button" class="btn admin-subnav-button" data-admin-mode="add" aria-pressed="true" aria-controls="admin-drinks-view">Lägg till drink</button>
-      <button type="button" class="btn admin-subnav-button" data-admin-mode="edit" aria-pressed="false" aria-controls="admin-drinks-view">Redigera en drink</button>
+      <button type="button" class="btn admin-subnav-button" data-admin-mode="add" aria-pressed="true" aria-controls="admin-drinks-view">Skapa</button>
+      <button type="button" class="btn admin-subnav-button" data-admin-mode="edit" aria-pressed="false" aria-controls="admin-drinks-view">Redigera</button>
+      <button type="button" class="btn admin-subnav-button" data-admin-mode="trash" aria-pressed="false" aria-controls="admin-trash-view">Papperskorgen</button>
     </nav>
     <nav id="admin-catalog-navigation" class="admin-subnavigation" aria-label="Kataloghantering" hidden>
       <button type="button" class="btn admin-subnav-button" data-admin-mode="themes" aria-pressed="false" aria-controls="admin-themes-view">Teman</button>
@@ -162,6 +163,14 @@
 
     </section>
 
+    <section id="admin-trash-view" class="admin-trash" aria-labelledby="admin-trash-title" hidden>
+      <h2 id="admin-trash-title">Papperskorgen</h2>
+      <p>Drinkar som har tagits bort hittas här. Efter 30 dagar i papperskorgen raderas de permanent</p>
+      <div id="trash-drinks-list" class="admin-trash-list" aria-live="polite">
+        <p>Hämtar borttagna drinkar…</p>
+      </div>
+    </section>
+
     <section id="admin-filters-view" class="admin-spirits" aria-labelledby="admin-filters-title" hidden>
       <h2 id="admin-filters-title">Spritsorter</h2>
       <p>Här ändrar du spritfiltren och vilka ord i ingredienserna som matchar dem. Ta med spritsortens namn som sökord om även det ska matcha. Versaler spelar ingen roll.</p>
@@ -273,6 +282,6 @@
 <script src="public/js/config.js"></script>
 <script src="public/js/admin-recipe-fields.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
-<script type="module" src="public/js/admin.js?v=20261201-theme-catalog"></script>
+<script type="module" src="public/js/admin.js?v=20261206-admin-nav"></script>
 </body>
 </html>

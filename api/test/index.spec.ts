@@ -1,5 +1,6 @@
 import { env, SELF } from "cloudflare:test";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import worker from "../src/index";
 
 const sample = {
   date: "2026-01-02", theme: "Fredag", drink: "Whiskey Sour",
@@ -33,7 +34,7 @@ async function list() {
 beforeEach(async () => {
   // Test schema matches the columns currently used by the API.
   await env.DB.exec(`CREATE TABLE IF NOT EXISTS themes (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL COLLATE NOCASE UNIQUE, position INTEGER NOT NULL DEFAULT 0)`);
-  await env.DB.exec(`CREATE TABLE IF NOT EXISTS drinks (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT NOT NULL, theme_id INTEGER REFERENCES themes(id) ON DELETE SET NULL, drink TEXT NOT NULL, video_url TEXT NOT NULL, photo_url TEXT, note TEXT, ingredients TEXT, steps TEXT, taste TEXT, servings INTEGER NOT NULL DEFAULT 1)`);
+  await env.DB.exec(`CREATE TABLE IF NOT EXISTS drinks (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT NOT NULL, theme_id INTEGER REFERENCES themes(id) ON DELETE SET NULL, drink TEXT NOT NULL, video_url TEXT NOT NULL, photo_url TEXT, note TEXT, ingredients TEXT, steps TEXT, taste TEXT, servings INTEGER NOT NULL DEFAULT 1, deleted_at TEXT DEFAULT NULL)`);
 });
 
 describe("public API", () => {
@@ -137,6 +138,7 @@ describe("admin authentication", () => {
   });
   it.each([
     ["POST", "/admin/verify"], ["POST", "/drinks"], ["PUT", "/drinks/1"], ["DELETE", "/drinks/1"],
+    ["GET", "/admin/drinks/trash"], ["POST", "/admin/drinks/1/restore"], ["DELETE", "/admin/drinks/1/permanent"],
     ["POST", "/upload"], ["POST", "/upload/start"], ["PUT", "/upload/part"], ["POST", "/upload/complete"], ["POST", "/upload/abort"],
   ])("rejects missing and incorrect keys for %s %s", async (method, path) => {
     const id = await create(); await env.MEDIA.put(sample.url, "original-video");
@@ -188,9 +190,14 @@ describe("drink lifecycle", () => {
     expect(fieldEvents.map((event) => event.field)).not.toContain("taste");
     log.mockRestore();
   });
-  it("creates, edits, and deletes a drink and its associated media", async () => {
+  it("creates, edits, soft-deletes, and restores a drink with its associated media", async () => {
     const id = await create();
-    await env.MEDIA.put(sample.url, "video"); await env.MEDIA.put(sample.photo, "photo"); await env.MEDIA.put("unrelated.mp4", "keep");
+    await env.MEDIA.put(sample.url, "video", {
+      httpMetadata: { contentType: "video/mp4" },
+      customMetadata: { source: "fixture" },
+    });
+    await env.MEDIA.put(sample.photo, "photo");
+    await env.MEDIA.put("unrelated.mp4", "keep");
     const edited = { ...sample, drink: "Updated Sour", ingredients: "4 cl whiskey;2 cl citronjuice", steps: "Skaka;Sila;Servera" };
     const updated = await request(`/drinks/${id}`, "PUT", edited, env.ADMIN_KEY);
     expect(updated.status).toBe(200); expect(await updated.json()).toEqual({ success: true });
@@ -199,7 +206,80 @@ describe("drink lifecycle", () => {
     expect(deleted.status).toBe(200); expect(await deleted.json()).toEqual({ success: true });
     expect(await list()).toEqual([]);
     expect(await env.MEDIA.head(sample.url)).toBeNull(); expect(await env.MEDIA.head(sample.photo)).toBeNull();
+    expect(await env.MEDIA.head(`trash/${sample.url}`)).not.toBeNull();
+    expect(await env.MEDIA.head(`trash/${sample.photo}`)).not.toBeNull();
+    const trashedVideo = await env.MEDIA.get(`trash/${sample.url}`);
+    expect(await trashedVideo!.text()).toBe("video");
+    expect(trashedVideo!.httpMetadata?.contentType).toBe("video/mp4");
+    expect(trashedVideo!.customMetadata).toEqual({ source: "fixture" });
+    expect(await (await env.MEDIA.get(`trash/${sample.photo}`))!.text()).toBe("photo");
+    const trash = await request("/admin/drinks/trash", "GET", undefined, env.ADMIN_KEY);
+    expect(await trash.json()).toMatchObject([{
+      id,
+      url: `trash/${sample.url}`,
+      photo: `trash/${sample.photo}`,
+      deletedAt: expect.any(String),
+      daysRemaining: expect.any(Number),
+    }]);
+    const restored = await request(`/admin/drinks/${id}/restore`, "POST", undefined, env.ADMIN_KEY);
+    expect(restored.status).toBe(200);
+    expect(await list()).toEqual([{ ...edited, id }]);
+    expect(await env.MEDIA.head(sample.url)).not.toBeNull(); expect(await env.MEDIA.head(sample.photo)).not.toBeNull();
+    expect(await env.MEDIA.head(`trash/${sample.url}`)).toBeNull();
+    expect(await env.MEDIA.head(`trash/${sample.photo}`)).toBeNull();
+    const restoredVideo = await env.MEDIA.get(sample.url);
+    expect(await restoredVideo!.text()).toBe("video");
+    expect(restoredVideo!.httpMetadata?.contentType).toBe("video/mp4");
+    expect(restoredVideo!.customMetadata).toEqual({ source: "fixture" });
+    expect(await (await env.MEDIA.get(sample.photo))!.text()).toBe("photo");
     expect(await env.MEDIA.head("unrelated.mp4")).not.toBeNull();
+  });
+  it("permanently deletes a soft-deleted drink and both possible media keys", async () => {
+    const id = await create();
+    await env.MEDIA.put(sample.url, "video");
+    await env.MEDIA.put(sample.photo, "photo");
+    await request(`/drinks/${id}`, "DELETE", undefined, env.ADMIN_KEY);
+    await env.MEDIA.put(sample.url, "stale original");
+    const deleted = await request(`/admin/drinks/${id}/permanent`, "DELETE", undefined, env.ADMIN_KEY);
+    expect(deleted.status).toBe(200);
+    expect(await env.DB.prepare("SELECT id FROM drinks WHERE id=?").bind(id).first()).toBeNull();
+    expect(await env.MEDIA.head(sample.url)).toBeNull();
+    expect(await env.MEDIA.head(`trash/${sample.url}`)).toBeNull();
+    expect(await env.MEDIA.head(`trash/${sample.photo}`)).toBeNull();
+  });
+  it("hides deleted drinks from public lookup and theme counts", async () => {
+    const id = await create();
+    await request(`/drinks/${id}`, "DELETE", undefined, env.ADMIN_KEY);
+    expect((await request(`/drinks/${id}`)).status).toBe(404);
+    expect(await list()).toEqual([]);
+    expect(await (await request("/themes")).json()).toEqual([
+      expect.objectContaining({ name: "Fredag", drinkCount: 0 }),
+    ]);
+  });
+  it("permanently removes drinks older than 30 days during the scheduled cleanup", async () => {
+    const expiredId = await create({ url: "expired.mp4", photo: "expired.jpeg" });
+    const recentId = await create({ url: "recent.mp4", photo: "recent.jpeg" });
+    await env.DB.prepare("UPDATE drinks SET deleted_at=datetime('now', '-31 days') WHERE id=?")
+      .bind(expiredId).run();
+    await env.DB.prepare("UPDATE drinks SET deleted_at=datetime('now', '-29 days') WHERE id=?")
+      .bind(recentId).run();
+    await env.MEDIA.put("expired.mp4", "stale video");
+    await env.MEDIA.put("trash/expired.mp4", "trashed video");
+    await env.MEDIA.put("trash/expired.jpeg", "trashed photo");
+    await env.MEDIA.put("trash/recent.mp4", "recent video");
+
+    await worker.scheduled(
+      { scheduledTime: Date.now(), cron: "0 4 * * *", noRetry() {} },
+      env,
+      {} as ExecutionContext,
+    );
+
+    expect(await env.DB.prepare("SELECT id FROM drinks WHERE id=?").bind(expiredId).first()).toBeNull();
+    expect(await env.DB.prepare("SELECT id FROM drinks WHERE id=?").bind(recentId).first()).not.toBeNull();
+    expect(await env.MEDIA.head("expired.mp4")).toBeNull();
+    expect(await env.MEDIA.head("trash/expired.mp4")).toBeNull();
+    expect(await env.MEDIA.head("trash/expired.jpeg")).toBeNull();
+    expect(await env.MEDIA.head("trash/recent.mp4")).not.toBeNull();
   });
   it("deletes a drink even if its media is already absent", async () => {
     const id = await create(); const response = await request(`/drinks/${id}`, "DELETE", undefined, env.ADMIN_KEY);

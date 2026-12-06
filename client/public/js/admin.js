@@ -239,6 +239,103 @@ async function loadDrinks() {
   renderAdminTimeline(document.getElementById("admin-timeline-content"), allDrinks);
 }
 
+async function loadTrash() {
+  const list = document.getElementById("trash-drinks-list");
+  list.replaceChildren();
+  const loading = document.createElement("p");
+  loading.textContent = "Hämtar borttagna drinkar…";
+  list.appendChild(loading);
+
+  try {
+    const res = await fetch(`${API_BASE}/admin/drinks/trash`, {
+      headers: { "X-Admin-Key": adminKey },
+    });
+    if (!res.ok) throw new Error(`Kunde inte hämta papperskorgen (${res.status}).`);
+    const trashedDrinks = await res.json();
+    list.replaceChildren();
+    if (!trashedDrinks.length) {
+      const empty = document.createElement("p");
+      empty.className = "admin-trash-empty";
+      empty.textContent = "Inga drinkar finns i papperskorgen";
+      list.appendChild(empty);
+      return;
+    }
+
+    trashedDrinks.forEach((drink) => {
+      const item = document.createElement("article");
+      item.className = "admin-trash-item";
+      const title = document.createElement("h3");
+      title.textContent = drink.drink;
+      const deleted = document.createElement("p");
+      const deletedDate = new Date(`${String(drink.deletedAt).replace(" ", "T")}Z`);
+      deleted.textContent = `Borttagen ${Number.isNaN(deletedDate.getTime())
+        ? drink.deletedAt
+        : deletedDate.toLocaleDateString("sv-SE")}`;
+      const remaining = document.createElement("p");
+      remaining.className = "admin-trash-countdown";
+      remaining.textContent = `${drink.daysRemaining} ${drink.daysRemaining === 1 ? "dag" : "dagar"} kvar`;
+
+      const actions = document.createElement("div");
+      actions.className = "admin-trash-actions";
+      const restore = document.createElement("button");
+      restore.type = "button";
+      restore.className = "btn btn-primary";
+      restore.textContent = "Återställ";
+      restore.addEventListener("click", () => changeTrashItem(drink, "restore", restore));
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "btn btn-danger";
+      remove.textContent = "Radera för alltid";
+      remove.addEventListener("click", () => changeTrashItem(drink, "permanent", remove));
+      actions.append(restore, remove);
+      item.append(title, deleted, remaining, actions);
+      list.appendChild(item);
+    });
+  } catch (error) {
+    console.error("Could not load Recently Deleted:", error);
+    list.replaceChildren();
+    const message = document.createElement("p");
+    message.className = "admin-trash-error";
+    message.textContent = "Kunde inte hämta papperskorgen. Försök igen.";
+    list.appendChild(message);
+    showToast(error.message || "Kunde inte hämta papperskorgen.", "error");
+  }
+}
+
+async function changeTrashItem(drink, action, clickedButton) {
+  if (clickedButton.disabled) return;
+  if (action === "permanent" &&
+      !confirm(`Radera ${drink.drink} för alltid? Det går inte att ångra.`)) return;
+
+  const item = clickedButton.closest(".admin-trash-item");
+  const actionButtons = item.querySelectorAll("button");
+  const originalLabel = clickedButton.textContent;
+  actionButtons.forEach((button) => {
+    button.disabled = true;
+  });
+  clickedButton.textContent = action === "restore" ? "Återställer…" : "Raderar…";
+  item.setAttribute("aria-busy", "true");
+
+  try {
+    const res = await fetch(`${API_BASE}/admin/drinks/${drink.id}/${action}`, {
+      method: action === "restore" ? "POST" : "DELETE",
+      headers: { "X-Admin-Key": adminKey },
+    });
+    if (!res.ok) throw new Error(`Åtgärden misslyckades (${res.status}).`);
+    showToast(action === "restore" ? "Drinken har återställts." : "Drinken har raderats permanent.");
+    await Promise.all([loadTrash(), loadDrinks()]);
+  } catch (error) {
+    console.error("Could not update Recently Deleted drink:", error);
+    showToast(error.message || "Åtgärden misslyckades.", "error");
+  } finally {
+    clickedButton.textContent = originalLabel;
+    item.removeAttribute("aria-busy");
+    actionButtons.forEach((button) => {
+      button.disabled = false;
+    });
+  }
+}
+
 function updateThemeOptions(selectDefault = true) {
   const select = document.getElementById("f-theme");
   const selected = select.value;
@@ -265,7 +362,7 @@ let drinkMode = "add";
 let catalogMode = "themes";
 
 function selectAdminMode(mode) {
-  const group = mode === "add" || mode === "edit"
+  const group = mode === "add" || mode === "edit" || mode === "trash"
     ? "drinks"
     : mode === "filters" || mode === "themes"
       ? "catalogs"
@@ -279,14 +376,16 @@ function selectAdminMode(mode) {
   document.getElementById("admin-drinks-navigation").hidden = group !== "drinks";
   document.getElementById("admin-catalog-navigation").hidden = group !== "catalogs";
   document.getElementById("admin-drinks-view").hidden =
-    mode === "filters" || mode === "themes" || mode === "timeline";
+    mode === "filters" || mode === "themes" || mode === "timeline" || mode === "trash";
+  document.getElementById("admin-trash-view").hidden = mode !== "trash";
   document.getElementById("admin-filters-view").hidden = mode !== "filters";
   document.getElementById("admin-themes-view").hidden = mode !== "themes";
   document.getElementById("admin-timeline-view").hidden = mode !== "timeline";
   if (group === "catalogs") catalogMode = mode;
 
   // Switching to filters and back keeps the current drink draft/search intact.
-  if (mode === "filters" || mode === "themes" || mode === "timeline" || mode === drinkMode) return;
+  if (mode === "filters" || mode === "themes" || mode === "timeline" ||
+      mode === "trash" || mode === drinkMode) return;
   drinkMode = mode;
   const isEdit = mode === "edit";
   const form = document.getElementById("drink-form");
@@ -322,6 +421,9 @@ function requestAdminMode(mode) {
 document.querySelectorAll("[data-admin-mode]").forEach((button) => {
   button.addEventListener("click", () => {
     requestAdminMode(button.dataset.adminMode);
+    if (button.dataset.adminMode === "trash" && !document.getElementById("admin-trash-view").hidden) {
+      loadTrash();
+    }
   });
 });
 
@@ -960,36 +1062,47 @@ document.getElementById("drink-form").addEventListener("submit", async (e) => {
 // ============================================
 
 document.getElementById("delete-btn").addEventListener("click", async () => {
+  const deleteButton = document.getElementById("delete-btn");
   const id = document.getElementById("f-id").value;
 
-  if (!id) return;
+  if (!id || deleteButton.disabled) return;
 
-  if (!confirm("Säker på att du vill ta bort den här drinken?")) {
+  if (!confirm("Flytta drinken till papperskorgen? Den kan återställas i 30 dagar innan den raderas permanent.")) {
     return;
   }
 
-  const res = await fetch(`${API_BASE}/drinks/${id}`, {
-    method: "DELETE",
-    headers: {
-      "X-Admin-Key": adminKey,
-    },
-  });
+  const originalLabel = deleteButton.textContent;
+  deleteButton.disabled = true;
+  deleteButton.textContent = "Flyttar…";
 
-  if (res.ok) {
-    showToast("Raderad", "error");
+  try {
+    const res = await fetch(`${API_BASE}/drinks/${id}`, {
+      method: "DELETE",
+      headers: {
+        "X-Admin-Key": adminKey,
+      },
+    });
+    if (!res.ok) throw new Error(`Kunde inte flytta drinken till papperskorgen (${res.status}).`);
 
+    showToast("Flyttad till papperskorgen.");
     clearForm();
     loadDrinks();
 
     editSearch.value = "";
     editResults.classList.remove("open");
 
-  selectAdminMode("add");
-  document.getElementById("edit-picker-group").style.display = "none";
+    selectAdminMode("add");
+    document.getElementById("edit-picker-group").style.display = "none";
 
-  document.getElementById("submit-btn").style.display = "inline-block";
-  document.getElementById("edit-submit-btn").style.display = "none";
-  document.getElementById("delete-btn").style.display = "none";
+    document.getElementById("submit-btn").style.display = "inline-block";
+    document.getElementById("edit-submit-btn").style.display = "none";
+    document.getElementById("delete-btn").style.display = "none";
+  } catch (error) {
+    console.error("Could not move drink to trash:", error);
+    showToast(error.message || "Kunde inte flytta drinken till papperskorgen.", "error");
+  } finally {
+    deleteButton.disabled = false;
+    deleteButton.textContent = originalLabel;
   }
 });
 
