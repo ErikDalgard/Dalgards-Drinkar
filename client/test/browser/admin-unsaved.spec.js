@@ -124,6 +124,13 @@ test('successful save clears the warning, failed save and preview keep it', asyn
 test('filter drafts survive view switches, and only saving or discarding clears their warning', async ({ page }) => {
   await page.locator('[data-admin-group="catalogs"]').click();
   await page.locator('[data-admin-mode="filters"]').click();
+  const firstSpirit = page.locator('.admin-spirit-row').first();
+  const editFirstSpirit = async () => {
+    if (await firstSpirit.locator('.admin-spirit-editor').isHidden()) {
+      await firstSpirit.locator('.admin-spirit-edit').click();
+    }
+  };
+  await editFirstSpirit();
   const name = page.locator('.spirit-name');
   await name.fill('Ginsorter');
   expect(await blocked(page)).toBe(true);
@@ -132,15 +139,18 @@ test('filter drafts survive view switches, and only saving or discarding clears 
   expect(await blocked(page)).toBe(true);
   await page.locator('[data-admin-group="catalogs"]').click();
   await page.locator('[data-admin-mode="filters"]').click();
+  await editFirstSpirit();
   await expect(name).toHaveValue('Ginsorter');
   await page.locator('#spirits-discard').click();
   expect(await blocked(page)).toBe(false);
+  await editFirstSpirit();
   await name.fill('Ginsorter');
   await page.locator('#spirits-save').click();
   await expect(page.locator('#toast')).toContainText('Spritsorterna har sparats');
   await expect(page.locator('#spirits-status')).toBeHidden();
   await expect(page.locator('#spirits-unsaved')).toBeHidden();
   expect(await blocked(page)).toBe(false);
+  await editFirstSpirit();
   await name.fill('Behåll vid fel');
   failWrites = true;
   await page.locator('#spirits-save').click();

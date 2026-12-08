@@ -174,8 +174,6 @@
       <p>Här ändrar du spritfiltren och vilka ord i ingredienserna som matchar dem. Ta med spritsortens namn som sökord om även det ska matcha. Versaler spelar ingen roll.</p>
       <form id="spirits-form">
         <fieldset id="spirits-fields" aria-label="Redigera spritsorter" disabled>
-          <div id="spirits-rows" class="admin-spirits-rows"></div>
-          <button type="button" id="spirits-add" class="btn btn-secondary admin-recipe-add">+ Lägg till spritsort</button>
           <div class="admin-spirits-actions">
             <span id="spirits-unsaved" class="admin-unsaved-badge" role="status" aria-live="polite" hidden>Osparade ändringar</span>
             <div class="admin-spirits-buttons">
@@ -183,6 +181,8 @@
               <button type="button" id="spirits-discard" class="btn btn-secondary" disabled>Ångra ändringar</button>
             </div>
           </div>
+          <button type="button" id="spirits-add" class="btn btn-secondary admin-recipe-add">+ Lägg till spritsort</button>
+          <div id="spirits-rows" class="admin-spirits-rows"></div>
         </fieldset>
       </form>
       <p id="spirits-status" role="status" aria-live="polite" hidden></p>

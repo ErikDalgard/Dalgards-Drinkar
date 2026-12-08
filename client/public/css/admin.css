@@ -389,7 +389,8 @@ body:has(.admin-wrap:not(.logged-in)) {
   white-space: nowrap;
 }
 
-.admin-theme-row-summary .admin-theme-edit {
+.admin-theme-row-summary .admin-theme-edit,
+.admin-spirit-edit {
   width: 44px;
   height: 44px;
   min-height: 44px;
@@ -945,8 +946,7 @@ body:has(.admin-wrap:not(.logged-in)) {
   cursor: grabbing;
 }
 
-textarea.admin-recipe-value,
-.admin-spirit-row textarea {
+textarea.admin-recipe-value {
   resize: vertical;
 }
 
@@ -1198,12 +1198,133 @@ textarea.admin-recipe-value,
 }
 
 .admin-spirit-row {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding: 1rem;
+  display: grid;
+  align-content: start;
+  gap: 0.55rem;
+  min-width: 0;
+  padding: 0.8rem;
   border: 1px solid var(--card-detail-border);
   border-radius: 12px;
+}
+
+.admin-spirit-row.is-expanded {
+  grid-column: 1 / -1;
+}
+
+.admin-spirit-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.admin-spirit-title {
+  min-width: 0;
+  margin: 0;
+  color: var(--surface);
+  font-size: 1.1rem;
+  overflow-wrap: anywhere;
+}
+
+.admin-spirit-card-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.admin-spirit-edit {
+  min-height: 38px;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.85rem;
+}
+
+.admin-spirit-edit[aria-expanded="true"] {
+  width: auto;
+  padding: 0.35rem 0.75rem;
+}
+
+.admin-spirit-delete {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: 1px solid rgba(242, 161, 153, 0.22);
+  border-radius: 10px;
+  background: rgba(145, 54, 51, 0.18);
+  color: #f2a199;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.admin-spirit-row.is-expanded .admin-spirit-delete {
+  display: inline-flex;
+}
+
+.admin-spirit-delete:hover {
+  border-color: rgba(242, 161, 153, 0.48);
+  background: rgba(145, 54, 51, 0.32);
+  color: #ffd0cb;
+}
+
+.admin-spirit-delete svg {
+  width: 18px;
+  height: 18px;
+}
+
+.admin-spirit-preview,
+.admin-spirit-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.admin-spirit-preview-tag,
+.admin-spirit-preview-more,
+.admin-spirit-preview-empty {
+  max-width: 100%;
+  padding: 0.18rem 0.5rem;
+  border: 1px solid rgba(255, 248, 239, 0.16);
+  border-radius: 999px;
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.admin-spirit-preview-tag {
+  background: rgba(0, 0, 0, 0.12);
+}
+
+.admin-spirit-preview-more {
+  color: var(--surface);
+}
+
+.admin-spirit-preview-empty {
+  border-color: transparent;
+  padding-left: 0;
+  font-style: italic;
+}
+
+.admin-spirit-editor {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--card-detail-border);
+}
+
+.admin-spirit-editor[hidden] {
+  display: none;
+}
+
+.admin-spirit-preview[hidden] {
+  display: none;
 }
 
 .admin-spirit-row label {
@@ -1213,6 +1334,80 @@ textarea.admin-recipe-value,
   letter-spacing: 0.1em;
   font-weight: 700;
   color: var(--surface);
+}
+
+.admin-spirit-keywords {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.admin-spirit-keyword {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 100%;
+  padding: 0.25rem 0.45rem 0.25rem 0.65rem;
+  border: 1px solid var(--card-detail-border);
+  border-radius: 999px;
+  background: var(--card-detail-bg);
+  color: var(--surface);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.admin-spirit-keyword > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-spirit-keyword-remove {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #f2a199;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.admin-spirit-keyword-remove:hover {
+  background: rgba(242, 161, 153, 0.14);
+  color: #ffd0cb;
+}
+
+.admin-spirit-word-add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48px;
+  gap: 0.45rem;
+}
+
+.admin-spirit-word-add .input {
+  min-width: 0;
+}
+
+.admin-spirit-add-word {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  min-height: 48px;
+  padding: 0;
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
+.admin-spirit-add-word svg {
+  display: block;
+  width: 20px;
+  height: 20px;
 }
 
 .admin-spirits-actions {
