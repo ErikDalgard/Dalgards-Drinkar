@@ -55,6 +55,12 @@ test('Recently Deleted lists drinks and restores or permanently deletes them', a
       }
       return route.fulfill({ json: { success: true } });
     }
+    if (url.hostname.endsWith('.r2.dev')) {
+      return route.fulfill({
+        contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"></svg>',
+      });
+    }
     if (url.origin === 'http://127.0.0.1:4173') return route.continue();
     return route.abort();
   });
@@ -71,6 +77,9 @@ test('Recently Deleted lists drinks and restores or permanently deletes them', a
   await expect(trashView).toContainText('Restorable Sour');
   await expect(trashView).toContainText('4 dagar kvar');
   await expect(trashView).toContainText('Expired Sour');
+  const trashImage = trashView.locator('.admin-trash-item').first().locator('.admin-trash-image');
+  await expect(trashImage).toBeVisible();
+  await expect(trashImage).toHaveAttribute('src', /trash\/deleted\.jpeg$/);
 
   const restorable = trashView.locator('.admin-trash-item').filter({ hasText: 'Restorable Sour' });
   const restoreButton = restorable.getByRole('button', { name: 'Återställ' });
@@ -91,6 +100,53 @@ test('Recently Deleted lists drinks and restores or permanently deletes them', a
     { path: '/admin/drinks/41/restore', method: 'POST' },
     { path: '/admin/drinks/42/permanent', method: 'DELETE' },
   ]);
+});
+
+test('shows trash skeletons while loading and a styled empty state when there are no drinks', async ({ page }) => {
+  let releaseTrash;
+  let notifyTrashRequested;
+  const trashRequested = new Promise((resolve) => {
+    notifyTrashRequested = resolve;
+  });
+  const trashGate = new Promise((resolve) => {
+    releaseTrash = resolve;
+  });
+  await page.route('**/*', async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (url.origin === 'http://localhost:8787') {
+      if (url.pathname === '/spirits') return route.fulfill({ json: spirits });
+      if (url.pathname === '/themes') return route.fulfill({ json: [{ id: 1, name: 'Fredag', drinkCount: 0 }] });
+      if (url.pathname === '/admin/verify') return route.fulfill({ json: { success: true } });
+      if (url.pathname === '/drinks' && request.method() === 'GET') return route.fulfill({ json: [activeDrink] });
+      if (url.pathname === '/admin/drinks/trash' && request.method() === 'GET') {
+        notifyTrashRequested();
+        await trashGate;
+        return route.fulfill({ json: [] });
+      }
+      return route.fulfill({ json: { success: true } });
+    }
+    if (url.origin === 'http://127.0.0.1:4173') return route.continue();
+    return route.abort();
+  });
+
+  await page.goto('/admin.html');
+  await page.locator('#admin-key-input').fill('test-only');
+  const loaded = page.waitForResponse((response) => response.url() === 'http://localhost:8787/drinks');
+  await page.getByRole('button', { name: 'Logga in' }).click();
+  await loaded;
+
+  await page.locator('[data-admin-mode="trash"]').click();
+  await trashRequested;
+  const list = page.locator('#trash-drinks-list');
+  await expect(list).toHaveAttribute('aria-busy', 'true');
+  await expect(list.locator('.admin-trash-skeleton')).toHaveCount(3);
+
+  releaseTrash();
+  await expect(list.locator('.admin-trash-empty')).toBeVisible();
+  await expect(list.locator('.admin-trash-empty')).toContainText('Papperskorgen är tom');
+  await expect(list.locator('.admin-trash-empty')).toContainText('upp till 30 dagar');
+  await expect(list).not.toHaveAttribute('aria-busy', 'true');
 });
 
 test('disables the standard delete action while the request is pending', async ({ page }) => {

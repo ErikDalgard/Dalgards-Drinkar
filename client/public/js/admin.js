@@ -241,10 +241,21 @@ async function loadDrinks() {
 
 async function loadTrash() {
   const list = document.getElementById("trash-drinks-list");
+  list.setAttribute("aria-busy", "true");
   list.replaceChildren();
-  const loading = document.createElement("p");
-  loading.textContent = "Hämtar borttagna drinkar…";
-  list.appendChild(loading);
+  for (let index = 0; index < 3; index++) {
+    const skeleton = document.createElement("div");
+    skeleton.className = "admin-trash-skeleton";
+    skeleton.setAttribute("aria-hidden", "true");
+    skeleton.innerHTML = `
+      <span class="admin-trash-skeleton-image"></span>
+      <span class="admin-trash-skeleton-content">
+        <span class="admin-trash-skeleton-line admin-trash-skeleton-title"></span>
+        <span class="admin-trash-skeleton-line"></span>
+        <span class="admin-trash-skeleton-line admin-trash-skeleton-short"></span>
+      </span>`;
+    list.appendChild(skeleton);
+  }
 
   try {
     const res = await fetch(`${API_BASE}/admin/drinks/trash`, {
@@ -253,10 +264,19 @@ async function loadTrash() {
     if (!res.ok) throw new Error(`Kunde inte hämta papperskorgen (${res.status}).`);
     const trashedDrinks = await res.json();
     list.replaceChildren();
+    list.removeAttribute("aria-busy");
     if (!trashedDrinks.length) {
-      const empty = document.createElement("p");
+      const empty = document.createElement("div");
       empty.className = "admin-trash-empty";
-      empty.textContent = "Inga drinkar finns i papperskorgen";
+      const icon = document.createElement("span");
+      icon.className = "admin-trash-empty-icon";
+      icon.setAttribute("aria-hidden", "true");
+      icon.textContent = "✓";
+      const title = document.createElement("h3");
+      title.textContent = "Papperskorgen är tom";
+      const description = document.createElement("p");
+      description.textContent = "Drinkar du tar bort visas här i upp till 30 dagar.";
+      empty.append(icon, title, description);
       list.appendChild(empty);
       return;
     }
@@ -264,6 +284,28 @@ async function loadTrash() {
     trashedDrinks.forEach((drink) => {
       const item = document.createElement("article");
       item.className = "admin-trash-item";
+      const imageWrap = document.createElement("div");
+      imageWrap.className = "admin-trash-image-wrap";
+      const placeholder = document.createElement("span");
+      placeholder.className = "admin-trash-image-placeholder";
+      placeholder.textContent = "Ingen bild";
+      imageWrap.appendChild(placeholder);
+      if (drink.photo) {
+        const image = document.createElement("img");
+        image.className = "admin-trash-image";
+        image.alt = `Bild på ${drink.drink}`;
+        image.hidden = true;
+        image.addEventListener("load", () => {
+          image.hidden = false;
+          placeholder.hidden = true;
+        }, { once: true });
+        image.addEventListener("error", () => image.remove(), { once: true });
+        image.src = `${R2_BASE_URL}${drink.photo}`;
+        imageWrap.appendChild(image);
+      }
+
+      const details = document.createElement("div");
+      details.className = "admin-trash-details";
       const title = document.createElement("h3");
       title.textContent = drink.drink;
       const deleted = document.createElement("p");
@@ -288,12 +330,14 @@ async function loadTrash() {
       remove.textContent = "Radera för alltid";
       remove.addEventListener("click", () => changeTrashItem(drink, "permanent", remove));
       actions.append(restore, remove);
-      item.append(title, deleted, remaining, actions);
+      details.append(title, deleted, remaining);
+      item.append(imageWrap, details, actions);
       list.appendChild(item);
     });
   } catch (error) {
     console.error("Could not load Recently Deleted:", error);
     list.replaceChildren();
+    list.removeAttribute("aria-busy");
     const message = document.createElement("p");
     message.className = "admin-trash-error";
     message.textContent = "Kunde inte hämta papperskorgen. Försök igen.";

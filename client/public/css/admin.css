@@ -1254,7 +1254,11 @@ textarea.admin-recipe-value,
 }
 
 .admin-trash-item {
-  padding: 1rem;
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.85rem;
   border: 1px solid var(--card-detail-border);
   border-radius: 12px;
   background: var(--card-detail-bg);
@@ -1265,19 +1269,155 @@ textarea.admin-recipe-value,
   margin: 0 0 0.5rem;
 }
 
+.admin-trash-image-wrap {
+  position: relative;
+  display: grid;
+  width: 88px;
+  aspect-ratio: 1;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--card-detail-border);
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.15);
+}
+
+.admin-trash-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.admin-trash-image[hidden],
+.admin-trash-image-placeholder[hidden] {
+  display: none;
+}
+
+.admin-trash-image-placeholder {
+  padding: 0.35rem;
+  color: rgba(255, 248, 239, 0.65);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.admin-trash-details {
+  min-width: 0;
+}
+
+.admin-trash-details h3 {
+  overflow-wrap: anywhere;
+}
+
 .admin-trash-countdown {
   font-weight: 700;
 }
 
 .admin-trash-actions {
+  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   gap: 0.6rem;
   margin-top: 0.9rem;
 }
 
+.admin-trash-skeleton {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: center;
+  gap: 0.9rem;
+  min-height: 120px;
+  padding: 0.85rem;
+  border: 1px solid var(--card-detail-border);
+  border-radius: 12px;
+  background: var(--card-detail-bg);
+}
+
+.admin-trash-skeleton-image,
+.admin-trash-skeleton-line {
+  background-size: 250% 100%;
+  background-image: linear-gradient(
+    100deg,
+    rgba(255, 248, 239, 0.12) 25%,
+    rgba(255, 248, 239, 0.28) 45%,
+    rgba(255, 248, 239, 0.12) 65%
+  );
+  animation: admin-trash-shimmer 1.5s ease-in-out infinite;
+}
+
+.admin-trash-skeleton-image {
+  width: 88px;
+  aspect-ratio: 1;
+  border-radius: 9px;
+}
+
+.admin-trash-skeleton-content {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.admin-trash-skeleton-line {
+  display: block;
+  width: 72%;
+  height: 0.75rem;
+  border-radius: 999px;
+}
+
+.admin-trash-skeleton-title {
+  width: 90%;
+  height: 1rem;
+}
+
+.admin-trash-skeleton-short {
+  width: 45%;
+}
+
+.admin-trash-empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  padding: 2rem 1rem;
+  border: 1px dashed var(--card-detail-border);
+  border-radius: 12px;
+  background: var(--card-detail-bg);
+  text-align: center;
+}
+
+.admin-trash-empty-icon {
+  display: grid;
+  width: 2.5rem;
+  aspect-ratio: 1;
+  margin-bottom: 0.35rem;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 248, 239, 0.1);
+  color: var(--leaf);
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.admin-trash-empty h3,
+.admin-trash-empty p {
+  margin: 0;
+}
+
+.admin-trash-empty p {
+  color: rgba(255, 248, 239, 0.72);
+}
+
 .admin-trash-error {
   color: #ffb4a9;
+}
+
+@keyframes admin-trash-shimmer {
+  to {
+    background-position: -150% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-trash-skeleton-image,
+  .admin-trash-skeleton-line {
+    animation: none;
+  }
 }
 
 @media (max-width: 600px) {
