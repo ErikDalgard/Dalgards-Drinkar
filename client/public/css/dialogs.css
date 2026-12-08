@@ -619,7 +619,6 @@ body.drink-page-active .site-footer {
 
 .drink-detail .recipe-portions-button {
   border: 1px solid rgba(255,248,239,.28);
-  background: var(--glass-bg);
   color: var(--surface);
 }
 
@@ -978,14 +977,6 @@ body.drink-page-active .site-footer {
   background-color: var(--card-detail-bg);
 }
 
-.modal .recipe-shopping {
-  background: var(--glass-bg);
-}
-
-.modal .recipe-method {
-  background: var(--glass-bg);
-  border-color: rgba(255,248,239,.28);
-}
 
 .modal .recipe-section .recipe-heading {
   margin: 0 0 0.8rem;
