@@ -251,21 +251,8 @@ body:has(.admin-wrap:not(.logged-in)) {
 }
 
 .admin-theme-add {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.6rem 0.8rem;
-  align-items: end;
+  display: block;
   margin: 1.2rem 0;
-}
-
-.admin-theme-add label {
-  grid-column: 1 / -1;
-  color: var(--surface);
-  font-family: "Archivo", sans-serif;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 .admin-themes-rows {
@@ -273,14 +260,111 @@ body:has(.admin-wrap:not(.logged-in)) {
   gap: 0.65rem;
 }
 
+.admin-theme-back {
+  justify-self: start;
+}
+
 .admin-theme-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) 42px auto auto;
   align-items: center;
   gap: 0.6rem;
   padding: 0.7rem;
   border: 1px solid var(--card-detail-border);
   border-radius: 12px;
+}
+
+.admin-theme-row-no-theme {
+  grid-template-columns: minmax(0, 1fr) 6.5rem 7.5rem;
+}
+
+.admin-theme-row-summary {
+  grid-template-columns: minmax(0, 1fr) 42px 6.5rem 7.5rem;
+}
+
+.admin-theme-color-swatch {
+  width: 30px;
+  height: 30px;
+  justify-self: center;
+  border: 1px solid rgba(255, 248, 239, 0.45);
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+.admin-theme-row-summary .admin-theme-count {
+  text-align: right;
+}
+
+.admin-theme-row-editing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.25rem;
+}
+
+.admin-theme-name-field,
+.admin-theme-color-field {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--text-muted);
+  font-family: "Archivo", sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.admin-theme-name-field {
+  width: min(100%, 420px);
+}
+
+.admin-theme-name-field .theme-name {
+  width: 100%;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.admin-theme-color-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+}
+
+.admin-theme-color {
+  width: 48px;
+  height: 48px;
+  padding: 3px;
+  border: 1px solid var(--card-detail-border);
+  border-radius: 10px;
+  background: var(--card-detail-bg);
+  cursor: pointer;
+}
+
+.admin-theme-color::-webkit-color-swatch-wrapper {
+  padding: 2px;
+}
+
+.admin-theme-color::-webkit-color-swatch,
+.admin-theme-color::-moz-color-swatch {
+  border: 0;
+  border-radius: 6px;
+}
+
+.admin-theme-color:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.admin-theme-color-reset {
+  min-height: 48px;
+}
+
+.admin-theme-color-reset[hidden] {
+  display: none;
 }
 
 .admin-theme-count {
@@ -291,16 +375,41 @@ body:has(.admin-wrap:not(.logged-in)) {
 .admin-theme-actions {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+.admin-theme-row-editing .admin-theme-count,
+.admin-theme-row-editing .admin-theme-actions {
+  justify-content: center;
 }
 
 .admin-theme-actions .btn {
   white-space: nowrap;
 }
 
+.admin-theme-row-summary .admin-theme-edit {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0.6rem;
+}
+
+.admin-theme-edit svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
 .admin-theme-name {
   color: var(--surface);
+}
+
+.admin-theme-row-summary .admin-theme-name {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.2;
 }
 
 .admin-theme-drinks {
@@ -315,6 +424,10 @@ body:has(.admin-wrap:not(.logged-in)) {
   justify-content: space-between;
   gap: 1rem;
   margin-bottom: 1rem;
+}
+
+.admin-theme-drinks-header[hidden] {
+  display: none;
 }
 
 .admin-theme-drinks-header h3 {
@@ -387,11 +500,32 @@ body:has(.admin-wrap:not(.logged-in)) {
     gap: 0.45rem;
   }
 
+  .admin-theme-row-summary {
+    grid-template-columns: minmax(0, 1fr) 36px 2.25rem 4.7rem;
+    gap: 0.4rem;
+    padding: 0.55rem;
+  }
+
+  .admin-theme-row-no-theme {
+    grid-template-columns: minmax(0, 1fr) 5.25rem 6.25rem;
+  }
+
   .admin-theme-row .theme-name {
-    width: 100%;
     min-height: 48px;
     box-sizing: border-box;
     font-size: 1.15rem;
+  }
+
+  .admin-theme-row-summary .admin-theme-name {
+    font-size: 1.15rem;
+    font-weight: 600;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-theme-color-swatch {
+    width: 26px;
+    height: 26px;
   }
 
   .admin-theme-count,
@@ -399,15 +533,20 @@ body:has(.admin-wrap:not(.logged-in)) {
     grid-column: 1;
   }
 
+  .admin-theme-row-summary .admin-theme-count,
+  .admin-theme-row-no-theme .admin-theme-count,
+  .admin-theme-row-summary .admin-theme-actions,
+  .admin-theme-row-no-theme .admin-theme-actions {
+    grid-column: auto;
+  }
+
   .admin-theme-actions {
     gap: 0.4rem;
   }
 
-  .admin-theme-actions .btn {
-    min-height: 36px;
-    height: auto;
-    padding: 0.4rem 0.65rem;
-    font-size: 0.84rem;
+  .admin-theme-row-summary .admin-theme-edit {
+    height: 44px;
+    min-height: 44px;
   }
 
   .admin-theme-drink-row {
@@ -1544,6 +1683,10 @@ textarea.admin-recipe-value,
   margin-bottom: 1.25rem;
 }
 
+.admin-theme-add[hidden] {
+  display: none;
+}
+
 .admin-timeline-theme {
   position: relative;
   display: flex;
@@ -1554,8 +1697,8 @@ textarea.admin-recipe-value,
   padding: 0.9rem 1rem;
   border: 1px solid rgba(255, 248, 239, 0.22);
   border-radius: 10px;
-  background: hsl(var(--theme-hue, 30), 65%, 35%);
-  color: hsl(var(--theme-hue, 30), 20%, 95%);
+  background: var(--theme-color, hsl(var(--theme-hue, 30), 65%, 35%));
+  color: var(--theme-text-color, hsl(var(--theme-hue, 30), 20%, 95%));
   font-size: 1.1rem;
   line-height: 1.3;
   overflow-wrap: anywhere;
@@ -1569,7 +1712,7 @@ textarea.admin-recipe-value,
   right: -0.75rem;
   width: 0.75rem;
   height: 2px;
-  background: hsl(var(--theme-hue, 30), 65%, 35%);
+  background: var(--theme-color, hsl(var(--theme-hue, 30), 65%, 35%));
   content: "";
 }
 
@@ -1715,7 +1858,7 @@ textarea.admin-recipe-value,
     left: 0.3rem;
     width: 2px;
     border-radius: 2px;
-    background: hsl(var(--theme-hue, 30), 65%, 35%);
+    background: var(--theme-color, hsl(var(--theme-hue, 30), 65%, 35%));
     content: "";
   }
 
@@ -1728,7 +1871,7 @@ textarea.admin-recipe-value,
     left: -0.65rem;
     display: block;
     width: 0.65rem;
-    background: hsl(var(--theme-hue, 30), 65%, 35%);
+    background: var(--theme-color, hsl(var(--theme-hue, 30), 65%, 35%));
   }
 }
 

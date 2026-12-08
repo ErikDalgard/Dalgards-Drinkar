@@ -1,4 +1,4 @@
-import { themeHue } from "./themes.js";
+import { themeHue, themeOverrideColor, themeTextColor } from "./themes.js";
 import { formatDrinkDate } from "./utils.js";
 import { renderRecipeGroups, renderTasteProfile, renderSpiritLinks } from "./recipes.js";
 import { isFavorite, subscribeFavorites, toggleFavorite } from "./favorites.js";
@@ -157,8 +157,8 @@ function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageM
         const hue = themeHue(v.theme || "");
         modalTheme.textContent = v.theme;
         modalTheme.hidden = !v.theme?.trim();
-        modalTheme.style.background = `hsl(${hue},65%,35%)`;
-        modalTheme.style.color = `hsl(${hue},20%,95%)`;
+        modalTheme.style.background = themeOverrideColor(v.theme) || `hsl(${hue},65%,35%)`;
+        modalTheme.style.color = themeTextColor(v.theme);
         document.getElementById("modal-date").textContent =
             formatDrinkDate(v.date);
         document.getElementById("modal-note").textContent =

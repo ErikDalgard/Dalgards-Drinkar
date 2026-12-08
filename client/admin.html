@@ -190,13 +190,11 @@
     </section>
 
     <section id="admin-themes-view" class="admin-themes" aria-labelledby="admin-themes-title" hidden>
-      <h2 id="admin-themes-title">Teman</h2>
-      <p>Skapa teman, byt namn eller ta bort teman. Teman kan finnas även utan kopplade drinkar.</p>
-      <form id="theme-add-form" class="admin-theme-add">
-        <label for="theme-add-name">Nytt temanamn</label>
-        <input type="text" id="theme-add-name" class="input" maxlength="80" required>
-        <button type="submit" class="btn btn-primary">Skapa tema</button>
-      </form>
+      <div id="admin-themes-overview">
+        <h2 id="admin-themes-title">Teman</h2>
+        <p>Skapa teman, byt namn eller ta bort teman. Teman kan finnas även utan kopplade drinkar.</p>
+      </div>
+      <button type="button" id="theme-add-button" class="btn btn-primary admin-theme-add">Skapa nytt tema</button>
       <div id="themes-rows" class="admin-themes-rows"></div>
       <section id="theme-drinks-panel" class="admin-theme-drinks" aria-labelledby="theme-drinks-title" hidden>
         <div class="admin-theme-drinks-header">

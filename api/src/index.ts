@@ -113,13 +113,14 @@ export default {
     // GET /themes — hämta temakatalogen, även teman utan drinkar
     if (url.pathname === "/themes" && request.method === "GET") {
       const { results } = await env.DB.prepare(
-        `SELECT themes.id, themes.name, COUNT(drinks.id) AS drink_count
+        `SELECT themes.id, themes.name, themes.color, COUNT(drinks.id) AS drink_count
          FROM themes LEFT JOIN drinks ON drinks.theme_id = themes.id AND drinks.deleted_at IS NULL
          GROUP BY themes.id ORDER BY themes.position`
       ).all();
       return Response.json(results.map((row: any) => ({
         id: row.id,
         name: row.name,
+        color: row.color,
         drinkCount: row.drink_count,
       })), { headers: corsHeaders });
     }
@@ -136,19 +137,64 @@ export default {
       } catch {
         return Response.json({ error: "Ogiltig JSON" }, { status: 400, headers: corsHeaders });
       }
-      const name = normalizeThemeName((body as Record<string, unknown> | null)?.name);
+      const payload = body && typeof body === "object" && !Array.isArray(body)
+        ? body as Record<string, unknown>
+        : null;
+      const name = normalizeThemeName(payload?.name);
       if (!name) {
         return Response.json({ error: "Temanamn måste vara 1–80 tecken." }, { status: 400, headers: corsHeaders });
+      }
+      const color = payload?.color ?? null;
+      if (color !== null &&
+          (typeof color !== "string" || !/^#[0-9a-fA-F]{6}$/.test(color))) {
+        return Response.json({ error: "Temafärgen måste vara en sexsiffrig hexkod eller null." }, {
+          status: 400,
+          headers: corsHeaders,
+        });
+      }
+      const normalizedColor = typeof color === "string" ? color.toLowerCase() : null;
+      const rawDrinkIds = payload && Object.hasOwn(payload, "drinkIds") ? payload.drinkIds : [];
+      if (!Array.isArray(rawDrinkIds) ||
+          !rawDrinkIds.every((id: unknown) => typeof id === "number" && Number.isSafeInteger(id) && id > 0)) {
+        return Response.json({ error: "Välj giltiga drinkar till temat." }, { status: 400, headers: corsHeaders });
+      }
+      const drinkIds = rawDrinkIds as number[];
+      if (new Set(drinkIds).size !== drinkIds.length) {
+        return Response.json({ error: "En drink kan bara väljas en gång." }, { status: 400, headers: corsHeaders });
       }
       const existing = await env.DB.prepare("SELECT id FROM themes WHERE name=?").bind(name).first();
       if (existing) {
         return Response.json({ error: "Det temat finns redan." }, { status: 409, headers: corsHeaders });
       }
 
-      const result = await env.DB.prepare(
-        "INSERT INTO themes (name, position) SELECT ?, COALESCE(MAX(position), -1) + 1 FROM themes"
-      ).bind(name).run();
-      return Response.json({ id: result.meta.last_row_id, name }, {
+      for (let offset = 0; offset < drinkIds.length; offset += 100) {
+        const ids = drinkIds.slice(offset, offset + 100);
+        const placeholders = ids.map(() => "?").join(",");
+        const { results } = await env.DB.prepare(
+          `SELECT id FROM drinks WHERE deleted_at IS NULL AND id IN (${placeholders})`
+        ).bind(...ids).all();
+        if (results.length !== ids.length) {
+          return Response.json({ error: "En eller flera valda drinkar hittades inte." }, {
+            status: 400,
+            headers: corsHeaders,
+          });
+        }
+      }
+
+      const statements = [
+        env.DB.prepare(
+          "INSERT INTO themes (name, position, color) SELECT ?, COALESCE(MAX(position), -1) + 1, ? FROM themes"
+        ).bind(name, normalizedColor),
+      ];
+      for (let offset = 0; offset < drinkIds.length; offset += 100) {
+        const ids = drinkIds.slice(offset, offset + 100);
+        const placeholders = ids.map(() => "?").join(",");
+        statements.push(env.DB.prepare(
+          `UPDATE drinks SET theme_id=(SELECT id FROM themes WHERE name=?) WHERE deleted_at IS NULL AND id IN (${placeholders})`
+        ).bind(name, ...ids));
+      }
+      const results = await env.DB.batch(statements);
+      return Response.json({ id: results[0].meta.last_row_id, name, color: normalizedColor }, {
         status: 201,
         headers: corsHeaders,
       });
@@ -166,22 +212,51 @@ export default {
       } catch {
         return Response.json({ error: "Ogiltig JSON" }, { status: 400, headers: corsHeaders });
       }
-      const name = normalizeThemeName((body as Record<string, unknown> | null)?.name);
-      if (!name) {
+      const payload = body as Record<string, unknown> | null;
+      const hasName = payload !== null && Object.hasOwn(payload, "name");
+      const hasColor = payload !== null && Object.hasOwn(payload, "color");
+      if (!hasName && !hasColor) {
+        return Response.json({ error: "Ange ett temanamn eller en färg." }, { status: 400, headers: corsHeaders });
+      }
+
+      const name = hasName ? normalizeThemeName(payload?.name) : null;
+      if (hasName && !name) {
         return Response.json({ error: "Temanamn måste vara 1–80 tecken." }, { status: 400, headers: corsHeaders });
       }
+      const color = hasColor ? payload?.color : undefined;
+      if (hasColor && color !== null &&
+          (typeof color !== "string" || !/^#[0-9a-fA-F]{6}$/.test(color))) {
+        return Response.json({ error: "Temafärgen måste vara en sexsiffrig hexkod eller null." }, {
+          status: 400,
+          headers: corsHeaders,
+        });
+      }
+
       const current = await env.DB.prepare("SELECT id FROM themes WHERE id=?").bind(themeMatch[1]).first();
       if (!current) {
         return Response.json({ error: "Temat hittades inte." }, { status: 404, headers: corsHeaders });
       }
-      const duplicate = await env.DB.prepare("SELECT id FROM themes WHERE name=? AND id<>?")
-        .bind(name, themeMatch[1]).first();
-      if (duplicate) {
-        return Response.json({ error: "Det temat finns redan." }, { status: 409, headers: corsHeaders });
+      if (name) {
+        const duplicate = await env.DB.prepare("SELECT id FROM themes WHERE name=? AND id<>?")
+          .bind(name, themeMatch[1]).first();
+        if (duplicate) {
+          return Response.json({ error: "Det temat finns redan." }, { status: 409, headers: corsHeaders });
+        }
       }
 
-      await env.DB.prepare("UPDATE themes SET name=? WHERE id=?").bind(name, themeMatch[1]).run();
-      return Response.json({ id: Number(themeMatch[1]), name }, { headers: corsHeaders });
+      if (name && hasColor) {
+        await env.DB.prepare("UPDATE themes SET name=?, color=? WHERE id=?")
+          .bind(name, typeof color === "string" ? color.toLowerCase() : null, themeMatch[1]).run();
+      } else if (name) {
+        await env.DB.prepare("UPDATE themes SET name=? WHERE id=?").bind(name, themeMatch[1]).run();
+      } else {
+        await env.DB.prepare("UPDATE themes SET color=? WHERE id=?")
+          .bind(typeof color === "string" ? color.toLowerCase() : null, themeMatch[1]).run();
+      }
+
+      const updated = await env.DB.prepare("SELECT id, name, color FROM themes WHERE id=?")
+        .bind(themeMatch[1]).first();
+      return Response.json(updated, { headers: corsHeaders });
     }
 
     if (themeMatch && request.method === "DELETE") {

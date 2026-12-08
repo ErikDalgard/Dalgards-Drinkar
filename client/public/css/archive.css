@@ -602,9 +602,9 @@ body.archive-page .search-suggestion[aria-selected="true"] {
   box-shadow: none;
   border: 1px solid rgba(58,42,28,.14);
   border-radius: 20px;
-  background: hsl(var(--theme-hue, 30),45%,38%);
+  background: var(--theme-color, hsl(var(--theme-hue, 30),45%,38%));
   padding: 0.3rem 0.8rem;
-  color: hsl(var(--theme-hue, 30),20%,95%);
+  color: var(--theme-text-color, hsl(var(--theme-hue, 30),20%,95%));
   font-size: 1rem;
   font-weight: 600;
   line-height: 1.2;
@@ -616,7 +616,7 @@ body.archive-page .search-suggestion[aria-selected="true"] {
 }
 
 .card-theme:hover {
-  background: hsl(var(--theme-hue, 30),45%,32%);
+  background: var(--theme-hover-color, hsl(var(--theme-hue, 30),45%,32%));
 }
 
 .card-theme:focus-visible {
@@ -1556,13 +1556,13 @@ body.archive-page .search-suggestion[aria-selected="true"] {
 
 
 .active-filter-theme {
-  background: hsl(var(--theme-hue),45%,38%);
+  background: var(--theme-color, hsl(var(--theme-hue),45%,38%));
   border-color: transparent;
-  color: hsl(var(--theme-hue),20%,95%);
+  color: var(--theme-text-color, hsl(var(--theme-hue),20%,95%));
 }
 
 .active-filter-theme:hover {
-  background: hsl(var(--theme-hue),45%,32%);
+  background: var(--theme-hover-color, hsl(var(--theme-hue),45%,32%));
 }
 
 
