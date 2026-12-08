@@ -308,8 +308,8 @@ header h1:hover {
 @media (max-width: 650px) {
   .hero-wrapper {
     padding: 6.5rem 1rem 1.25rem;
-    background-size: cover, auto calc(100% + 12px);
-    background-position: center, 94% 25px;
+    background-size:cover, auto calc(100% + 12px);
+    background-position: center, 45% 35px;
     background-image:
       linear-gradient(
         180deg,
