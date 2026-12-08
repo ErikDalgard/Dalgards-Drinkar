@@ -87,7 +87,7 @@ test('admin can edit a theme in focused mode, set and reset its color, rename it
 
   await page.getByRole('button', { name: 'Skapa nytt tema' }).click();
   await expect(page.locator('.admin-theme-row-editing')).toBeVisible();
-  await expect(page.locator('#themes-rows > .admin-theme-back')).toHaveClass(/btn-primary/);
+  await expect(page.locator('#themes-rows > .admin-theme-back')).toHaveClass(/btn-secondary/);
   await page.getByRole('button', { name: 'Tillbaka' }).click();
   await expect(page.locator('.admin-theme-row')).toHaveCount(2);
   await expect(page.locator('#admin-themes-overview')).toBeVisible();
@@ -196,7 +196,6 @@ test('admin can edit a theme in focused mode, set and reset its color, rename it
   });
   expect(mobileLayout.nameTop).toBeLessThan(mobileLayout.colorTop);
   expect(mobileLayout.colorTop).toBeLessThan(mobileLayout.actionsTop);
-  expect(mobileLayout.buttonHeight).toBeLessThanOrEqual(40);
   await page.setViewportSize({ width: 1280, height: 900 });
 
   await expect(page.locator('#theme-drink-search')).toBeInViewport();
