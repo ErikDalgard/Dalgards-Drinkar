@@ -1,4 +1,4 @@
-import { themeHue } from "./themes.js";
+import { applyThemeColor, themeHue, themeOverrideColor, themeTextColor } from "./themes.js";
 import { formatDrinkDate, hashHue } from "./utils.js";
 import { SPIRITS, ingredientsContainSpirit } from "./spirits.js";
 import { TASTE_FILTERS, parseTasteProfile, matchesTasteFilters } from "./taste.js";
@@ -170,7 +170,7 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
             button.append(label, cross);
             if (selection.theme) {
                 button.classList.add("active-filter-theme");
-                button.style.setProperty("--theme-hue", themeHue(selectedTheme));
+                applyThemeColor(button, selectedTheme);
             }
             if (selection.spirit) {
             button.classList.add("btn", "btn-secondary");  
@@ -207,8 +207,9 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
                 chip.classList.add("icon-only");
             }
             chip.dataset.theme = theme;
-            chip.style.background = `hsl(${hue},65%,35%)`;
-            chip.style.color = `hsl(${hue},20%,95%)`;
+            applyThemeColor(chip, theme);
+            chip.style.background = themeOverrideColor(theme) || `hsl(${hue},65%,35%)`;
+            chip.style.color = themeTextColor(theme);
             if (theme.trim()) {
                 const span = document.createElement("span");
                 span.textContent = theme;

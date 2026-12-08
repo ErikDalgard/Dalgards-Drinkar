@@ -33,7 +33,7 @@ async function list() {
 }
 beforeEach(async () => {
   // Test schema matches the columns currently used by the API.
-  await env.DB.exec(`CREATE TABLE IF NOT EXISTS themes (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL COLLATE NOCASE UNIQUE, position INTEGER NOT NULL DEFAULT 0)`);
+  await env.DB.exec(`CREATE TABLE IF NOT EXISTS themes (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL COLLATE NOCASE UNIQUE, position INTEGER NOT NULL DEFAULT 0, color TEXT DEFAULT NULL)`);
   await env.DB.exec(`CREATE TABLE IF NOT EXISTS drinks (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT NOT NULL, theme_id INTEGER REFERENCES themes(id) ON DELETE SET NULL, drink TEXT NOT NULL, video_url TEXT NOT NULL, photo_url TEXT, note TEXT, ingredients TEXT, steps TEXT, taste TEXT, servings INTEGER NOT NULL DEFAULT 1, deleted_at TEXT DEFAULT NULL)`);
 });
 
@@ -68,7 +68,7 @@ describe("public API", () => {
     const theme = await created.json<{ id: number; name: string }>();
     expect(theme.name).toBe("Helg");
     expect(await (await request("/themes")).json()).toEqual([
-      { id: theme.id, name: "Helg", drinkCount: 0 },
+      { id: theme.id, name: "Helg", color: null, drinkCount: 0 },
     ]);
 
     const drinkId = await create({ themeId: theme.id });
@@ -78,12 +78,44 @@ describe("public API", () => {
     expect(updatedDrink.theme).toBe("Långhelg");
 
     expect(await (await request("/themes")).json()).toEqual([
-      { id: theme.id, name: "Långhelg", drinkCount: 1 },
+      { id: theme.id, name: "Långhelg", color: null, drinkCount: 1 },
     ]);
 
     const deleted = await request(`/themes/${theme.id}`, "DELETE", undefined, env.ADMIN_KEY);
     expect(deleted.status).toBe(200);
     expect(await (await request(`/drinks/${drinkId}`)).json()).toMatchObject({ theme: "", themeId: null });
+  });
+  it("creates a theme with its color and selected drinks in one request", async () => {
+    const firstDrinkId = await create({ drink: "First selected drink" });
+    const secondDrinkId = await create({ drink: "Second selected drink" });
+    const created = await request("/themes", "POST", {
+      name: "New theme with drinks",
+      color: "#Ab12Cd",
+      drinkIds: [firstDrinkId, secondDrinkId],
+    }, env.ADMIN_KEY);
+
+    expect(created.status).toBe(201);
+    const theme = await created.json<{ id: number; name: string; color: string }>();
+    expect(theme).toMatchObject({ name: "New theme with drinks", color: "#ab12cd" });
+    expect(await (await request("/themes")).json()).toContainEqual({
+      ...theme,
+      drinkCount: 2,
+    });
+    for (const id of [firstDrinkId, secondDrinkId]) {
+      expect(await (await request(`/drinks/${id}`)).json()).toMatchObject({
+        theme: theme.name,
+        themeId: theme.id,
+      });
+    }
+
+    const invalid = await request("/themes", "POST", {
+      name: "Invalid theme with drinks",
+      drinkIds: [Number.MAX_SAFE_INTEGER],
+    }, env.ADMIN_KEY);
+    expect(invalid.status).toBe(400);
+    expect(await (await request("/themes")).json()).not.toContainEqual(
+      expect.objectContaining({ name: "Invalid theme with drinks" }),
+    );
   });
   it("rejects unauthorized and duplicate theme changes", async () => {
     expect((await request("/themes", "POST", { name: "New" })).status).toBe(401);
@@ -92,12 +124,27 @@ describe("public API", () => {
     expect((await request("/themes", "POST", { name: " new " }, env.ADMIN_KEY)).status).toBe(409);
     expect((await request(`/themes/${theme.id}`, "PUT", { name: " " }, env.ADMIN_KEY)).status).toBe(400);
   });
+  it("saves, clears, and validates theme color overrides", async () => {
+    const created = await request("/themes", "POST", { name: "Färg" }, env.ADMIN_KEY);
+    const theme = await created.json<{ id: number }>();
+
+    const saved = await request(`/themes/${theme.id}`, "PUT", { color: "#Ab12Cd" }, env.ADMIN_KEY);
+    expect(await saved.json()).toMatchObject({ id: theme.id, name: "Färg", color: "#ab12cd" });
+    expect(await (await request("/themes")).json()).toContainEqual(
+      { id: theme.id, name: "Färg", color: "#ab12cd", drinkCount: 0 },
+    );
+
+    expect((await request(`/themes/${theme.id}`, "PUT", { color: "red" }, env.ADMIN_KEY)).status).toBe(400);
+    const reset = await request(`/themes/${theme.id}`, "PUT", { color: null }, env.ADMIN_KEY);
+    expect(await reset.json()).toMatchObject({ id: theme.id, name: "Färg", color: null });
+    expect((await request(`/themes/${theme.id}`, "PUT", { color: null })).status).toBe(401);
+  });
   it("keeps themes in the order they were created", async () => {
     await request("/themes", "POST", { name: "Zebra" }, env.ADMIN_KEY);
     await request("/themes", "POST", { name: "Alfa" }, env.ADMIN_KEY);
     expect(await (await request("/themes")).json()).toEqual([
-      { id: 1, name: "Zebra", drinkCount: 0 },
-      { id: 2, name: "Alfa", drinkCount: 0 },
+      { id: 1, name: "Zebra", color: null, drinkCount: 0 },
+      { id: 2, name: "Alfa", color: null, drinkCount: 0 },
     ]);
   });
   it("moves a drink between themes without changing its other data", async () => {

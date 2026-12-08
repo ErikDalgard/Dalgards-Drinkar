@@ -1,4 +1,4 @@
-import { themeHue } from "./themes.js";
+import { applyThemeColor } from "./themes.js";
 import { escapeHtml } from "./utils.js";
 import { isFavorite, toggleFavorite } from "./favorites.js";
 import { showFavoriteToast } from "./favorite-toast.js";
@@ -47,8 +47,7 @@ export function makeCard(v, { onOpen, onThemeSelect }) {
     card.querySelector(".card-open").addEventListener("click", () => onOpen(v));
     const themeButton = card.querySelector(".card-theme");
     if (themeButton) {
-        const hue = themeHue(v.theme);
-        card.style.setProperty("--theme-hue", hue);
+        applyThemeColor(card, v.theme);
         themeButton.addEventListener("click", () => onThemeSelect(v.theme));
     }
     return card;

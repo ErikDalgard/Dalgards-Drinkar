@@ -71,7 +71,7 @@ async function init() {
         return;
     }
     const themeNames = themeCatalog.map((theme) => theme.name);
-    buildThemeColorMap(themeNames);
+    buildThemeColorMap(themeCatalog);
     filters = createFilters(themeNames, () => {
         visibleBatches = 1;
         animateCardsFrom = null;

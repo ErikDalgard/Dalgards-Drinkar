@@ -1,4 +1,4 @@
-import { buildThemeColorMap, themeHue } from "./themes.js";
+import { applyThemeColor, buildThemeColorMap } from "./themes.js";
 
 function compareDatesDescending(a, b) {
   return String(b.date || "").localeCompare(String(a.date || ""));
@@ -78,7 +78,7 @@ export function renderAdminTimeline(container, drinks) {
     for (const [theme, items] of sortedThemes) {
       const group = document.createElement("details");
       group.className = "admin-timeline-group";
-      group.style.setProperty("--theme-hue", String(themeHue(theme)));
+      applyThemeColor(group, theme);
 
       const themeTitle = document.createElement("summary");
       themeTitle.className = "admin-timeline-theme";

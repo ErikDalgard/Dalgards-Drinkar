@@ -2,6 +2,7 @@ import { env } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 import migration from "../migrations/0003_theme_catalog.sql?raw";
 import orderMigration from "../migrations/0004_theme_order.sql?raw";
+import colorMigration from "../migrations/0006_theme_colors.sql?raw";
 
 beforeEach(async () => {
   await env.DB.exec("DROP TABLE IF EXISTS drinks; DROP TABLE IF EXISTS themes");
@@ -15,7 +16,7 @@ beforeEach(async () => {
     insertDrink.bind("2025-01-03", "", "C", "c.mp4"),
     insertDrink.bind("2025-03-01", "Summer", "D", "d.mp4"),
   ]);
-  for (const sql of [migration, orderMigration]
+  for (const sql of [migration, orderMigration, colorMigration]
     .flatMap((source) => source.split(";"))
     .map((statement) => statement.trim())
     .filter(Boolean)) {
@@ -39,5 +40,12 @@ describe("theme catalog migration", () => {
     const columns = await env.DB.prepare("PRAGMA table_info(drinks)").all();
     expect(columns.results.map((column) => column.name)).not.toContain("theme");
     expect(columns.results.map((column) => column.name)).toContain("theme_id");
+  });
+  it("adds a nullable color override without changing existing themes", async () => {
+    const themes = await env.DB.prepare("SELECT name, color FROM themes ORDER BY position").all();
+    expect(themes.results).toEqual([
+      { name: "Summer", color: null },
+      { name: "Friday", color: null },
+    ]);
   });
 });
