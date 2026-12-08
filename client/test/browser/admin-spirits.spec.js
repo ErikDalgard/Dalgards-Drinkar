@@ -54,7 +54,7 @@ test('admin changes persist and drive public spirit filters and recipe links', a
   await expect(addWordButton).toHaveCSS('align-items', 'center');
   await expect(addWordButton).toHaveCSS('justify-content', 'center');
   await expect(addWordButton.locator('svg')).toBeVisible();
-  await expect(addWordButton.locator('svg')).toHaveCSS('width', '24px');
+  await expect(addWordButton.locator('svg')).toHaveCSS('width', '20px');
   await expect(whiskey.locator('.admin-spirit-delete')).toHaveAttribute('aria-label', 'Ta bort spritsort Whiskey');
   await expect(whiskey.getByLabel('Spritsort', { exact: true })).toHaveValue('Whiskey');
   await whiskey.getByLabel('Spritsort', { exact: true }).fill('Bourbon');
