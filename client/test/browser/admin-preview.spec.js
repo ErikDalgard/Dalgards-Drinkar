@@ -223,6 +223,8 @@ test('optional taste buttons gate partial profiles, render in preview and save e
   await expect(save).toBeEnabled();
   await page.locator('#preview-btn').click();
   await expect(page.locator('#taste-profile')).toBeVisible();
+  await expect(page.locator('.admin-drink-preview .detail-copy #taste-profile')).toBeVisible();
+  await expect(page.locator('#modal-favorite')).toHaveClass(/btn-secondary/);
   const rows = page.locator('#taste-rows .taste-row');
   for (const [index, count] of [3, 4, 0, 4, 0].entries()) {
     await expect(rows.nth(index).locator('.filled')).toHaveCount(count);
