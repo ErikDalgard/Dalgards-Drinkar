@@ -947,6 +947,7 @@ body.archive-page .search-suggestion[aria-selected="true"] {
   height: 1.2rem;
   margin: 0;
   accent-color: var(--leaf);
+  color-scheme: light;
 }
 
 .favorite-filter-count {

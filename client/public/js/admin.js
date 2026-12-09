@@ -243,19 +243,17 @@ async function loadTrash() {
   const list = document.getElementById("trash-drinks-list");
   list.setAttribute("aria-busy", "true");
   list.replaceChildren();
-  for (let index = 0; index < 3; index++) {
-    const skeleton = document.createElement("div");
-    skeleton.className = "admin-trash-skeleton";
-    skeleton.setAttribute("aria-hidden", "true");
-    skeleton.innerHTML = `
+  const skeleton = document.createElement("div");
+  skeleton.className = "admin-trash-skeleton";
+  skeleton.setAttribute("aria-hidden", "true");
+  skeleton.innerHTML = `
       <span class="admin-trash-skeleton-image"></span>
       <span class="admin-trash-skeleton-content">
         <span class="admin-trash-skeleton-line admin-trash-skeleton-title"></span>
         <span class="admin-trash-skeleton-line"></span>
         <span class="admin-trash-skeleton-line admin-trash-skeleton-short"></span>
       </span>`;
-    list.appendChild(skeleton);
-  }
+  list.appendChild(skeleton);
 
   try {
     const res = await fetch(`${API_BASE}/admin/drinks/trash`, {
