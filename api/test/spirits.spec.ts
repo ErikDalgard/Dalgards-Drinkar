@@ -1,6 +1,7 @@
 import { env, SELF } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 import migration from "../migrations/0001_spirits.sql?raw";
+import normalizeMigration from "../migrations/0008_normalize_spirit.sql?raw";
 
 function request(method = "GET", body?: unknown, key?: string) {
   return SELF.fetch("https://example.test/spirits", {
@@ -15,8 +16,11 @@ async function catalog() {
   return response.json<Array<{ name: string; synonyms: string[] }>>();
 }
 beforeEach(async () => {
-  // Exercise the real migration, including the original catalog seed.
-  for (const sql of migration.split(";").map((s) => s.trim()).filter(Boolean)) {
+  await env.DB.exec("DROP TABLE IF EXISTS spirit_synonyms; DROP TABLE IF EXISTS spirits; DROP TABLE IF EXISTS spirits_old");
+  for (const sql of [migration, normalizeMigration]
+    .flatMap((source) => source.split(";"))
+    .map((statement) => statement.replace(/--.*$/gm, "").trim())
+    .filter(Boolean)) {
     await env.DB.prepare(sql).run();
   }
 });

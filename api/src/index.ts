@@ -332,15 +332,23 @@ export default {
       return Response.json({ success: true }, { headers: corsHeaders });
     }
 
-    // Spirits
+    // SPIRITS ----------------------------------------------
     // GET /spirits — hämta spritsorter och sökord, publik
     if (url.pathname === "/spirits" && request.method === "GET") {
-      const { results } = await env.DB.prepare(
-        "SELECT name, synonyms FROM spirits ORDER BY position"
-      ).all();
-      const spirits = results.map((row: { name: string; synonyms: string }) => ({
+      const [{ results: spiritsRows}, {results: synonymRows}] = await env.DB.batch([
+        env.DB.prepare("SELECT id, name FROM spirits ORDER BY position ASC"),
+        env.DB.prepare("SELECT spirit_id, name FROM spirit_synonyms ORDER BY id ASC")
+      ])
+
+      const synonymsBySpiritId = new Map<number, string[]>(); 
+      for (const row of synonymRows as {spirit_id:number; name:string}[]) {
+        const list = synonymsBySpiritId.get(row.spirit_id) ?? [];
+        list.push(row.name);
+        synonymsBySpiritId.set(row.spirit_id, list);
+      }
+      const spirits = (spiritsRows as {id: number; name: string}[]).map((row)=>({
         name: row.name,
-        synonyms: JSON.parse(row.synonyms),
+        synonyms: synonymsBySpiritId.get(row.id) ?? [],
       }));
       return Response.json(spirits, { headers: corsHeaders });
     }
@@ -372,36 +380,66 @@ export default {
       }
 
       // Alla ändringar görs tillsammans. Vid fel behålls den gamla listan.
-      await env.DB.batch([
-        env.DB.prepare("DELETE FROM spirits"),
-        ...catalog.map((item, index) => env.DB.prepare(
-          "INSERT INTO spirits (name, synonyms, position) VALUES (?, ?, ?)"
-        ).bind(item.name, JSON.stringify(item.synonyms), index)),
-      ]);
-      return Response.json(catalog, { headers: corsHeaders });
-    }
+      const deleteRemovedStmt = catalog.length === 0
+      ? env.DB.prepare("DELETE FROM spirits")
+      : env.DB.prepare(`DELETE FROM spirits WHERE name NOT IN (${catalog.map(() => "?").join(",")})`).bind(...catalog.map((item) => item.name));
 
-    if (url.pathname === "/spirits") {
-      return new Response("Method not allowed", {
-        status: 405,
-        headers: { ...corsHeaders, Allow: "GET, PUT, OPTIONS" },
-      });
-    }
+      // Upsert the spirits
+      const upsertSpiritStmts = catalog.map((item, index)=>
+        env.DB.prepare(
+          `INSERT INTO spirits (name, position) VALUES (?, ?)
+           ON CONFLICT (name) DO UPDATE SET position = excluded.position`
+          ).bind(item.name, index)
+        );
 
-    // Drinks
-    // GET /drinks — hämta alla, publik, ingen nyckel krävs
-    if (url.pathname === "/drinks" && request.method === "GET") {
-      const { results } = await env.DB.prepare(
-        `SELECT drinks.*, themes.name AS theme_name
-         FROM drinks LEFT JOIN themes ON themes.id = drinks.theme_id
-         WHERE drinks.deleted_at IS NULL
-         ORDER BY drinks.date DESC`
-      ).all();
-      const drinks = results.map(rowToDrink);
-      return new Response(JSON.stringify(drinks), {
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      });
-    }
+
+
+      // Synchronize the synonyms
+      const syncSynonymStmts = catalog.flatMap((item) => [
+      env.DB.prepare(
+        `DELETE FROM spirit_synonyms
+        WHERE spirit_id = (SELECT id FROM spirits WHERE name = ?)`
+      ).bind(item.name),
+
+      ...item.synonyms.map((synonym) =>
+        env.DB.prepare(
+          `INSERT OR IGNORE INTO spirit_synonyms (spirit_id, name)
+          VALUES ((SELECT id FROM spirits WHERE name = ?), ?)`
+        ).bind(item.name, synonym)
+      ),
+    ]);
+
+  // Alla ändringar körs atomiskt i en transaktion. Vid fel behålls den gamla listan.
+        await env.DB.batch([
+          deleteRemovedStmt,
+          ...upsertSpiritStmts,
+          ...syncSynonymStmts,
+        ]);
+
+        return Response.json(catalog, { headers: corsHeaders });
+      }
+
+      if (url.pathname === "/spirits") {
+        return new Response("Method not allowed", {
+          status: 405,
+          headers: { ...corsHeaders, Allow: "GET, PUT, OPTIONS" },
+        });
+      }
+
+      // Drinks
+      // GET /drinks — hämta alla, publik, ingen nyckel krävs
+      if (url.pathname === "/drinks" && request.method === "GET") {
+        const { results } = await env.DB.prepare(
+          `SELECT drinks.*, themes.name AS theme_name
+          FROM drinks LEFT JOIN themes ON themes.id = drinks.theme_id
+          WHERE drinks.deleted_at IS NULL
+          ORDER BY drinks.date DESC`
+        ).all();
+        const drinks = results.map(rowToDrink);
+        return new Response(JSON.stringify(drinks), {
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        });
+      }
 
     // GET /drinks/:id — public lookup for individual drink links and metadata.
     const getMatch = url.pathname.match(/^\/drinks\/(\d+)$/);
