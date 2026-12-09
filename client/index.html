@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#2B190E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Urkällan</title>
 <meta data-share name="description" content="Fredagsdrinkar från Dalgards Drinkar. Upptäck recept, bilder och videor i Urkällan.">
 <meta data-share property="og:type" content="website">
@@ -11,6 +14,14 @@
 <meta data-share property="og:description" content="Upptäck recept, bilder och videor från Dalgards Drinkar.">
 <meta data-share property="og:image" content="https://www.dalgardsdrinkar.com/public/assets/og-default.png">
 <meta data-share name="twitter:card" content="summary_large_image">
+<style>
+  #app-splash { display: none; }
+  html.is-standalone #app-splash {
+    display: flex;
+  }
+</style>
+<script src="public/js/app-splash.js"></script>
+<link rel="stylesheet" href="public/css/app-splash.css">
 <script>
   if (new URLSearchParams(window.location.search).has("drink")) {
     document.documentElement.classList.add("drink-page-loading");
@@ -29,6 +40,20 @@
 
 </head>
 <body class="archive-page">
+<div id="app-splash" aria-hidden="true">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none" stroke="#F5EDE3" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 256 172 H 148 L 256 284 L 356 184" />
+    <line x1="256" y1="284" x2="256" y2="432" />
+    <line x1="214" y1="432" x2="298" y2="432" />
+    <path d="M 259 224 C 292 222, 304 185, 294 148" />
+    <path d="M 294 150 C 254 134, 244 92, 255 62 C 286 72, 306 108, 294 150 Z" />
+    <path d="M 306 158 C 322 122, 358 112, 390 123 C 378 156, 342 172, 306 158 Z" />
+  </svg>
+<div class="app-splash-brand">
+  <span class="app-splash-title">Urkällan</span>
+  <span class="app-splash-sub">Dalgards Drinkar</span>
+</div>
+</div>
 <header>
   <div class="brand-header">
     <h1 id="home-link">

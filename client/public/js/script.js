@@ -19,6 +19,7 @@ let drinkNavigation;
 let searchSuggestions;
 let analyticsTimer = null;
 let themeCatalog = [];
+let initialRenderComplete = false;
 function reportPageView() {
     fetch(`${API_BASE}/analytics/event`, {
         method: "POST",
@@ -136,6 +137,12 @@ function render() {
         document.getElementById("empty-reset").textContent = "Rensa filter";
     }
     renderLoadMore(totalBatches);
+    if (!initialRenderComplete) {
+        initialRenderComplete = true;
+        if (document.documentElement.classList.contains("is-standalone")) {
+            document.dispatchEvent(new Event("app:initial-render"));
+        }
+    }
 }
 function renderLoadMore(totalBatches) {
     const el = document.getElementById("pagination");
