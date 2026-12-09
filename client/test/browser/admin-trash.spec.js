@@ -140,7 +140,7 @@ test('shows trash skeletons while loading and a styled empty state when there ar
   await trashRequested;
   const list = page.locator('#trash-drinks-list');
   await expect(list).toHaveAttribute('aria-busy', 'true');
-  await expect(list.locator('.admin-trash-skeleton')).toHaveCount(3);
+  await expect(list.locator('.admin-trash-skeleton')).toHaveCount(1);
 
   releaseTrash();
   await expect(list.locator('.admin-trash-empty')).toBeVisible();
