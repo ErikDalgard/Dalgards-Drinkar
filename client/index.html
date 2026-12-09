@@ -21,61 +21,7 @@
     min-height: 100%;
     background: #2B190E;
   }
-  #app-splash {
-    display: none;
-    position: fixed;
-    inset: 0;
-    z-index: 9999;
-    align-items: center;
-    justify-content: center;
-    background: linear-gradient(145deg, #452815 0%, #221208 100%);
-  }
-  #app-splash svg {
-    width: 180px;
-    height: 180px;
-  }
-  .app-splash-brand {
-    position: absolute;
-    bottom: 54px;
-    left: 0;
-    right: 0;
-    text-align: center;
-    color: #F5EDE3;
-    font-family: Georgia, "Times New Roman", serif;
-    font-size: 0.78rem;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    pointer-events: none;
-    user-select: none;
-  }
-  .app-splash-title {
-    display: block;
-    font-size: 1rem;
-    letter-spacing: 0.16em;
-    opacity: 0.6;
-  }
-  .app-splash-sub {
-    display: block;
-    font-size: 0.65rem;
-    letter-spacing: 0.24em;
-    text-transform: uppercase;
-    opacity: 0.35;
-    margin-top: 4px;
-  }
-  html.is-standalone #app-splash {
-    display: flex;
-  }
-  html.is-standalone:not(.splash-dismissing) body > *:not(#app-splash) {
-    opacity: 0;
-  }
 </style>
-<script>
-  if (window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches) {
-    document.documentElement.classList.add("is-standalone");
-  }
-</script>
-<script src="public/js/app-splash.js"></script>
-<link rel="stylesheet" href="public/css/app-splash.css">
 <script>
   if (new URLSearchParams(window.location.search).has("drink")) {
     document.documentElement.classList.add("drink-page-loading");
@@ -139,20 +85,6 @@
 <script type="module" src="public/js/contact-form.js"></script>
 </head>
 <body class="archive-page">
-<div id="app-splash" aria-hidden="true">
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none" stroke="#F5EDE3" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M 256 172 H 148 L 256 284 L 356 184" />
-    <line x1="256" y1="284" x2="256" y2="432" />
-    <line x1="214" y1="432" x2="298" y2="432" />
-    <path d="M 259 224 C 292 222, 304 185, 294 148" />
-    <path d="M 294 150 C 254 134, 244 92, 255 62 C 286 72, 306 108, 294 150 Z" />
-    <path d="M 306 158 C 322 122, 358 112, 390 123 C 378 156, 342 172, 306 158 Z" />
-  </svg>
-<div class="app-splash-brand">
-    <span class="app-splash-title">URKÄLLAN</span>
-    <span class="app-splash-sub">DALGARDS DRINKAR</span>
-</div>
-</div>
 <header>
   <div class="brand-header">
     <h1 id="home-link">
