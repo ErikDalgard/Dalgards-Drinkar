@@ -87,11 +87,22 @@ export function createSpiritEditor(getKey, showToast, onStateChange = () => {}) 
     button.title = label;
   }
   function setExpanded(row, expanded) {
+    const hasOpenRow = Boolean(row && expanded);
+    rows.classList.toggle("is-expanded", hasOpenRow);
+    const addBtn = document.getElementById("spirits-add");
+    if (addBtn) {
+      addBtn.hidden = hasOpenRow;
+      addBtn.style.display = hasOpenRow ? "none" : "";
+    }
+
     Array.from(rows.children).forEach((candidate) => {
       const open = candidate === row && expanded;
       const editor = candidate.querySelector(".admin-spirit-editor");
       const preview = candidate.querySelector(".admin-spirit-preview");
       const toggle = candidate.querySelector(".admin-spirit-edit");
+      const shouldHide = hasOpenRow && !open;
+      candidate.hidden = shouldHide;
+      candidate.style.display = shouldHide ? "none" : "";
       candidate.classList.toggle("is-expanded", open);
       editor.hidden = !open;
       preview.hidden = open;
@@ -122,6 +133,7 @@ export function createSpiritEditor(getKey, showToast, onStateChange = () => {}) 
       const nameValue = row.querySelector(".spirit-name").value.trim() || "utan namn";
       if (!confirm(`Ta bort spritsorten "${nameValue}"?`)) return;
       row.remove();
+      setExpanded(null, false);
       changed();
       document.getElementById("spirits-add").focus();
     });
@@ -223,7 +235,8 @@ export function createSpiritEditor(getKey, showToast, onStateChange = () => {}) 
   }
   function render() {
     rows.replaceChildren();
-    saved.forEach(addRow);
+    saved.forEach((item) => addRow(item, false));
+    setExpanded(null, false);
     savedSnapshot = snapshot();
     badge.hidden = true;
     setStatus("");

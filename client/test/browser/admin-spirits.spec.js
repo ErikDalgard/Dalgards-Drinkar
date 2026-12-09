@@ -42,6 +42,8 @@ test('admin changes persist and drive public spirit filters and recipe links', a
   await expect(whiskey.locator('.admin-spirit-preview')).toBeVisible();
   await expect(whiskey.locator('.admin-spirit-delete')).toBeHidden();
   await whiskey.locator('.admin-spirit-edit').click();
+  await expect(page.locator('#spirits-add')).toBeHidden();
+  await expect(page.locator('.admin-spirit-row').first()).toBeHidden();
   await expect(whiskey.locator('.admin-spirit-editor')).toBeVisible();
   await expect(whiskey.locator('.admin-spirit-preview')).toBeHidden();
   await expect(whiskey.locator('.admin-spirit-edit')).toHaveAttribute('aria-label', 'Stäng redigering av spritsorten Whiskey');
@@ -67,14 +69,16 @@ test('admin changes persist and drive public spirit filters and recipe links', a
   await expect(whiskey.locator('.admin-spirit-keyword')).toHaveCount(8);
   await expect(whiskey.getByRole('button', { name: 'Ta bort sökord bourbon' })).toHaveCount(1);
   await expect(page.locator('#spirits-unsaved')).toBeVisible();
-  await page.getByRole('button', { name: 'Spara spritsorter', exact: true }).click();
+  await page.getByRole('button', { name: 'Spara', exact: true }).click();
   await expect(page.locator('#toast')).toContainText('Spritsorterna har sparats');
   await expect(page.locator('#spirits-status')).toBeHidden();
   await expect(page.locator('#spirits-unsaved')).toBeHidden();
+  await expect(page.locator('#spirits-add')).toBeVisible();
+  await expect(page.locator('.admin-spirit-row').first()).toBeVisible();
   expect(writes).toBe(1);
   expect(catalog[5].synonyms).toContain('majswhiskey');
   expect(catalog[5].synonyms.filter(word => word.toLowerCase() === 'bourbon')).toHaveLength(1);
-  await page.getByRole('button', { name: '+ Lägg till spritsort', exact: true }).click();
+  await page.getByRole('button', { name: 'Lägg till ny spritsort', exact: true }).click();
   await expect(page.locator('.admin-spirit-row')).toHaveCount(12);
   const addedRow = page.locator('.admin-spirit-row').last();
   await expect(addedRow.locator('.admin-spirit-editor')).toBeVisible();

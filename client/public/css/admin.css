@@ -1211,6 +1211,10 @@ textarea.admin-recipe-value {
   grid-column: 1 / -1;
 }
 
+.admin-spirit-row[hidden] {
+  display: none;
+}
+
 .admin-spirit-card-head {
   display: flex;
   align-items: center;
