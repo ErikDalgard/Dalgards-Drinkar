@@ -1,6 +1,7 @@
 # Only publish the static website. Keep dependencies, tests and config private.
 *
 !index.html
+!404.html
 !admin.html
 !public/
 !public/**
