@@ -63,8 +63,7 @@ body.archive-page .search-suggestion + .search-suggestion {
 }
 
 .search-clear:hover {
-  background: var(--surface-hover);
-  color: var(--accent);
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .search-clear:focus-visible {
