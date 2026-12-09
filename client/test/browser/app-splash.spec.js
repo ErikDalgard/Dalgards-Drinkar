@@ -39,9 +39,12 @@ test('launch splash is hidden in regular browser tabs', async ({ page }) => {
   await expect(page.locator('#grid .card')).toHaveCount(1);
   await expect(page.locator('#app-splash')).toBeHidden();
   await expect(page.locator('html')).not.toHaveClass(/is-standalone/);
+  const startupImages = page.locator('head link[rel="apple-touch-startup-image"]');
+  await expect(startupImages).toHaveCount(46);
+  await expect(startupImages.first()).toHaveAttribute('href', 'public/assets/splash/apple-splash-2064-2752.png');
 });
 
-test('standalone splash remains through the initial render and fades after at least 700ms', async ({ page }) => {
+test('standalone splash remains through the initial render and fades after at least 1100ms', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(window.navigator, 'standalone', { configurable: true, value: true });
     window.__splashTestStartedAt = performance.now();
@@ -50,14 +53,18 @@ test('standalone splash remains through the initial render and fades after at le
   await page.goto('/');
 
   const splash = page.locator('#app-splash');
+  const pageContent = page.locator('body > *:not(#app-splash)').first();
   await expect(splash).toBeVisible();
   await expect(page.locator('#grid .card')).toHaveCount(1);
+  await expect(pageContent).toHaveCSS('opacity', '0');
   await page.waitForFunction(() => document.getElementById('app-splash')?.classList.contains('is-dismissing'));
-  expect(await page.evaluate(() => performance.now() - window.__splashTestStartedAt)).toBeGreaterThanOrEqual(700);
+  await expect(page.locator('html')).toHaveClass(/splash-dismissing/);
+  await expect(pageContent).toHaveCSS('opacity', '1');
+  expect(await page.evaluate(() => performance.now() - window.__splashTestStartedAt)).toBeGreaterThanOrEqual(1100);
   await expect(splash).toHaveCount(0);
 });
 
-test('standalone splash is dismissed by the 2500ms fallback if drinks fail to load', async ({ page }) => {
+test('standalone splash is dismissed by the 3000ms fallback if drinks fail to load', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(window.navigator, 'standalone', { configurable: true, value: true });
     window.__splashTestStartedAt = performance.now();
@@ -69,6 +76,6 @@ test('standalone splash is dismissed by the 2500ms fallback if drinks fail to lo
   await expect(splash).toBeVisible();
   await expect(page.locator('#load-error')).toBeVisible();
   await page.waitForFunction(() => document.getElementById('app-splash')?.classList.contains('is-dismissing'));
-  expect(await page.evaluate(() => performance.now() - window.__splashTestStartedAt)).toBeGreaterThanOrEqual(2500);
+  expect(await page.evaluate(() => performance.now() - window.__splashTestStartedAt)).toBeGreaterThanOrEqual(3000);
   await expect(splash).toHaveCount(0);
 });

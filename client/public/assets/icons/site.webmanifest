@@ -8,7 +8,7 @@
       "type": "image/png"
     }
   ],
-  "theme_color": "#754323",
-  "background_color": "#fff8ef",
+  "theme_color": "#2B190E",
+  "background_color": "#2B190E",
   "display": "standalone"
 }

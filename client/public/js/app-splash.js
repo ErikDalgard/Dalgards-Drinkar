@@ -1,8 +1,11 @@
 (() => {
-  if (window.navigator.standalone !== true && !window.matchMedia("(display-mode: standalone)").matches) return;
+  if (!document.documentElement.classList.contains("is-standalone")) return;
 
-  document.documentElement.classList.add("is-standalone");
-  const splashStartedAt = performance.now();
+  let visibleAt = null;
+  requestAnimationFrame(() => {
+    visibleAt = Date.now();
+  });
+
   let dismissScheduled = false;
   const dismissSplash = () => {
     if (dismissScheduled) return;
@@ -10,14 +13,14 @@
     if (!splash) return;
     dismissScheduled = true;
     splash.classList.add("is-dismissing");
+    document.documentElement.classList.add("splash-dismissing");
     window.setTimeout(() => splash.remove(), 350);
   };
 
   document.addEventListener("app:initial-render", () => {
-    window.setTimeout(
-      dismissSplash,
-      Math.max(0, 1100 - (performance.now() - splashStartedAt)),
-    );
+    const elapsed = visibleAt ? Date.now() - visibleAt : 0;
+    window.setTimeout(dismissSplash, Math.max(0, 1100 - elapsed));
   }, { once: true });
-  window.setTimeout(dismissSplash, 2500);
+
+  window.setTimeout(dismissSplash, 3000);
 })();

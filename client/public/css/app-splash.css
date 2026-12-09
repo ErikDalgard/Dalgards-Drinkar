@@ -1,3 +1,8 @@
+html,
+body {
+  background-color: #2B190E;
+}
+
 #app-splash {
   position: fixed;
   inset: 0;
@@ -20,7 +25,8 @@
   width: 180px;
   height: 180px;
   transform-origin: 50% 85%;
-  animation: app-splash-shake-hop 1.35s ease-in-out infinite;
+  filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.35));
+  animation: app-splash-shake-hop 1.35s cubic-bezier(0.36, 0.07, 0.19, 0.97) infinite;
 }
 
 @keyframes app-splash-shake-hop {
@@ -41,35 +47,4 @@
   #app-splash {
     transition: none;
   }
-}
-
-.app-splash-brand {
-  position: absolute;
-  bottom: max(36px, env(safe-area-inset-bottom));
-  left: 0;
-  right: 0;
-  text-align: center;
-  color: #F5EDE3;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 0.78rem;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  opacity: 0.45;
-  pointer-events: none;
-  user-select: none;
-}
-
-.app-splash-title {
-  display: block;
-  font-size: 1rem;
-  letter-spacing: 0.16em;
-  opacity: 0.6;
-}
-.app-splash-sub {
-  display: block;
-  font-size: 0.65rem;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  opacity: 0.35;
-  margin-top: 4px;
 }
