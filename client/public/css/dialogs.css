@@ -730,7 +730,7 @@ body.drink-page-active .site-footer {
   button#modal-close.detail-back,
   .detail-skeleton-back {
     position: absolute;
-    top: 1.65rem;
+    top: 1.4rem;
     left: 2rem;
     z-index: 2;
     margin: 0;
