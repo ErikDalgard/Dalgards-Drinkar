@@ -403,7 +403,6 @@ body.drink-page-active .site-footer {
   width: 100%;
   aspect-ratio: 1;
   overflow: hidden;
-  border: 1px solid var(--border);
   border-radius: 20px;
   background: var(--surface);
 }
@@ -731,7 +730,7 @@ body.drink-page-active .site-footer {
   }
 
   button#modal-close{
-    margin-top: 1.5rem;
+    margin-top: 1rem;
   }
 
   .drink-detail {
@@ -742,6 +741,7 @@ body.drink-page-active .site-footer {
 
   .detail-back {
     margin-left: 1.1rem;
+    margin: 0 0 0rem;
   }
 
   .detail-panel {

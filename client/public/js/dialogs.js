@@ -209,6 +209,11 @@ function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageM
     document
         .getElementById("modal-close")
         .addEventListener("click", closeModal);
+    
+    document.addEventListener("keydown", (e) =>{
+        if (e.key === "Escape" && (!detailPage.hidden))
+            closeModal();
+    })
     if (!pageMode) {
         document.getElementById("modal-backdrop").addEventListener("cancel", (event) => {
             event.preventDefault();
