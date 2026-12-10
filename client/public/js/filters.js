@@ -343,8 +343,6 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
     const tastePanel = document.getElementById("taste-picker-panel");
     const tasteToggle = document.getElementById("taste-picker-toggle");
     const profileCount = videos.filter((video) => parseTasteProfile(video.taste) !== null).length;
-    document.getElementById("taste-filter-info").textContent =
-        `Smakprofil finns för ${profileCount} av ${videos.length} drinkar.`;
     function updateTasteControls() {
         const chosen = TASTE_FILTERS.filter((item) => selectedTastes.has(item.id));
         document.getElementById("taste-picker-label").textContent = chosen.length === 0
