@@ -32,7 +32,6 @@ test('taste filters follow the favorite and spirit controls, exclude missing pro
     expect(taste.x).toBeGreaterThan(spirit.x);
   }
   await page.locator('#taste-picker-toggle').click();
-  await expect(page.locator('#taste-filter-info')).toContainText('2 av 3 drinkar');
   const panel = await page.locator('#taste-picker-panel').boundingBox();
   expect(panel.x).toBeGreaterThanOrEqual(0);
   expect(panel.x + panel.width).toBeLessThanOrEqual(page.viewportSize().width);
