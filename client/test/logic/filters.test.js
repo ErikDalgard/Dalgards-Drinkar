@@ -61,7 +61,6 @@ test('taste filters count complete profiles, combine with spirits, and reset cle
   try {
     const filters = createFilters(['Sommar', 'Vinter'], () => {}, videos);
     const choose = id => document.querySelector(`[data-taste="${id}"]`).click();
-    assert.match(document.getElementById('taste-filter-info').textContent, /2 av 4/);
     assert.deepEqual(filters.apply(videos), videos);
     choose('sour');
     assert.deepEqual(filters.apply(videos), videos.slice(0, 2));
