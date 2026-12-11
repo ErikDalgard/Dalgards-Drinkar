@@ -1892,8 +1892,6 @@ html.drink-page-loading body .site-footer {
 .category-filter-group[hidden], .date-picker-group[hidden] { display: none !important; }
 .date-picker-panel { min-width: min(420px, 85vw); }
 .date-picker-panel .date-range { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 12px; }
-.date-presets { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; }
-.date-presets button { border: 1px solid var(--border-color, #666); border-radius: 999px; background: transparent; color: inherit; padding: 8px 12px; cursor: pointer; }
 
 /* Keep the date popover anchored below its trigger in the optional filter layout. */
 #date-picker-group .date-picker-panel {
@@ -1908,13 +1906,11 @@ html.drink-page-loading body .site-footer {
 
 
 /* Gentle hover feedback for non-theme filter options. */
-#filter-panel .taste-filter-option,
-#filter-panel .date-presets button {
+#filter-panel .taste-filter-option {
   transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease, filter 150ms ease;
 }
 
-#filter-panel .taste-filter-option:hover:not(.active),
-#filter-panel .date-presets button:hover {
+#filter-panel .taste-filter-option:hover:not(.active) {
   background: rgba(255, 248, 239, 0.14);
   border-color: rgba(255, 248, 239, 0.58);
   transform: translateY(-1px);
@@ -1925,8 +1921,7 @@ html.drink-page-loading body .site-footer {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #filter-panel .taste-filter-option,
-  #filter-panel .date-presets button {
+  #filter-panel .taste-filter-option {
     transition: none;
   }
 }

@@ -8,7 +8,13 @@ export const ENABLE_CATEGORY_FILTER = false;
 export function createFilters(themes, onChange, videos = [], onAnalytics = null, categories = []) {
     const categoryEnabled = ENABLE_CATEGORY_FILTER || new URLSearchParams(globalThis.window?.location?.search || "").get("categories") === "1";
     let selectedCategory = "";
-    if (categoryEnabled) { document.getElementById("category-filter-group").hidden = false; document.getElementById("date-range-filter").hidden = true; document.getElementById("date-picker-group").hidden = false; document.getElementById("date-picker-input-slot").append(document.getElementById("date-range-filter")); }
+    if (categoryEnabled) {
+        document.getElementById("category-filter-group").hidden = false;
+        document.getElementById("date-picker-group").hidden = false;
+        const dateRange = document.getElementById("date-range-filter");
+        dateRange.hidden = false;
+        document.getElementById("date-picker-input-slot").append(dateRange);
+    }
     let selectedTheme = "";
     let favoritesOnly = false;
     const selectedSpirits = new Set();
@@ -367,7 +373,6 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null,
       categoryToggle.addEventListener("click",()=>categoryPanel.hidden ? openPicker(categoryPanel, categoryToggle) : closeCategoryPicker());
       datePanel=document.getElementById("date-picker-panel"); dateToggle=document.getElementById("date-picker-toggle");
       dateToggle.addEventListener("click",()=>datePanel.hidden ? openPicker(datePanel, dateToggle) : closeDatePicker());
-      document.querySelectorAll("[data-date-preset]").forEach(button=>button.addEventListener("click",()=>{const now=new Date(), end=new Date(now), start=new Date(now), preset=button.dataset.datePreset; if(preset==="30") start.setDate(start.getDate()-29); else if(preset==="year") start.setMonth(0,1); else {start.setFullYear(start.getFullYear()-1,0,1);end.setFullYear(end.getFullYear()-1,11,31);} document.getElementById("date-from").value=start.toISOString().slice(0,10); document.getElementById("date-to").value=end.toISOString().slice(0,10); notifyChange();}));
     }
 
     // ============================================
