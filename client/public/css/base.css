@@ -263,7 +263,7 @@ header h1:hover {
 .intro-copy {
   max-width: 700px;
   margin-block: auto;
-  padding: 0 0 1rem; /* Subtle optical upward shift */
+  padding: 0 2rem 1rem; /* Subtle optical upward shift */
   color: var(--text-on-bg);
   font-size: 1.3rem;
   font-weight: 500;
