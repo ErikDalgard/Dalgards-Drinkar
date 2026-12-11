@@ -6,6 +6,7 @@ async function routeAdminApi(page, verifyKey = () => true) {
   await page.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.origin === 'http://localhost:8787') {
+      if (url.pathname === '/categories') return route.fulfill({ json: [] });
       if (url.pathname === '/admin/verify') {
         return route.fulfill({ status: verifyKey(route.request()) ? 200 : 401, json: { success: true } });
       }

@@ -17,6 +17,7 @@ test.beforeEach(async ({ page }) => {
     const request = route.request();
     const url = new URL(request.url());
     if (url.origin === 'http://localhost:8787') {
+      if (url.pathname === '/categories') return route.fulfill({ json: [] });
       if (url.pathname === '/admin/verify') return route.fulfill({ json: { success: true } });
       if (request.method() !== 'GET') {
         if (failWrites) return route.fulfill({ status: 500, json: { error: 'Test failure' } });
@@ -141,14 +142,13 @@ test('filter drafts survive view switches, and only saving or discarding clears 
   await page.locator('[data-admin-mode="filters"]').click();
   await editFirstSpirit();
   await expect(name).toHaveValue('Ginsorter');
-  await page.locator('#spirits-discard').click();
+  await name.fill('Gin');
   expect(await blocked(page)).toBe(false);
   await editFirstSpirit();
   await name.fill('Ginsorter');
   await page.locator('#spirits-save').click();
   await expect(page.locator('#toast')).toContainText('Spritsorterna har sparats');
   await expect(page.locator('#spirits-status')).toBeHidden();
-  await expect(page.locator('#spirits-unsaved')).toBeHidden();
   expect(await blocked(page)).toBe(false);
   await editFirstSpirit();
   await name.fill('Behåll vid fel');

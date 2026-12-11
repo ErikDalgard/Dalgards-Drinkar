@@ -52,6 +52,7 @@
     </nav>
     <nav id="admin-catalog-navigation" class="admin-subnavigation" aria-label="Kataloghantering" hidden>
       <button type="button" class="btn admin-subnav-button" data-admin-mode="themes" aria-pressed="false" aria-controls="admin-themes-view">Teman</button>
+      <button type="button" class="btn admin-subnav-button" data-admin-mode="categories" aria-pressed="false" aria-controls="admin-categories-view">Säsonger</button>
       <button type="button" class="btn admin-subnav-button" data-admin-mode="filters" aria-pressed="false" aria-controls="admin-filters-view">Spritsorter</button>
     </nav>
 
@@ -77,11 +78,19 @@
         <label for="f-drink" class="required-label">Drinknamn</label>
         <input type="text" id="f-drink" class="input" required>
       </div>
-      <div class="filter-group">
-        <label for="f-theme">Tema</label>
-        <select id="f-theme" class="input">
-          <option value="">Inget tema</option>
-        </select>
+      <div class="drink-catalog-pair full-width">
+        <div class="filter-group">
+          <label for="f-theme">Tema</label>
+          <select id="f-theme" class="input">
+            <option value="">Inget tema</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="f-category">Säsong</label>
+          <select id="f-category" class="input">
+            <option value="">Ingen säsong</option>
+          </select>
+        </div>
       </div>
       <div class="filter-group full-width">
         <label for="f-note">Kommentar</label>
@@ -171,14 +180,12 @@
 
     <section id="admin-filters-view" class="admin-spirits" aria-labelledby="admin-filters-title" hidden>
       <h2 id="admin-filters-title">Spritsorter</h2>
-      <p>Här ändrar du spritfiltren och vilka ord i ingredienserna som matchar dem. Ta med spritsortens namn som sökord om även det ska matcha. Versaler spelar ingen roll.</p>
       <form id="spirits-form">
         <fieldset id="spirits-fields" aria-label="Redigera spritsorter" disabled>
-          <div class="admin-spirits-actions">
-            <span id="spirits-unsaved" class="admin-unsaved-badge" role="status" aria-live="polite" hidden>Osparade ändringar</span>
+          <div class="admin-spirits-actions" hidden>
             <div class="admin-spirits-buttons">
+              <button type="button" id="spirits-back" class="btn btn-secondary">Tillbaka</button>
               <button type="submit" id="spirits-save" class="btn btn-primary" disabled>Spara</button>
-              <button type="button" id="spirits-discard" class="btn btn-secondary" disabled>Ångra ändringar</button>
             </div>
           </div>
           <button type="button" id="spirits-add" class="btn btn-primary admin-recipe-add">Lägg till ny spritsort</button>
@@ -192,9 +199,8 @@
     <section id="admin-themes-view" class="admin-themes" aria-labelledby="admin-themes-title" hidden>
       <div id="admin-themes-overview">
         <h2 id="admin-themes-title">Teman</h2>
-        <p>Skapa teman, byt namn eller ta bort teman. Teman kan finnas även utan kopplade drinkar.</p>
       </div>
-      <button type="button" id="theme-add-button" class="btn btn-primary admin-theme-add">Skapa nytt tema</button>
+      <button type="button" id="theme-add-button" class="btn btn-primary admin-theme-add">Skapa nytt</button>
       <div id="themes-rows" class="admin-themes-rows"></div>
       <section id="theme-drinks-panel" class="admin-theme-drinks" aria-labelledby="theme-drinks-title" hidden>
         <div class="admin-theme-drinks-header">
@@ -210,6 +216,27 @@
       </section>
       <p id="themes-status" role="status" aria-live="polite" hidden></p>
       <button type="button" id="themes-retry" class="btn btn-secondary filter-toggle" hidden>Försök igen</button>
+    </section>
+
+    <section id="admin-categories-view" class="admin-themes" hidden>
+      <div id="admin-categories-overview">
+        <h2>Säsong</h2>
+        <button type="button" id="category-create-button" class="btn btn-primary admin-theme-add">Skapa ny</button>
+      </div>
+      <div id="categories-list" class="admin-themes-rows"></div>
+      <section id="category-drinks-panel" class="admin-theme-drinks" aria-labelledby="category-drinks-title" hidden>
+        <div class="admin-theme-drinks-header">
+          <button type="button" id="category-drinks-close" class="btn btn-secondary">Tillbaka</button>
+                  <div class="admin-theme-actions">
+                    <button type="button" id="category-save-name" class="btn btn-primary">Spara</button>
+                    <button type="button" id="category-delete" class="btn btn-danger">Ta bort</button>
+                  </div>
+        </div>
+        <div class="filter-group"><label for="category-edit-name">Säsongsnamn</label><input id="category-edit-name" class="input" maxlength="80"></div>
+        <div class="admin-theme-search-wrap edit-search-wrap"><label for="category-drink-search">Sök drink att lägga till</label><input type="text" id="category-drink-search" class="input" placeholder="Sök på drinknamn eller datum …" autocomplete="off"><div id="category-drink-search-results" class="edit-search-results"></div></div>
+        <div id="category-drinks-list" class="admin-theme-drinks-list"></div>
+      </section>
+      <p id="categories-status" role="status" aria-live="polite"></p>
     </section>
 
     <section id="admin-timeline-view" class="admin-timeline" aria-labelledby="admin-timeline-title" hidden>

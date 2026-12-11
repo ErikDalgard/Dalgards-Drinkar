@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import migration from "../migrations/0003_theme_catalog.sql?raw";
 import orderMigration from "../migrations/0004_theme_order.sql?raw";
 import colorMigration from "../migrations/0006_theme_colors.sql?raw";
+import categoryMigration from "../migrations/0009_category_catalog.sql?raw";
 
 beforeEach(async () => {
   await env.DB.exec("DROP TABLE IF EXISTS drinks; DROP TABLE IF EXISTS themes");
@@ -25,6 +26,19 @@ beforeEach(async () => {
 });
 
 describe("theme catalog migration", () => {
+  it("adds empty categories and a nullable category reference to existing drinks", async () => {
+    for (const statement of categoryMigration.split(";").map((part) => part.trim()).filter(Boolean)) await env.DB.prepare(statement).run();
+    const categories = await env.DB.prepare("SELECT id, name, created_at FROM categories").all();
+    expect(categories.results).toEqual([]);
+    const columns = await env.DB.prepare("PRAGMA table_info(drinks)").all();
+    expect(columns.results.find((column) => column.name === "category_id")?.notnull).toBe(0);
+    const inserted = await env.DB.prepare("INSERT INTO categories(name) VALUES (?)").bind("Jul").run();
+    await env.DB.prepare("UPDATE drinks SET category_id=? WHERE drink=?").bind(inserted.meta.last_row_id, "A").run();
+    expect((await env.DB.prepare("SELECT category_id FROM drinks WHERE drink=?").bind("A").first())?.category_id).toBe(inserted.meta.last_row_id);
+    await env.DB.prepare("DELETE FROM categories WHERE id=?").bind(inserted.meta.last_row_id).run();
+    expect((await env.DB.prepare("SELECT category_id FROM drinks WHERE drink=?").bind("A").first())?.category_id).toBeNull();
+  });
+
   it("moves existing drink themes into the catalog and replaces text with a foreign key", async () => {
     const themes = await env.DB.prepare("SELECT id, name, position FROM themes ORDER BY position").all();
     expect(themes.results).toHaveLength(2);

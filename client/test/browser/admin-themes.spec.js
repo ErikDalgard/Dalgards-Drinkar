@@ -18,6 +18,7 @@ test('admin can edit a theme in focused mode, set and reset its color, rename it
     const request = route.request();
     const url = new URL(request.url());
     if (url.origin === 'http://localhost:8787') {
+      if (url.pathname === '/categories') return route.fulfill({ json: [] });
       if (url.pathname === '/admin/verify') return route.fulfill({ json: { success: true } });
       if (url.pathname === '/drinks' && request.method() === 'GET') return route.fulfill({ json: drinks });
       if (url.pathname.match(/^\/drinks\/\d+\/theme$/) && request.method() === 'PUT') {
@@ -85,14 +86,14 @@ test('admin can edit a theme in focused mode, set and reset its color, rename it
   await expect(page.locator('.admin-theme-row').last()).toContainText('Inget tema');
   await expect(page.locator('#themes-retry')).toBeHidden();
 
-  await page.getByRole('button', { name: 'Skapa nytt tema' }).click();
+  await page.getByRole('button', { name: 'Skapa nytt' }).click();
   await expect(page.locator('.admin-theme-row-editing')).toBeVisible();
   await expect(page.locator('#themes-rows > .admin-theme-back')).toHaveClass(/btn-secondary/);
   await page.getByRole('button', { name: 'Tillbaka' }).click();
   await expect(page.locator('.admin-theme-row')).toHaveCount(2);
   await expect(page.locator('#admin-themes-overview')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Skapa nytt tema' }).click();
+  await page.getByRole('button', { name: 'Skapa nytt' }).click();
   const draftTheme = page.locator('.admin-theme-row-editing');
   await expect(page.locator('#admin-themes-overview')).toBeHidden();
   await expect(page.locator('#theme-drinks-panel')).toBeVisible();
@@ -131,7 +132,7 @@ test('admin can edit a theme in focused mode, set and reset its color, rename it
   expect(desktopThemeNameSize).toBeGreaterThanOrEqual(20);
   await page.locator('.admin-theme-row-summary').first().getByRole('button', { name: 'Redigera temat Fredag' }).click();
   await expect(page.locator('#theme-drinks-list')).toContainText('Fredags Sour');
-  await expect(page.locator('.admin-theme-drinks-header')).toBeHidden();
+  await expect(page.locator('#theme-drinks-panel .admin-theme-drinks-header')).toBeHidden();
   await page.getByRole('button', { name: 'Tillbaka' }).click();
   await expect(page.locator('.admin-theme-row')).toHaveCount(3);
 
@@ -141,7 +142,7 @@ test('admin can edit a theme in focused mode, set and reset its color, rename it
   await expect(page.locator('#theme-add-button')).toBeHidden();
   await expect(page.locator('#admin-themes-overview')).toBeHidden();
   await expect(page.locator('#theme-drinks-panel')).toBeVisible();
-  await expect(page.locator('.admin-theme-drinks-header')).toBeHidden();
+  await expect(page.locator('#theme-drinks-panel .admin-theme-drinks-header')).toBeHidden();
   await expect(editingTheme.getByRole('button', { name: 'Hantera drinkar' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Tillbaka' }).click();
   await expect(page.locator('.admin-theme-row')).toHaveCount(3);
@@ -235,7 +236,7 @@ test('admin can edit a theme in focused mode, set and reset its color, rename it
 
   await page.locator('.admin-theme-row').last().getByRole('button', { name: 'Hantera drinkar' }).click();
   await expect(page.locator('#theme-drinks-list')).toContainText('Fristående Sour');
-  await expect(page.locator('.admin-theme-drinks-header')).toBeVisible();
+  await expect(page.locator('#theme-drinks-panel .admin-theme-drinks-header')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Stäng' })).toBeVisible();
   await page.locator('[data-admin-group="drinks"]').click();
   await page.locator('[data-admin-mode="add"]').click();

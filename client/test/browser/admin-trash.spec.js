@@ -40,6 +40,7 @@ test('Recently Deleted lists drinks and restores or permanently deletes them', a
     const request = route.request();
     const url = new URL(request.url());
     if (url.origin === 'http://localhost:8787') {
+      if (url.pathname === '/categories') return route.fulfill({ json: [] });
       if (url.pathname === '/spirits') return route.fulfill({ json: spirits });
       if (url.pathname === '/themes') return route.fulfill({ json: [{ id: 1, name: 'Fredag', drinkCount: 1 }] });
       if (url.pathname === '/admin/verify') return route.fulfill({ json: { success: true } });
@@ -115,6 +116,7 @@ test('shows trash skeletons while loading and a styled empty state when there ar
     const request = route.request();
     const url = new URL(request.url());
     if (url.origin === 'http://localhost:8787') {
+      if (url.pathname === '/categories') return route.fulfill({ json: [] });
       if (url.pathname === '/spirits') return route.fulfill({ json: spirits });
       if (url.pathname === '/themes') return route.fulfill({ json: [{ id: 1, name: 'Fredag', drinkCount: 0 }] });
       if (url.pathname === '/admin/verify') return route.fulfill({ json: { success: true } });
@@ -163,6 +165,7 @@ test('disables the standard delete action while the request is pending', async (
     const request = route.request();
     const url = new URL(request.url());
     if (url.origin === 'http://localhost:8787') {
+      if (url.pathname === '/categories') return route.fulfill({ json: [] });
       if (url.pathname === '/spirits') return route.fulfill({ json: spirits });
       if (url.pathname === '/themes') return route.fulfill({ json: [{ id: 1, name: 'Fredag', drinkCount: 1 }] });
       if (url.pathname === '/admin/verify') return route.fulfill({ json: { success: true } });

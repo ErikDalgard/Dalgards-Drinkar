@@ -13,6 +13,7 @@ test.beforeEach(async ({ page }) => {
     const request = route.request();
     const url = new URL(request.url());
     if (url.origin === 'http://localhost:8787') {
+      if (url.pathname === '/categories') return route.fulfill({ json: [] });
       if (url.pathname === '/spirits') return route.fulfill({ json: spirits });
       if (url.pathname === '/themes') return route.fulfill({ json: [{ id: 1, name: 'Fredag', drinkCount: 1 }] });
       if (url.pathname === '/admin/verify') return route.fulfill({ json: { success: true } });
@@ -99,7 +100,7 @@ test('existing media enables edit preview; saving resets action availability', a
   await expect(page.locator('#submit-btn')).toBeVisible();
   await expect(page.locator('#submit-btn')).toBeDisabled();
   await expect(preview).toBeDisabled();
-  expect(writes).toEqual([{ path: '/drinks/42', body: { ...savedDrink, id: undefined, drink: 'Edited Sour', servings: 4 } }]);
+  expect(writes).toEqual([{ path: '/drinks/42', body: { ...savedDrink, id: undefined, category_id: null, drink: 'Edited Sour', servings: 4 } }]);
 });
 
 test('admin can preview and save a separate servings baseline for each drink', async ({ page }) => {

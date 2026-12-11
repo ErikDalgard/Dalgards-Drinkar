@@ -28,13 +28,17 @@ async function list() {
     servings: number | number[];
     id: number;
     themeId: number | null;
+    categoryId: number | null;
+    category_id: number | null;
+    category: string;
   }>>();
-  return drinks.map(({ themeId: _themeId, ...drink }) => drink);
+  return drinks.map(({ themeId: _themeId, categoryId: _categoryId, category_id: _category_id, category: _category, ...drink }) => drink);
 }
 beforeEach(async () => {
   // Test schema matches the columns currently used by the API.
   await env.DB.exec(`CREATE TABLE IF NOT EXISTS themes (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL COLLATE NOCASE UNIQUE, position INTEGER NOT NULL DEFAULT 0, color TEXT DEFAULT NULL)`);
-  await env.DB.exec(`CREATE TABLE IF NOT EXISTS drinks (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT NOT NULL, theme_id INTEGER REFERENCES themes(id) ON DELETE SET NULL, drink TEXT NOT NULL, video_url TEXT NOT NULL, photo_url TEXT, note TEXT, ingredients TEXT, steps TEXT, taste TEXT, servings INTEGER NOT NULL DEFAULT 1, deleted_at TEXT DEFAULT NULL)`);
+  await env.DB.exec(`CREATE TABLE IF NOT EXISTS categories (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL DEFAULT (datetime('now')))`);
+  await env.DB.exec(`CREATE TABLE IF NOT EXISTS drinks (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT NOT NULL, theme_id INTEGER REFERENCES themes(id) ON DELETE SET NULL, category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL, drink TEXT NOT NULL, video_url TEXT NOT NULL, photo_url TEXT, note TEXT, ingredients TEXT, steps TEXT, taste TEXT, servings INTEGER NOT NULL DEFAULT 1, deleted_at TEXT DEFAULT NULL)`);
 });
 
 describe("public API", () => {
@@ -85,6 +89,24 @@ describe("public API", () => {
     expect(deleted.status).toBe(200);
     expect(await (await request(`/drinks/${drinkId}`)).json()).toMatchObject({ theme: "", themeId: null });
   });
+  it("creates, assigns, renames, and deletes categories safely", async () => {
+    const unauthorized = await request("/categories", "POST", { name: "Jul" });
+    expect(unauthorized.status).toBe(401);
+    const response = await request("/categories", "POST", { name: " Jul " }, env.ADMIN_KEY);
+    expect(response.status).toBe(201);
+    const category = await response.json<{ id: number; name: string }>();
+    const drinkId = await create({ category_id: category.id });
+    expect(await (await request(`/drinks/${drinkId}`)).json()).toMatchObject({ categoryId: category.id, category_id: category.id, category: "Jul" });
+    expect(await (await request("/categories")).json()).toEqual([{ ...category, drinkCount: 1 }]);
+    expect((await request("/drinks", "POST", { ...sample, drink: "No category" }, env.ADMIN_KEY)).status).toBe(201);
+    expect(await (await request("/categories")).json()).toEqual([{ ...category, drinkCount: 1 }]);
+    const renamed = await request(`/categories/${category.id}`, "PUT", { name: "Högtid" }, env.ADMIN_KEY);
+    expect(renamed.status).toBe(200);
+    const removed = await request(`/categories/${category.id}`, "DELETE", undefined, env.ADMIN_KEY);
+    expect(removed.status).toBe(200);
+    expect(await (await request(`/drinks/${drinkId}`)).json()).toMatchObject({ categoryId: null, category_id: null });
+  });
+
   it("creates a theme with its color and selected drinks in one request", async () => {
     const firstDrinkId = await create({ drink: "First selected drink" });
     const secondDrinkId = await create({ drink: "Second selected drink" });

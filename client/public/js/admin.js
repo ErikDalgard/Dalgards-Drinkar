@@ -16,6 +16,7 @@ import { THEMES } from "./theme-catalog.js";
 let adminKey = "";
 const ADMIN_KEY_STORAGE_KEY = "dalgardsarkivet-admin-key";
 let allDrinks = [];
+let categoryCatalog = [];
 let toastTimeout = null;
 let statusTimeout = null;
 let isSaving = false;
@@ -53,13 +54,13 @@ function collectDrink() {
     ...variants.servings,
   ];
   const themeSelect = document.getElementById("f-theme");
+  const categorySelect = document.getElementById("f-category");
   return {
     date: document.getElementById("f-date").value.trim(),
     drink: names.join(" & "),
     theme: themeSelect.value ? themeSelect.selectedOptions[0]?.textContent || "" : "",
-    themeId: themeSelect.value
-      ? Number(themeSelect.value)
-      : null,
+    themeId: themeSelect.value ? Number(themeSelect.value) : null,
+    category_id: categorySelect.value ? Number(categorySelect.value) : null,
     note: document.getElementById("f-note").value,
     servings: servings.length > 1 ? servings : servings[0],
     ingredients: ingredients.join("||"),
@@ -185,7 +186,7 @@ async function login(inputKey = document.getElementById("admin-key-input").value
     document.getElementById("admin-panel").style.display = "block";
     document.getElementById("admin-wrap").classList.add("logged-in");
 
-    loadDrinks();
+    await Promise.all([loadDrinks(), loadCategoryCatalog()]);
     spiritEditor.load();
     themeEditor.load();
   } catch (err) {
@@ -378,6 +379,136 @@ async function changeTrashItem(drink, action, clickedButton) {
   }
 }
 
+let selectedCategoryId = null;
+let draftCategoryDrinkIds = new Set();
+async function loadCategoryCatalog() {
+  const res = await fetch(`${API_BASE}/categories`);
+  if (!res.ok) throw new Error("Kunde inte ladda säsonger");
+  categoryCatalog = await res.json();
+  const select = document.getElementById("f-category");
+  const selected = select.value;
+  select.replaceChildren(new Option("Ingen säsong", ""));
+  categoryCatalog.forEach((c) => select.add(new Option(c.name, String(c.id))));
+  select.value = [...select.options].some(o => o.value === selected) ? selected : "";
+  renderCategoryCatalog();
+}
+function renderCategoryCatalog() {
+  const list = document.getElementById("categories-list");
+  if (!list) return;
+  list.replaceChildren();
+  categoryCatalog.forEach((category) => {
+    const row = document.createElement("article"); row.className = "admin-theme-row category-row";
+    const name = document.createElement("span"); name.className = "admin-theme-name"; name.textContent = category.name;
+    const count = document.createElement("span"); count.className = "admin-theme-count"; count.textContent = `${category.drinkCount} drinkar`;
+    const actions = document.createElement("div"); actions.className = "admin-theme-actions";
+    const edit = document.createElement("button"); edit.type = "button"; edit.className = "btn btn-secondary admin-theme-edit"; edit.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>';
+    edit.setAttribute("aria-label", `Redigera kategorin ${category.name}`);
+    edit.addEventListener("click", () => openCategory(category.id));
+    actions.append(edit); row.append(name, count, actions); list.append(row);
+  });
+  if (selectedCategoryId !== null && !categoryCatalog.some(c => Number(c.id) === Number(selectedCategoryId))) closeCategory();
+  else if (selectedCategoryId !== null) renderCategoryDetail();
+}
+function openCategory(id) {
+  selectedCategoryId = Number(id);
+  document.getElementById("admin-categories-overview").hidden = true;
+  document.getElementById("categories-list").hidden = true;
+  document.getElementById("category-drinks-panel").hidden = false;
+  draftCategoryDrinkIds.clear();
+  document.getElementById("category-drink-search").value = "";
+  document.getElementById("category-save-name").textContent = "Spara";
+  document.getElementById("category-delete").hidden = false;
+  renderCategoryDetail();
+  updateCategorySaveButton();
+}
+function openNewCategory() {
+  selectedCategoryId = "new";
+  draftCategoryDrinkIds.clear();
+  document.getElementById("admin-categories-overview").hidden = true;
+  document.getElementById("categories-list").hidden = true;
+  document.getElementById("category-drinks-panel").hidden = false;
+  document.getElementById("category-edit-name").value = "";
+  document.getElementById("category-drink-search").value = "";
+  document.getElementById("category-save-name").textContent = "Spara";
+  document.getElementById("category-delete").hidden = true;
+  renderCategoryDetail();
+  updateCategorySaveButton();
+}
+function closeCategory() {
+  selectedCategoryId = null;
+  draftCategoryDrinkIds.clear();
+  document.getElementById("admin-categories-overview").hidden = false;
+  document.getElementById("categories-list").hidden = false;
+  document.getElementById("category-drinks-panel").hidden = true;
+}
+function renderCategoryDetail() {
+  const isNew = selectedCategoryId === "new";
+  const category = isNew ? null : categoryCatalog.find(c => Number(c.id) === Number(selectedCategoryId));
+  if (!isNew && !category) return;
+  if (!isNew) document.getElementById("category-edit-name").value = category.name;
+  const members = document.getElementById("category-drinks-list"); members.replaceChildren();
+  const selectedDrinks = allDrinks.filter(drink => isNew
+    ? draftCategoryDrinkIds.has(Number(drink.id))
+    : Number(drink.categoryId) === Number(category.id));
+  selectedDrinks.sort((a,b)=>String(b.date).localeCompare(String(a.date))).forEach(drink => {
+    const row=document.createElement("div"); row.className="admin-theme-drink-row";
+    const info=document.createElement("div"); info.className="admin-theme-drink-info search-suggestion"; populateSearchSuggestion(info,drink);
+    const remove=document.createElement("button"); remove.type="button"; remove.className="admin-theme-drink-remove"; remove.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg>'; remove.title=`Ta bort ${drink.drink} från kategorin`; remove.setAttribute("aria-label", `Ta bort ${drink.drink} från kategorin`);
+    remove.addEventListener("click",async()=>{remove.disabled=true;try{if(isNew){draftCategoryDrinkIds.delete(Number(drink.id));renderCategoryDetail();showToast("Drinken har tagits bort från säsongen.","success");return;}await categoryRequest(`/drinks/${drink.id}/category`,"PUT",{category_id:null});await Promise.all([loadDrinks(),loadCategoryCatalog()]);showToast("Drinken har tagits bort från säsongen.","success");}catch(error){remove.disabled=false;showCategoryError(error);}});
+    row.append(info,remove);members.append(row);
+  });
+  renderCategorySearchResults();
+}
+function renderCategorySearchResults() {
+  const results=document.getElementById("category-drink-search-results"), input=document.getElementById("category-drink-search");
+  results.replaceChildren();
+  const isNew=selectedCategoryId === "new";
+  const category=categoryCatalog.find(c=>Number(c.id)===Number(selectedCategoryId));
+  const query=input.value.trim().toLocaleLowerCase("sv");
+  if((!isNew&&!category)||!query){results.classList.remove("open");return;}
+  const matches=allDrinks.filter(d=>isNew
+    ? !draftCategoryDrinkIds.has(Number(d.id))
+    : Number(d.categoryId)!==Number(category.id))
+    .filter(d=>`${d.drink} ${d.date} ${d.category||""}`.toLocaleLowerCase("sv").includes(query)).slice(0,20);
+  if(!matches.length){const empty=document.createElement("div");empty.className="edit-search-empty";empty.textContent="Inga drinkar hittades";results.append(empty);results.classList.add("open");return;}
+  matches.forEach(drink=>{const item=document.createElement("button");item.type="button";item.className="edit-search-result search-suggestion";populateSearchSuggestion(item,drink);item.addEventListener("click",async()=>{item.disabled=true;try{if(isNew){draftCategoryDrinkIds.add(Number(drink.id));input.value="";renderCategoryDetail();showToast("Drinken har lagts till i säsongen.","success");return;}await categoryRequest(`/drinks/${drink.id}/category`,"PUT",{category_id:category.id});input.value="";await Promise.all([loadDrinks(),loadCategoryCatalog()]);showToast("Drinken har lagts till i säsongen.","success");}catch(error){item.disabled=false;showCategoryError(error);}});results.append(item);});
+  results.classList.add("open");
+}
+function updateCategorySaveButton() {
+  const button = document.getElementById("category-save-name");
+  const name = document.getElementById("category-edit-name").value.trim();
+  const current = categoryCatalog.find(c => Number(c.id) === Number(selectedCategoryId));
+  const changed = selectedCategoryId === "new" ? Boolean(name) : Boolean(current && name && name !== current.name);
+  button.disabled = !changed;
+  button.classList.toggle("btn-primary", changed);
+  button.classList.toggle("btn-secondary", !changed);
+}
+document.getElementById("category-edit-name")?.addEventListener("input", updateCategorySaveButton);
+document.getElementById("category-drink-search")?.addEventListener("input",renderCategorySearchResults);
+document.getElementById("category-drinks-close")?.addEventListener("click",closeCategory);
+document.getElementById("category-create-button")?.addEventListener("click",openNewCategory);
+document.getElementById("category-save-name")?.addEventListener("click",async()=>{try{
+  const name=document.getElementById("category-edit-name").value.trim();
+  if(selectedCategoryId === "new"){
+    const created=await categoryRequest("/categories","POST",{name});
+    for(const id of draftCategoryDrinkIds) await categoryRequest(`/drinks/${id}/category`,"PUT",{category_id:created.id});
+    await loadDrinks(); await loadCategoryCatalog(); closeCategory();
+    showToast("Kategorin har skapats.", "success");
+  } else {
+    await categoryRequest(`/categories/${selectedCategoryId}`,"PUT",{name});
+    await loadCategoryCatalog(); closeCategory();
+    showToast("Kategorin har sparats.", "success");
+  }
+}catch(error){showCategoryError(error);}});
+document.getElementById("category-delete")?.addEventListener("click",async()=>{const category=categoryCatalog.find(c=>Number(c.id)===Number(selectedCategoryId));if(!category||!confirm(`Ta bort kategorin ${category.name}? Drinkarna blir utan kategori.`))return;try{await categoryRequest(`/categories/${category.id}`,"DELETE");await loadDrinks();await loadCategoryCatalog();closeCategory();}catch(error){showCategoryError(error);}});
+function showCategoryError(error) { const status = document.getElementById("categories-status"); status.textContent = error.message || "Kategorin kunde inte sparas"; status.hidden = false; }
+async function categoryRequest(path, method, body) {
+  const res = await fetch(`${API_BASE}${path}`, {method, headers:{"Content-Type":"application/json", "X-Admin-Key":adminKey}, body:body ? JSON.stringify(body) : undefined});
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Kategorin kunde inte sparas");
+  return data;
+}
+
 function updateThemeOptions(selectDefault = true) {
   const select = document.getElementById("f-theme");
   const selected = select.value;
@@ -406,7 +537,7 @@ let catalogMode = "themes";
 function selectAdminMode(mode) {
   const group = mode === "add" || mode === "edit" || mode === "trash"
     ? "drinks"
-    : mode === "filters" || mode === "themes"
+    : mode === "filters" || mode === "themes" || mode === "categories"
       ? "catalogs"
       : "timeline";
   document.querySelectorAll("[data-admin-group]").forEach((button) => {
@@ -418,15 +549,16 @@ function selectAdminMode(mode) {
   document.getElementById("admin-drinks-navigation").hidden = group !== "drinks";
   document.getElementById("admin-catalog-navigation").hidden = group !== "catalogs";
   document.getElementById("admin-drinks-view").hidden =
-    mode === "filters" || mode === "themes" || mode === "timeline" || mode === "trash";
+    mode === "filters" || mode === "themes" || mode === "categories" || mode === "timeline" || mode === "trash";
   document.getElementById("admin-trash-view").hidden = mode !== "trash";
   document.getElementById("admin-filters-view").hidden = mode !== "filters";
   document.getElementById("admin-themes-view").hidden = mode !== "themes";
+  document.getElementById("admin-categories-view").hidden = mode !== "categories";
   document.getElementById("admin-timeline-view").hidden = mode !== "timeline";
   if (group === "catalogs") catalogMode = mode;
 
   // Switching to filters and back keeps the current drink draft/search intact.
-  if (mode === "filters" || mode === "themes" || mode === "timeline" ||
+  if (mode === "filters" || mode === "themes" || mode === "categories" || mode === "timeline" ||
       mode === "trash" || mode === drinkMode) return;
   drinkMode = mode;
   const isEdit = mode === "edit";
@@ -455,7 +587,7 @@ function selectAdminMode(mode) {
 
 function requestAdminMode(mode) {
   if (isSaving) return;
-  if (mode !== "filters" && mode !== "themes" && mode !== "timeline" &&
+  if (mode !== "filters" && mode !== "themes" && mode !== "categories" && mode !== "timeline" &&
       mode !== drinkMode && !unsavedChanges.confirmDiscard(drinkForm)) return;
   selectAdminMode(mode);
 }
@@ -617,6 +749,7 @@ function clearForm() {
     "f-date",
     "f-drink",
     "f-theme",
+    "f-category",
     "f-note",
     "f-servings",
     "f-video-url",
@@ -730,6 +863,7 @@ function fillForm(d) {
   document.getElementById("f-drink").value = drinkNames[0] || "";
   updatePrimaryServingsLabel();
   document.getElementById("f-theme").value = d.themeId == null ? "" : String(d.themeId);
+  document.getElementById("f-category").value = d.categoryId == null ? "" : String(d.categoryId);
   document.getElementById("f-note").value = d.note;
   const servings = Array.isArray(d.servings) ? d.servings : null;
   document.getElementById("f-servings").value = String(servings?.[0] ?? d.servings ?? 1);

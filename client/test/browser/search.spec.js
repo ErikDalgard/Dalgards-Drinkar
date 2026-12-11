@@ -12,7 +12,9 @@ test.beforeEach(async ({ page }) => {
   // Only the local static site and this fixture response are allowed.
   await page.route('**/*', async (route) => {
     const url = new URL(route.request().url());
-    if (url.origin === 'http://localhost:8787' && url.pathname === '/spirits') {
+    if (url.origin === 'http://localhost:8787' && url.pathname === '/categories') {
+      await route.fulfill({ json: [] });
+    } else if (url.origin === 'http://localhost:8787' && url.pathname === '/spirits') {
       await route.fulfill({ json: spirits });
     } else if (url.origin === 'http://localhost:8787' && url.pathname === '/themes') {
       await route.fulfill({ json: [{ id: 1, name: 'Klassiker' }] });

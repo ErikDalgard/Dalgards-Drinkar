@@ -8,6 +8,7 @@ test('admin suggestions show thumbnails, date and theme and select the correct d
   await page.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.origin === 'http://localhost:8787') {
+      if (url.pathname === '/categories') return route.fulfill({ json: [] });
       if (url.pathname === '/admin/verify') return route.fulfill({ json: { success: true } });
       if (url.pathname === '/drinks') return route.fulfill({ json: drinks });
       if (url.pathname === '/themes') return route.fulfill({ json: [{ id: 1, name: 'Klassiker', drinkCount: 2 }] });
