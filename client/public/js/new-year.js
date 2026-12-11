@@ -28,10 +28,10 @@ export function initNewYearTheme() {
   const heroWelcome = document.querySelector(".intro-welcome");
 
   if (heroTitle) {
-    heroTitle.textContent = `Gott Nytt År!`;
+    heroTitle.textContent = `Gott Nytt År! 🥂`;
   }
   if (heroWelcome) {
-    heroWelcome.textContent = `Skål för det nya året! Blanda något riktigt trevligt för att fira in ${year}!`;
+    heroWelcome.textContent = `Skåla in nyårsfirandet med en festlig drink som sätter guldkant på årets sista kväll. Här är våra nyårsfavoriter`;
   }
 
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
