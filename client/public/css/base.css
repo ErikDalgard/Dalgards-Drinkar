@@ -263,13 +263,18 @@ header h1:hover {
 .intro-copy {
   max-width: 700px;
   margin-block: auto;
-  padding: 0 2rem 1rem; /* Subtle optical upward shift */
+  padding: 0 0 1rem; /* Subtle optical upward shift */
   color: var(--text-on-bg);
   font-size: 1.3rem;
   font-weight: 500;
   line-height: 1.55;
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
   text-align: center;
+}
+
+.intro-welcome {
+  max-width: 635px; 
+  margin-inline: auto;
 }
 
 .hero-actions {
