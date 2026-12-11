@@ -1,0 +1,317 @@
+/* === New Year Theme (Dec 31 – Jan 5, or ?nyar=1) === */
+body.new-year-theme {
+  --ny-gold: #e6c36a;
+  --ny-gold-soft: rgba(230, 195, 106, 0.28);
+  --ny-gold-glow: rgba(230, 195, 106, 0.14);
+  --ny-midnight: #140d09;
+  background-color: var(--ny-midnight);
+  background-image: none;
+}
+
+/* Hero sky + fireworks canvas */
+body.new-year-theme .hero-wrapper {
+  position: relative;
+  background-image: radial-gradient(
+    ellipse at 50% 25%,
+    #341d10 0%,
+    #1d110a 58%,
+    #120b07 100%
+  );
+  border-bottom: 1px solid var(--ny-gold-soft);
+}
+
+body.new-year-theme .intro-copy,
+body.new-year-theme .search-wrapper,
+body.new-year-theme .controls {
+  position: relative;
+  z-index: 1;
+}
+
+body.new-year-theme .hero-wrapper::before,
+body.new-year-theme .hero-wrapper::after {
+  background-image: none;
+}
+
+.ny-fireworks-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.ny-fireworks-canvas.ny-fireworks-fixed {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+}
+
+/* Champagne gold header & hero typography */
+body.new-year-theme .brand-header {
+  border-bottom: 1px solid var(--ny-gold-soft);
+  background: linear-gradient(180deg, rgba(230, 195, 106, 0.10), rgba(20, 13, 9, 0.85));
+}
+
+body.new-year-theme .hero-title {
+  color: #fff6df;
+  text-shadow: 0 2px 22px rgba(230, 195, 106, 0.35);
+}
+
+/* All primary buttons */
+body.new-year-theme .btn-primary {
+  background: linear-gradient(135deg, #c9a24b, #9e7828);
+  border-color: rgba(255, 244, 214, 0.35);
+  color: #1b1108;
+}
+
+body.new-year-theme .btn-primary:hover {
+  background: linear-gradient(135deg, #d7b25c, #ad8532);
+  border-color: rgba(255, 244, 214, 0.55);
+}
+
+/* Archive cards: static champagne glow + diagonal shimmer on hover/tap */
+body.new-year-theme .card {
+  position: relative;
+  border: 1px solid rgba(230, 195, 106, 0.55);
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.55),
+    0 0 18px rgba(230, 195, 106, 0.24),
+    inset 0 0 0 1px rgba(255, 244, 214, 0.12);
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+body.new-year-theme .card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgba(255, 246, 223, 0.22) 50%,
+    transparent 70%
+  );
+  transform: translateX(-120%);
+  transition: transform 0.65s ease;
+  pointer-events: none;
+}
+
+body.new-year-theme .card:hover,
+body.new-year-theme .card:active,
+body.new-year-theme .card.ny-shimmer {
+  border-color: rgba(247, 226, 156, 0.9);
+  box-shadow:
+    0 14px 32px rgba(0, 0, 0, 0.65),
+    0 0 28px rgba(230, 195, 106, 0.42),
+    inset 0 0 0 1px rgba(255, 244, 214, 0.24);
+}
+
+body.new-year-theme .card:hover::after,
+body.new-year-theme .card:active::after,
+body.new-year-theme .card.ny-shimmer::after {
+  transform: translateX(120%);
+}
+
+/* === Archive Page Background & Rising Champagne Bubbles === */
+body.new-year-theme,
+body.new-year-theme.archive-page,
+body.new-year-theme.drink-page,
+body.new-year-theme.detail-page,
+html.drink-page-loading body.new-year-theme {
+  background-color: #120b07;
+  background-image:
+    radial-gradient(ellipse at 50% 0%, rgba(230, 195, 106, 0.12) 0%, transparent 52%),
+    radial-gradient(circle at 18% 65%, rgba(217, 138, 78, 0.07) 0%, transparent 45%),
+    radial-gradient(circle at 82% 85%, rgba(230, 195, 106, 0.08) 0%, transparent 45%),
+    linear-gradient(180deg, #160e09 0%, #1d120b 45%, #120b07 100%);
+  background-attachment: fixed;
+}
+
+/* === Archive Page Atmosphere: Champagne Bubbles, Falling Gold Confetti & Twinkling Stars === */
+.ny-bubbles-layer {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* 1. Rising Champagne Bubbles */
+.ny-bubble {
+  position: absolute;
+  bottom: -24px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 35%,
+    rgba(255, 250, 232, 0.72),
+    rgba(230, 195, 106, 0.22) 65%,
+    transparent 100%
+  );
+  box-shadow: 0 0 8px rgba(230, 195, 106, 0.3);
+  opacity: 0;
+  animation: nyBubbleRise var(--dur, 14s) linear var(--delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes nyBubbleRise {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.8);
+    opacity: 0;
+  }
+  12% {
+    opacity: var(--max-opacity, 0.55);
+  }
+  50% {
+    transform: translate3d(var(--drift, 16px), -50vh, 0) scale(1);
+  }
+  88% {
+    opacity: var(--max-opacity, 0.55);
+  }
+  100% {
+    transform: translate3d(calc(var(--drift, 16px) * -0.6), -108vh, 0) scale(1.1);
+    opacity: 0;
+  }
+}
+
+/* 2. Falling Metallic Gold Confetti */
+.ny-confetti {
+  position: absolute;
+  top: -24px;
+  border-radius: 2px;
+  background: var(--confetti-bg, linear-gradient(135deg, #fff3c4, #d9a74a));
+  box-shadow: 0 0 6px rgba(230, 195, 106, 0.25);
+  opacity: 0;
+  animation: nyConfettiFall var(--dur, 13s) linear var(--delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes nyConfettiFall {
+  0% {
+    transform: translate3d(0, 0, 0) rotate3d(1, 1, 0, 0deg) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: var(--max-opacity, 0.72);
+  }
+  35% {
+    transform: translate3d(var(--drift, 28px), 35vh, 0) rotate3d(1, 0.4, 0.2, 160deg) rotate(110deg);
+  }
+  70% {
+    transform: translate3d(calc(var(--drift, 28px) * -0.7), 72vh, 0) rotate3d(0.4, 1, 0.2, 310deg) rotate(240deg);
+  }
+  90% {
+    opacity: var(--max-opacity, 0.72);
+  }
+  100% {
+    transform: translate3d(calc(var(--drift, 28px) * 0.4), 108vh, 0) rotate3d(1, 1, 0, 460deg) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+/* 3. Twinkling 4-Point Champagne Stars */
+.ny-star {
+  position: absolute;
+  color: var(--star-color, #ffeaa8);
+  font-size: var(--size, 14px);
+  line-height: 1;
+  text-shadow:
+    0 0 8px rgba(247, 226, 156, 0.75),
+    0 0 18px rgba(230, 195, 106, 0.45);
+  opacity: 0;
+  animation: nyStarTwinkle var(--dur, 4.5s) ease-in-out var(--delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes nyStarTwinkle {
+  0%, 100% {
+    transform: scale(0.45) rotate(0deg);
+    opacity: 0.08;
+  }
+  50% {
+    transform: scale(1.15) rotate(22deg);
+    opacity: var(--max-opacity, 0.85);
+  }
+}
+
+/* === Drink Detail View (#drink-page) & Fireworks === */
+body.new-year-theme #drink-page,
+body.new-year-theme #drink-page-loading,
+body.new-year-theme .drink-detail {
+  background-color: #120b07;
+  background-image: radial-gradient(
+    ellipse at 50% 18%,
+    #341d10 0%,
+    #1d110a 58%,
+    #120b07 100%
+  );
+}
+
+body.new-year-theme #drink-page::before,
+body.new-year-theme #drink-page::after,
+body.new-year-theme #drink-page-loading::before,
+body.new-year-theme #drink-page-loading::after,
+body.new-year-theme .drink-detail::before,
+body.new-year-theme .drink-detail::after {
+  background-image: none;
+}
+
+body.new-year-theme #drink-page > *:not(.ny-fireworks-canvas):not(.detail-back),
+body.new-year-theme #drink-page-loading > *:not(.detail-back),
+body.new-year-theme .drink-detail > *:not(.ny-fireworks-canvas):not(.detail-back) {
+  position: relative;
+  z-index: 1;
+}
+body.new-year-theme #drink-page .detail-back {
+  z-index: 5;
+}
+
+/* Hide archive bubbles only when #drink-page is actually open */
+body.new-year-theme:has(#drink-page:not([hidden])) .ny-bubbles-layer {
+  display: none;
+}
+
+body.new-year-theme .detail-panel {
+  border-color: var(--ny-gold-soft);
+  background:
+    radial-gradient(circle at 50% 0%, var(--ny-gold-glow), transparent 55%),
+    linear-gradient(155deg, #1b1009 0%, #2b180c 52%, #361e0f 100%);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(230, 195, 106, 0.12);
+}
+
+body.new-year-theme .drink-detail .recipe-section {
+  background-color: rgba(255, 243, 214, 0.05);
+  border-color: rgba(230, 195, 106, 0.22);
+}
+
+body.new-year-theme .drink-detail .recipe-section .recipe-steps li::before,
+body.new-year-theme #drink-page .recipe-portions-button:not(:disabled) {
+  background: #b8913b;
+  color: #1a1007;
+}
+
+/* Footer */
+body.new-year-theme .site-footer {
+  background: linear-gradient(180deg, #160e09 0%, #0f0906 100%);
+  border-top: 1px solid var(--ny-gold-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ny-bubbles-layer {
+    display: none;
+  }
+}
+
+/* Replace bg_drink.jpg backdrop on active/loading drink detail view */
+body.new-year-theme.drink-page-active::before,
+html.drink-page-loading body.new-year-theme::before {
+  background-image: radial-gradient(
+    ellipse at 50% 18%,
+    #341d10 0%,
+    #1d110a 58%,
+    #120b07 100%
+  );
+  filter: none;
+  transform: none;
+}

@@ -8,6 +8,8 @@ import { createDrinkNavigation } from "./drink-links.js";
 import { createSearchSuggestions } from "./search-suggestions.js";
 import { loadSpirits } from "./spirits.js";
 import { loadThemes } from "./theme-catalog.js";
+import {initNewYearTheme} from "./new-year.js";
+
 let allVideos = [];
 let visibleBatches = 1;
 let animateCardsFrom = null;
@@ -164,3 +166,4 @@ document.getElementById("load-retry").addEventListener("click", () => {
     window.location.reload();
 });
 init();
+initNewYearTheme();
