@@ -73,12 +73,14 @@ export function createThemeEditor(getKey, getDrinks, onChange, showToast) {
       item.className = "edit-search-result search-suggestion";
       populateSearchSuggestion(item, drink);
       item.addEventListener("click", () => {
+        item.disabled = true;
         if (creating) {
           draftDrinkIds.add(Number(drink.id));
           search.value = "";
           render();
+          showToast("Drinken har lagts till i temat.", "success");
         } else {
-          updateDrinkTheme(drink, theme.id);
+          updateDrinkTheme(drink, theme.id, item);
         }
       });
       searchResults.append(item);
@@ -124,15 +126,18 @@ export function createThemeEditor(getKey, getDrinks, onChange, showToast) {
       if (theme.id !== null) {
         const remove = document.createElement("button");
         remove.type = "button";
-        remove.className = "btn btn-danger";
-        remove.textContent = "Ta bort från temat";
+        remove.className = "admin-theme-drink-remove";
+        remove.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg>';
+        remove.title = `Ta bort ${drink.drink} från temat`;
         remove.setAttribute("aria-label", `Ta bort ${drink.drink} från temat`);
         remove.addEventListener("click", () => {
+          remove.disabled = true;
           if (creating) {
             draftDrinkIds.delete(Number(drink.id));
             render();
+            showToast("Drinken har tagits bort från temat.", "success");
           } else {
-            updateDrinkTheme(drink, null);
+            updateDrinkTheme(drink, null, remove);
           }
         });
         row.append(remove);
@@ -449,8 +454,8 @@ export function createThemeEditor(getKey, getDrinks, onChange, showToast) {
     }
   }
 
-  async function updateDrinkTheme(drink, themeId) {
-    if (busy) return;
+  async function updateDrinkTheme(drink, themeId, clickedButton = null) {
+    if (busy) { if (clickedButton) clickedButton.disabled = false; return; }
     busy = true;
     setStatus("Uppdaterar drinkens tema…");
     try {
@@ -458,8 +463,9 @@ export function createThemeEditor(getKey, getDrinks, onChange, showToast) {
       search.value = "";
       await reload();
       setStatus("");
-      showToast("Temat har uppdaterats!", "success");
+      showToast(themeId == null ? "Drinken har tagits bort från temat." : "Drinken har lagts till i temat.", "success");
     } catch (error) {
+      if (clickedButton) clickedButton.disabled = false;
       setStatus(error.message || "Kunde inte uppdatera drinkens tema.", true);
     } finally {
       busy = false;

@@ -1,4 +1,4 @@
-const FILTER_PARAMS = ["q", "theme", "spirit", "taste", "from", "to", "sort"];
+const FILTER_PARAMS = ["q", "theme", "category", "spirit", "taste", "from", "to", "sort"];
 const SORT_ORDERS = ["desc", "asc", "name-asc", "name-desc"];
 
 function validDate(value) {
@@ -12,6 +12,7 @@ export function readFilterState(url) {
     return {
         search: params.get("q") || "",
         theme: params.get("theme") || "",
+        ...(params.has("category") ? { category: params.get("category") || "" } : {}),
         spirits: [...new Set(params.getAll("spirit"))],
         tastes: [...new Set(params.getAll("taste"))],
         dateFrom: validDate(params.get("from")),
@@ -23,7 +24,7 @@ export function readFilterState(url) {
 export function filterUrl(url, state) {
     const result = new URL(url);
     FILTER_PARAMS.forEach((key) => result.searchParams.delete(key));
-    for (const [key, value] of [["q", state.search], ["theme", state.theme], ["from", state.dateFrom], ["to", state.dateTo]]) {
+    for (const [key, value] of [["q", state.search], ["theme", state.theme], ["category", state.category], ["from", state.dateFrom], ["to", state.dateTo]]) {
         if (value) result.searchParams.set(key, value);
     }
     for (const spirit of new Set(state.spirits)) result.searchParams.append("spirit", spirit);

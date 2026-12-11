@@ -10,6 +10,7 @@ test('admin changes persist and drive public spirit filters and recipe links', a
     const request = route.request();
     const url = new URL(request.url());
     if (url.origin === 'http://localhost:8787') {
+      if (url.pathname === '/categories') return route.fulfill({ json: [] });
       if (url.pathname === '/admin/verify') return route.fulfill({ json: { success: true } });
       if (url.pathname === '/drinks') return route.fulfill({ json: [drink] });
       if (url.pathname === '/themes') return route.fulfill({ json: [{ id: 1, name: 'Fredag', drinkCount: 1 }] });
@@ -36,7 +37,7 @@ test('admin changes persist and drive public spirit filters and recipe links', a
   await expect(whiskey.locator('.admin-spirit-title')).toHaveText('Whiskey');
   await expect(whiskey.locator('.admin-spirit-preview-tag').first()).toHaveText('whiskey');
   await expect(whiskey.locator('.admin-spirit-edit')).toHaveAttribute('aria-label', 'Redigera spritsorten Whiskey');
-  await expect(page.locator('#spirits-fields > .admin-spirits-actions')).toBeVisible();
+  await expect(page.locator('#spirits-fields > .admin-spirits-actions')).toBeHidden();
   expect(await page.locator('#spirits-fields > .admin-spirits-actions').evaluate(element => element.nextElementSibling.id)).toBe('spirits-add');
   expect(await page.locator('#spirits-add').evaluate(element => element.nextElementSibling.id)).toBe('spirits-rows');
   await expect(whiskey.locator('.admin-spirit-preview')).toBeVisible();
@@ -46,8 +47,9 @@ test('admin changes persist and drive public spirit filters and recipe links', a
   await expect(page.locator('.admin-spirit-row').first()).toBeHidden();
   await expect(whiskey.locator('.admin-spirit-editor')).toBeVisible();
   await expect(whiskey.locator('.admin-spirit-preview')).toBeHidden();
-  await expect(whiskey.locator('.admin-spirit-edit')).toHaveAttribute('aria-label', 'Stäng redigering av spritsorten Whiskey');
-  await expect(whiskey.locator('.admin-spirit-edit')).toHaveText('Stäng');
+  await expect(whiskey.locator('.admin-spirit-edit')).toBeHidden();
+  await expect(page.locator('#spirits-fields > .admin-spirits-actions')).toBeVisible();
+  await expect(page.locator('#spirits-back')).toHaveText('Tillbaka');
   await expect(whiskey.locator('.admin-spirit-delete')).toBeVisible();
   const addWordButton = whiskey.locator('.admin-spirit-add-word');
   await expect(addWordButton).toHaveClass(/btn-primary/);
@@ -68,11 +70,9 @@ test('admin changes persist and drive public spirit filters and recipe links', a
   await whiskey.getByRole('button', { name: 'Lägg till sökord för Bourbon' }).click();
   await expect(whiskey.locator('.admin-spirit-keyword')).toHaveCount(8);
   await expect(whiskey.getByRole('button', { name: 'Ta bort sökord bourbon' })).toHaveCount(1);
-  await expect(page.locator('#spirits-unsaved')).toBeVisible();
   await page.getByRole('button', { name: 'Spara', exact: true }).click();
   await expect(page.locator('#toast')).toContainText('Spritsorterna har sparats');
   await expect(page.locator('#spirits-status')).toBeHidden();
-  await expect(page.locator('#spirits-unsaved')).toBeHidden();
   await expect(page.locator('#spirits-add')).toBeVisible();
   await expect(page.locator('.admin-spirit-row').first()).toBeVisible();
   expect(writes).toBe(1);
@@ -91,7 +91,6 @@ test('admin changes persist and drive public spirit filters and recipe links', a
   page.once('dialog', dialog => dialog.accept());
   await addedRow.getByRole('button', { name: 'Ta bort spritsort Test Spirit' }).click();
   await expect(page.locator('.admin-spirit-row')).toHaveCount(11);
-  await expect(page.locator('#spirits-unsaved')).toBeHidden();
   expect(writes).toBe(1);
   await page.goto('/');
   await expect(page.locator('#grid .card')).toHaveCount(1);
@@ -109,6 +108,7 @@ test('unsaved filter badge clears when edits are reverted', async ({ page }) => 
   await page.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.origin === 'http://localhost:8787') {
+      if (url.pathname === '/categories') return route.fulfill({ json: [] });
       if (url.pathname === '/admin/verify') return route.fulfill({ json: { success: true } });
       if (url.pathname === '/drinks') return route.fulfill({ json: [] });
       if (url.pathname === '/themes') return route.fulfill({ json: [] });
@@ -125,12 +125,9 @@ test('unsaved filter badge clears when edits are reverted', async ({ page }) => 
   await page.locator('.admin-spirit-row').first().locator('.admin-spirit-edit').click();
   const name = page.locator('.spirit-name').first();
   await expect(name).toHaveValue('Vodka');
-  await expect(page.locator('#spirits-unsaved')).toBeHidden();
   await name.fill('Vodkasorter');
-  await expect(page.locator('#spirits-unsaved')).toBeVisible();
   await expect(page.locator('#spirits-save')).toBeEnabled();
   await name.fill('Vodka');
-  await expect(page.locator('#spirits-unsaved')).toBeHidden();
   await expect(page.locator('#spirits-save')).toBeDisabled();
-  await expect(page.locator('#spirits-discard')).toBeDisabled();
+  await expect(page.locator('#spirits-discard')).toHaveCount(0);
 });

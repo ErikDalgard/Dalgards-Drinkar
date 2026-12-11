@@ -177,8 +177,7 @@ body:has(.admin-wrap:not(.logged-in)) {
 }
 
 #drink-form :is(#submit-btn, #edit-submit-btn, #preview-btn):disabled,
-#spirits-save:disabled,
-#spirits-discard:disabled {
+#spirits-save:disabled {
   background: rgba(255, 248, 239, 0.08);
   border-color: var(--card-detail-border);
   color: rgba(255, 248, 239, 0.45);
@@ -241,6 +240,7 @@ body:has(.admin-wrap:not(.logged-in)) {
 #admin-drinks-view[hidden],
 #admin-filters-view[hidden],
 #admin-themes-view[hidden],
+#admin-categories-view[hidden],
 #admin-timeline-view[hidden] {
   display: none;
 }
@@ -438,6 +438,7 @@ body:has(.admin-wrap:not(.logged-in)) {
 
 .admin-theme-search-wrap {
   margin-bottom: 1rem;
+  margin-top: 1rem;
 }
 
 .admin-theme-search-wrap label {
@@ -550,9 +551,6 @@ body:has(.admin-wrap:not(.logged-in)) {
     min-height: 44px;
   }
 
-  .admin-theme-drink-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 @media (max-width: 600px) {
@@ -1164,11 +1162,7 @@ textarea.admin-recipe-value {
 }
 
 /* Spirit catalog editor */
-.admin-spirits {
-  padding: 1.25rem;
-  border-radius: 14px;
-  color: var(--surface);
-}
+
 
 .admin-spirits h2 {
   margin: 0;
@@ -1420,27 +1414,17 @@ textarea.admin-recipe-value {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  margin-top: 1rem;
-  padding: 0.85rem;
-  border: 1px solid var(--card-detail-border);
-  border-radius: 12px;
 }
 
 .admin-spirits-buttons {
   display: flex;
   flex-wrap: wrap;
-  flex: 1 1 auto;
-  justify-content: flex-end;
+  flex: 0 1 auto;
+  justify-content: flex-start;
   gap: 0.75rem;
 }
 
-.admin-spirits-buttons > button {
-  flex: 1 1 11rem;
-  min-height: 44px;
-  height: auto;
-  padding: 0.7rem 1rem;
-  white-space: normal;
-}
+
 
 #spirits-retry {
   margin-top: 0.75rem;
@@ -1492,8 +1476,9 @@ textarea.admin-recipe-value {
 
 @media (max-width: 640px) {
   .admin-spirits-buttons {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
     flex-basis: 100%;
   }
 
@@ -1550,7 +1535,7 @@ textarea.admin-recipe-value {
 }
 
 #admin-catalog-navigation {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .admin-subnavigation[hidden] {
@@ -2221,4 +2206,117 @@ textarea.input {
 
 .admin-recipe-row.is-dragging {
   opacity: 0.3;
+}
+.admin-themes-rows[hidden],
+#category-drinks-panel[hidden] {
+  display: none !important;
+}
+
+.admin-theme-drink-remove {
+  display: inline-flex;
+  flex: 0 0 40px;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: 1px solid rgba(242, 161, 153, 0.22);
+  border-radius: 10px;
+  background: rgba(145, 54, 51, 0.18);
+  color: #f2a199;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.admin-theme-drink-remove:hover {
+  border-color: rgba(242, 161, 153, 0.48);
+  background: rgba(145, 54, 51, 0.32);
+  color: #ffd0cb;
+}
+
+.admin-theme-drink-remove:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.admin-theme-drink-remove svg {
+  width: 18px;
+  height: 18px;
+}
+.filter-form{
+  display: flex;
+  gap: 1rem;
+}
+#drink-form .drink-catalog-pair {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.3rem 1.5rem;
+}
+
+#drink-form .drink-catalog-pair .filter-group {
+  min-width: 0;
+}
+
+
+.admin-spirits-actions[hidden] {
+  display: none !important;
+}
+
+
+.admin-spirit-row.is-expanded .admin-spirit-delete {
+  margin-left: auto;
+}
+
+
+
+/* Category overview rows use a category-only flex layout at every breakpoint. */
+#categories-list .admin-theme-row.category-row {
+  display: flex !important;
+  flex-flow: row nowrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+#categories-list .admin-theme-row.category-row .admin-theme-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+#categories-list .admin-theme-row.category-row .admin-theme-count {
+  flex: 0 0 7rem;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+#categories-list .admin-theme-row.category-row .admin-theme-actions {
+  display: flex;
+  flex: 0 0 48px;
+  justify-content: flex-end;
+}
+
+@media (max-width: 600px) {
+  #categories-list .admin-theme-row.category-row .admin-theme-name {
+    font-size: 1.15rem;
+  }
+
+  #categories-list .admin-theme-row.category-row .admin-theme-count {
+    flex-basis: 6.5rem;
+  }
+
+  #categories-list .admin-theme-row.category-row .admin-theme-actions {
+    flex-basis: 44px;
+  }
+}
+
+.admin-spirit-edit[hidden] {
+  display: none !important;
 }

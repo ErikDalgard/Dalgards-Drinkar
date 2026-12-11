@@ -3,7 +3,11 @@ import { formatDrinkDate, hashHue } from "./utils.js";
 import { SPIRITS, ingredientsContainSpirit } from "./spirits.js";
 import { TASTE_FILTERS, parseTasteProfile, matchesTasteFilters } from "./taste.js";
 import { isFavorite, subscribeFavorites } from "./favorites.js";
-export function createFilters(themes, onChange, videos = [], onAnalytics = null) {
+export const ENABLE_CATEGORY_FILTER = false;
+export function createFilters(themes, onChange, videos = [], onAnalytics = null, categories = []) {
+    const categoryEnabled = ENABLE_CATEGORY_FILTER || new URLSearchParams(globalThis.window?.location?.search || "").get("categories") === "1";
+    let selectedCategory = "";
+    if (categoryEnabled) { document.getElementById("category-filter-group").hidden = false; document.getElementById("date-range-filter").hidden = true; document.getElementById("date-picker-group").hidden = false; document.getElementById("date-picker-input-slot").append(document.getElementById("date-range-filter")); }
     let selectedTheme = "";
     let favoritesOnly = false;
     const selectedSpirits = new Set();
@@ -17,12 +21,25 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
     function isMobileFilterSheet() {
         return window.matchMedia("(max-width: 650px)").matches;
     }
-    function openPicker(panel, toggle, beforeId) {
+    function placePickerSlotBelowRow(toggle) {
+        const control = toggle.closest(".filter-group");
+        if (!control) return;
+        const rowTop = control.getBoundingClientRect().top;
+        const rowItems = [...filterContent.children].filter((item) => {
+            if (item === pickerSlot || item.hidden || getComputedStyle(item).display === "none") return false;
+            return Math.abs(item.getBoundingClientRect().top - rowTop) < 2;
+        });
+        const lastItem = rowItems.at(-1) || control;
+        filterContent.insertBefore(pickerSlot, lastItem.nextSibling);
+    }
+    function openPicker(panel, toggle) {
         closeThemePicker();
         closeSpiritPicker();
         closeTastePicker();
+        closeCategoryPicker();
+        closeDatePicker();
         if (isMobileFilterSheet()) {
-            filterContent.insertBefore(pickerSlot, document.getElementById(beforeId));
+            placePickerSlotBelowRow(toggle);
             pickerSlot.hidden = false;
             pickerSlot.classList.remove("is-open");
             pickerSlot.append(panel);
@@ -89,6 +106,14 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
         updateSpiritLabel();
         updateSpiritChipStyles();
         document.getElementById("theme-picker-label").textContent = selectedTheme || "Alla teman";
+        if (categoryEnabled) {
+            updateCategoryLabel();
+            const from = document.getElementById("date-from").value;
+            const to = document.getElementById("date-to").value;
+            const fmt = (value) => formatDrinkDate(value).replace(/^0/, "");
+            document.getElementById("date-picker-label").textContent = from && to
+                ? `${fmt(from)} – ${fmt(to)}` : from ? `Från ${fmt(from)}` : to ? `Till ${fmt(to)}` : "Alla datum";
+        }
         document.querySelectorAll("#theme-chip-list .theme-chip").forEach((chip) => {
             const active = chip.dataset.theme === (selectedTheme || "__all__");
             chip.classList.toggle("active", active);
@@ -118,6 +143,7 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
     subscribeFavorites(() => notifyChange());
     function resetFilters() {
         selectedTheme = "";
+        selectedCategory = "";
         favoritesOnly = false;
         selectedSpirits.clear();
         selectedTastes.clear();
@@ -138,6 +164,7 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
         list.replaceChildren();
         const selections = [];
         const search = document.getElementById("search");
+        if (selectedCategory) selections.push({ label: selectedCategory, remove: () => { selectedCategory = ""; updateCategoryLabel(); } });
         if (selectedTheme) {
             selections.push({ label: selectedTheme, theme: true, remove: () => { selectedTheme = ""; } });
         }
@@ -287,6 +314,39 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
             chip.setAttribute("aria-pressed", String(isActive));
         });
     }
+    const categoryPanel = document.getElementById("category-picker-panel"), categoryToggle = document.getElementById("category-picker-toggle");
+    let datePanel = null, dateToggle = null;
+    function updateCategoryLabel() {
+      document.getElementById("category-picker-label").textContent = selectedCategory || "Alla säsonger";
+      document.querySelectorAll("#category-chip-list button").forEach((chip) => {
+        const active = chip.dataset.category === (selectedCategory || "__all__");
+        chip.classList.toggle("active", active);
+        chip.setAttribute("aria-pressed", String(active));
+      });
+    }
+    function closeCategoryPicker() { if (!categoryPanel) return; closePickerPanel(categoryPanel, categoryToggle); }
+    function closeDatePicker() { if (!datePanel) return; closePickerPanel(datePanel, dateToggle); }
+    if (categoryEnabled) {
+      const list = document.getElementById("category-chip-list");
+      [{id:"",name:"Alla säsonger"}, ...categories].forEach((category) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "taste-filter-option";
+        chip.dataset.category = category.id ? category.name : "__all__";
+        chip.textContent = category.name;
+        chip.addEventListener("click", () => {
+          selectedCategory = category.id ? category.name : "";
+          updateCategoryLabel();
+          closeCategoryPicker();
+          notifyChange();
+        });
+        list.append(chip);
+      });
+      categoryToggle.addEventListener("click",()=>categoryPanel.hidden ? openPicker(categoryPanel, categoryToggle) : closeCategoryPicker());
+      datePanel=document.getElementById("date-picker-panel"); dateToggle=document.getElementById("date-picker-toggle");
+      dateToggle.addEventListener("click",()=>datePanel.hidden ? openPicker(datePanel, dateToggle) : closeDatePicker());
+      document.querySelectorAll("[data-date-preset]").forEach(button=>button.addEventListener("click",()=>{const now=new Date(), end=new Date(now), start=new Date(now), preset=button.dataset.datePreset; if(preset==="30") start.setDate(start.getDate()-29); else if(preset==="year") start.setMonth(0,1); else {start.setFullYear(start.getFullYear()-1,0,1);end.setFullYear(end.getFullYear()-1,11,31);} document.getElementById("date-from").value=start.toISOString().slice(0,10); document.getElementById("date-to").value=end.toISOString().slice(0,10); notifyChange();}));
+    }
     // ============================================
     // Theme Selection & Picker
     // ============================================
@@ -310,7 +370,7 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
     function openThemePicker() {
         closeTastePicker();
         closeSpiritPicker();
-        openPicker(themePanel, themeToggle, "spirit-filter-group");
+        openPicker(themePanel, themeToggle);
     }
     function selectTheme(theme) {
         selectedTheme = theme;
@@ -378,7 +438,7 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
     tasteToggle.addEventListener("click", () => {
         const open = tastePanel.hidden;
         if (open) {
-            openPicker(tastePanel, tasteToggle, "date-range-filter");
+            openPicker(tastePanel, tasteToggle);
         } else {
             closeTastePicker();
         }
@@ -405,7 +465,7 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
         e.stopPropagation();
         const open = spiritPanel.hidden;
         if (open) {
-            openPicker(spiritPanel, spiritToggle, "date-range-filter");
+            openPicker(spiritPanel, spiritToggle);
         } else {
             closeSpiritPicker();
         }
@@ -554,6 +614,7 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
     function getState() {
         return {
             theme: selectedTheme,
+            category: selectedCategory,
             favoritesOnly,
             spirits: [...selectedSpirits],
             tastes: [...selectedTastes],
@@ -565,6 +626,7 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
     }
     function setState(state) {
         selectedTheme = themes.includes(state.theme) ? state.theme : "";
+        selectedCategory = categoryEnabled && categories.some(c => c.name === state.category) ? state.category : "";
         favoritesOnly = state.favoritesOnly === true;
         selectedSpirits.clear();
         (state.spirits || []).filter((spirit) => SPIRITS.includes(spirit)).forEach((spirit) => selectedSpirits.add(spirit));
@@ -579,9 +641,10 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
     function apply(videos) {
         const q = document.getElementById("search").value.toLowerCase();
         const theme = selectedTheme;
+        const category = selectedCategory;
         const dateFrom = document.getElementById("date-from").value;
         const dateTo = document.getElementById("date-to").value;
-        return videos.filter((v) => (!theme || v.theme === theme) &&
+        return videos.filter((v) => (!theme || v.theme === theme) && (!category || Number(v.category_id ?? v.categoryId) === Number(categories.find(c=>c.name===category)?.id)) &&
             (!favoritesOnly || isFavorite(v.id)) &&
             (selectedSpirits.size === 0 ||
                 [...selectedSpirits].every((s) => ingredientsContainSpirit(v.ingredients, s))) &&
@@ -596,6 +659,7 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
     updateTasteControls();
     syncFavoriteControl();
     buildThemeChips(themes);
+    if (categoryEnabled) { document.getElementById("date-from").addEventListener("change", notifyChange); document.getElementById("date-to").addEventListener("change", notifyChange); }
     buildSpiritChips();
     updateSpiritChipStyles();
     renderActiveFilters();
