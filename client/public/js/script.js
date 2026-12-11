@@ -8,7 +8,7 @@ import { createDrinkNavigation } from "./drink-links.js";
 import { createSearchSuggestions } from "./search-suggestions.js";
 import { loadSpirits } from "./spirits.js";
 import { loadThemes } from "./theme-catalog.js";
-import {initNewYearTheme} from "./new-year.js";
+import { initNewYearTheme, attachNewYearFilter } from "./new-year.js";
 
 let allVideos = [];
 let visibleBatches = 1;
@@ -81,6 +81,7 @@ async function init() {
         filterLinks?.update();
         render();
     }, allVideos, reportArchiveFilters);
+    attachNewYearFilter(filters);
     drinkPage = createDrinkPage(
         (theme) => drinkNavigation.whenClosed(() => filters.filterByTheme(theme)),
         () => drinkNavigation.close(),

@@ -1,15 +1,27 @@
-export function initNewYearTheme() {
+const NEW_YEAR_FAVORITE_IDS = [
+  "596",
+  "285",
+  "356",
+  "370",
+  "390",
+  "418",
+  "432",
+  "444"
+];
+
+function isNewYearActive() {
   const now = new Date();
   const month = now.getMonth();
   const day = now.getDate();
   const forcePreview = new URLSearchParams(window.location.search).has("nyar");
+  return forcePreview || (month === 11 && day === 28) || (month === 0 && day <= 3);
+}
 
-  const isNewYear =
-    forcePreview || (month === 11 && day === 31) || (month === 0 && day <= 5);
+export function initNewYearTheme() {
+  if (!isNewYearActive()) return;
 
-  if (!isNewYear) return;
-
-  const year = month === 11 ? now.getFullYear() + 1 : now.getFullYear();
+  const now = new Date();
+  const year = now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear();
   document.body.classList.add("new-year-theme");
 
   const heroTitle = document.querySelector(".hero-title");
@@ -130,6 +142,45 @@ export function initNewYearTheme() {
   }
 }
 
+export function attachNewYearFilter(filters) {
+  if (!isNewYearActive() || !filters?.filterByIds) return;
+
+  const introCopy = document.querySelector(".intro-copy");
+  if (!introCopy || document.getElementById("ny-favorites-btn")) return;
+
+  const nyBtn = document.createElement("button");
+  nyBtn.type = "button";
+  nyBtn.id = "ny-favorites-btn";
+  nyBtn.className = "btn ny-favorites-btn";
+  nyBtn.setAttribute("aria-pressed", "false");
+  nyBtn.innerHTML = `<span>Nyårsfavoriter</span>`;
+
+  nyBtn.addEventListener("click", () => {
+    if (filters.hasActiveIdFilter?.()) {
+      filters.filterByIds(null);
+    } else {
+      filters.filterByIds(NEW_YEAR_FAVORITE_IDS, "Nyårsfavoriter");
+      document.getElementById("grid")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  });
+
+  const syncNyBtn = () => {
+    const active = Boolean(filters.hasActiveIdFilter?.());
+    nyBtn.classList.toggle("active", active);
+    nyBtn.setAttribute("aria-pressed", String(active));
+  };
+
+  const activeFiltersEl = document.getElementById("active-filters");
+  if (activeFiltersEl) {
+    new MutationObserver(syncNyBtn).observe(activeFiltersEl, {
+      attributes: true,
+      childList: true,
+      subtree: true,
+    });
+  }
+
+  introCopy.append(nyBtn);
+}
 function attachFireworksCanvas(container, isFixed = false) {
   if (!container || container.querySelector(".ny-fireworks-canvas")) return;
 

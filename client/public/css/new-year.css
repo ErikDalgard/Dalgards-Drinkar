@@ -304,3 +304,118 @@ html.drink-page-loading body.new-year-theme::before {
   filter: none;
   transform: none;
 }
+
+
+body.new-year-theme .hero-actions .controls {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+/* === Festive "Nyårsfavoriter" Button inside .intro-copy === */
+body.new-year-theme .ny-favorites-btn {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 1.15rem;
+  height: 46px;
+  padding: 0 1.35rem;
+  border-radius: 999px;
+  border: 1px solid rgba(247, 226, 156, 0.72);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255, 246, 214, 0.24), transparent 70%),
+    linear-gradient(135deg, rgba(230, 195, 106, 0.22), rgba(158, 120, 40, 0.28));
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #fff8e7;
+  font-size: 0.98rem;
+  text-shadow: 0 1px 8px rgba(230, 195, 106, 0.45);
+  box-shadow:
+    0 4px 18px rgba(0, 0, 0, 0.4),
+    0 0 16px rgba(230, 195, 106, 0.32),
+    inset 0 0 0 1px rgba(255, 248, 224, 0.16);
+  animation: nyButtonPulse 3.4s ease-in-out infinite;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+/* Periodic champagne light sweep across the button */
+body.new-year-theme .ny-favorites-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 25%,
+    rgba(255, 250, 232, 0.42) 50%,
+    transparent 75%
+  );
+  transform: translateX(-130%);
+  animation: nyButtonSweep 4.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+body.new-year-theme .ny-favorites-btn:hover {
+  border-color: #fff6df;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255, 246, 214, 0.34), transparent 70%),
+    linear-gradient(135deg, rgba(230, 195, 106, 0.34), rgba(184, 137, 45, 0.42));
+  box-shadow:
+    0 6px 24px rgba(0, 0, 0, 0.5),
+    0 0 26px rgba(247, 226, 156, 0.6),
+    inset 0 0 0 1px rgba(255, 248, 224, 0.32);
+}
+
+/* Active state when Nyårsfavoriter filter is toggled on */
+body.new-year-theme .ny-favorites-btn.active {
+  animation: none;
+  border-color: #fff8e7;
+  background: linear-gradient(135deg, #f3d684 0%, #d4a846 55%, #b38324 100%);
+  color: #1a1007;
+  text-shadow: none;
+  box-shadow:
+    0 6px 24px rgba(0, 0, 0, 0.5),
+    0 0 28px rgba(230, 195, 106, 0.68),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+@keyframes nyButtonPulse {
+  0%, 100% {
+    box-shadow:
+      0 4px 18px rgba(0, 0, 0, 0.4),
+      0 0 14px rgba(230, 195, 106, 0.28),
+      inset 0 0 0 1px rgba(255, 248, 224, 0.14);
+  }
+  50% {
+    box-shadow:
+      0 6px 22px rgba(0, 0, 0, 0.45),
+      0 0 26px rgba(247, 226, 156, 0.56),
+      inset 0 0 0 1px rgba(255, 248, 224, 0.32);
+  }
+}
+
+@keyframes nyButtonSweep {
+  0%, 62% {
+    transform: translateX(-130%);
+  }
+  88%, 100% {
+    transform: translateX(130%);
+  }
+}
+
+@media (max-width: 767px) {
+  body.new-year-theme .ny-favorites-btn {
+    padding: 0 0.85rem;
+    font-size: 0.95rem;
+    gap: 0.35rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.new-year-theme .ny-favorites-btn,
+  body.new-year-theme .ny-favorites-btn::after {
+    animation: none;
+  }
+}

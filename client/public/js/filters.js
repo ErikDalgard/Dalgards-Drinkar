@@ -3,20 +3,25 @@ import { formatDrinkDate, hashHue } from "./utils.js";
 import { SPIRITS, ingredientsContainSpirit } from "./spirits.js";
 import { TASTE_FILTERS, parseTasteProfile, matchesTasteFilters } from "./taste.js";
 import { isFavorite, subscribeFavorites } from "./favorites.js";
+
 export function createFilters(themes, onChange, videos = [], onAnalytics = null) {
     let selectedTheme = "";
     let favoritesOnly = false;
     const selectedSpirits = new Set();
     const selectedTastes = new Set();
+    let selectedIds = null;
+    let selectedIdsLabel = "";
     const pickerSlot = document.getElementById("filter-picker-slot");
     const filterPanel = document.getElementById("filter-panel");
     const filterContent = filterPanel.querySelector(".filter-sheet-content");
     const favoritesToggle = document.getElementById("favorites-only");
     const favoriteCount = document.getElementById("favorites-count");
     const favoriteUnit = document.querySelector(".favorite-filter-unit");
+
     function isMobileFilterSheet() {
         return window.matchMedia("(max-width: 650px)").matches;
     }
+
     function openPicker(panel, toggle, beforeId) {
         closeThemePicker();
         closeSpiritPicker();
@@ -62,6 +67,7 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
             requestAnimationFrame(expandPickerSlot);
         }
     }
+
     function syncFilterToggle() {
         const open = document.getElementById("filter-panel").classList.contains("open");
         const toggle = document.getElementById("filter-toggle");
@@ -82,6 +88,7 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
             panel.removeAttribute("aria-modal");
         }
     }
+
     function notifyChange() {
         syncFilterToggle();
         syncFavoriteControl();
@@ -105,6 +112,7 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
             resultCount: apply(videos).length,
         });
     }
+
     function syncFavoriteControl() {
         favoritesToggle.checked = favoritesOnly;
         const count = videos.filter((video) => isFavorite(video.id)).length;
@@ -115,12 +123,16 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
         );
         favoriteUnit.textContent = count === 1 ? "drink" : "drinkar";
     }
+
     subscribeFavorites(() => notifyChange());
+
     function resetFilters() {
         selectedTheme = "";
         favoritesOnly = false;
         selectedSpirits.clear();
         selectedTastes.clear();
+        selectedIds = null;
+        selectedIdsLabel = "";
         closeThemePicker();
         closeTastePicker();
         ["date-from", "date-to"].forEach((id) => {
@@ -132,6 +144,7 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
         closeSpiritPicker();
         notifyChange();
     }
+
     function renderActiveFilters() {
         const container = document.getElementById("active-filters");
         const list = document.getElementById("active-filter-list");
@@ -143,6 +156,15 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
         }
         if (favoritesOnly) {
             selections.push({ label: "Mina favoriter", remove: () => { favoritesOnly = false; } });
+        }
+        if (selectedIds && selectedIds.size > 0) {
+            selections.push({
+                label: selectedIdsLabel || "Nyårsfavoriter",
+                remove: () => {
+                    selectedIds = null;
+                    selectedIdsLabel = "";
+                },
+            });
         }
         selectedSpirits.forEach((spirit) => {
             selections.push({ label: spirit, spirit: true, remove: () => selectedSpirits.delete(spirit) });
@@ -173,8 +195,8 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
                 applyThemeColor(button, selectedTheme);
             }
             if (selection.spirit) {
-            button.classList.add("btn", "btn-secondary");  
-            button.style.setProperty("--spirit-hue", hashHue(selection.label));
+                button.classList.add("btn", "btn-secondary");
+                button.style.setProperty("--spirit-hue", hashHue(selection.label));
             }
             button.addEventListener("click", () => {
                 selection.remove();
@@ -186,6 +208,7 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
         });
         container.hidden = selections.length === 0;
     }
+
     function buildThemeChips(themes) {
         const list = document.getElementById("theme-chip-list");
         list.innerHTML = "";
@@ -221,6 +244,7 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
             list.appendChild(chip);
         });
     }
+
     // ============================================
     // Spirit Chips
     // ============================================
@@ -248,50 +272,50 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
             list.appendChild(chip);
         });
     }
+
     function selectSpirit(spirit) {
         if (spirit === "") {
             selectedSpirits.clear();
-        }
-        else if (selectedSpirits.has(spirit)) {
+        } else if (selectedSpirits.has(spirit)) {
             selectedSpirits.delete(spirit);
-        }
-        else {
+        } else {
             selectedSpirits.add(spirit);
         }
         updateSpiritLabel();
         updateSpiritChipStyles();
         notifyChange();
     }
+
     function updateSpiritLabel() {
         const label = document.getElementById("spirit-picker-label");
         if (selectedSpirits.size === 0) {
             label.textContent = "All sprit";
-        }
-        else if (selectedSpirits.size === 1) {
+        } else if (selectedSpirits.size === 1) {
             label.textContent = [...selectedSpirits][0];
-        }
-        else {
-            label.textContent =
-                `${selectedSpirits.size} sorter valda`;
+        } else {
+            label.textContent = `${selectedSpirits.size} sorter valda`;
         }
     }
+
     function updateSpiritChipStyles() {
         document
             .querySelectorAll("#spirit-chip-list .spirit-filter-option")
             .forEach((chip) => {
-            const spirit = chip.dataset.spirit;
-            const isActive = spirit === ""
-                ? selectedSpirits.size === 0
-                : selectedSpirits.has(spirit);
-            chip.classList.toggle("active", isActive);
-            chip.setAttribute("aria-pressed", String(isActive));
-        });
+                const spirit = chip.dataset.spirit;
+                const isActive = spirit === ""
+                    ? selectedSpirits.size === 0
+                    : selectedSpirits.has(spirit);
+                chip.classList.toggle("active", isActive);
+                chip.setAttribute("aria-pressed", String(isActive));
+            });
     }
+
     // ============================================
     // Theme Selection & Picker
     // ============================================
     const themePanel = document.getElementById("theme-picker-panel");
     const themeToggle = document.getElementById("theme-picker-toggle");
+
     function closePickerPanel(panel, toggle) {
         const wasOpen = !panel.hidden;
         panel.hidden = true;
@@ -304,21 +328,24 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
             filterPanel.classList.remove("picker-open");
         }
     }
+
     function closeThemePicker() {
         closePickerPanel(themePanel, themeToggle);
     }
+
     function openThemePicker() {
         closeTastePicker();
         closeSpiritPicker();
         openPicker(themePanel, themeToggle, "spirit-filter-group");
     }
+
     function selectTheme(theme) {
         selectedTheme = theme;
-        document.getElementById("theme-picker-label").textContent =
-            theme || "Alla teman";
+        document.getElementById("theme-picker-label").textContent = theme || "Alla teman";
         closeThemePicker();
         notifyChange();
     }
+
     function filterByTheme(theme) {
         selectTheme(theme);
         window.scrollTo({
@@ -326,6 +353,7 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
             behavior: "smooth",
         });
     }
+
     function filterBySpirit(spirit) {
         if (!SPIRITS.includes(spirit)) return;
         selectedTheme = "";
@@ -339,10 +367,23 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
         document.querySelector("#active-filter-list button")?.focus({ preventScroll: true });
         window.scrollTo({ top: 0, behavior: "smooth" });
     }
+
+    function filterByIds(ids, label = "Nyårsfavoriter") {
+        if (!ids || ids.length === 0) {
+            selectedIds = null;
+            selectedIdsLabel = "";
+        } else {
+            selectedIds = new Set(ids.map(String));
+            selectedIdsLabel = label;
+        }
+        notifyChange();
+    }
+
     // Taste picker uses only complete, valid profiles; missing data is not zero.
     const tastePanel = document.getElementById("taste-picker-panel");
     const tasteToggle = document.getElementById("taste-picker-toggle");
     const profileCount = videos.filter((video) => parseTasteProfile(video.taste) !== null).length;
+
     function updateTasteControls() {
         const chosen = TASTE_FILTERS.filter((item) => selectedTastes.has(item.id));
         document.getElementById("taste-picker-label").textContent = chosen.length === 0
@@ -353,9 +394,11 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
             button.setAttribute("aria-pressed", String(active));
         });
     }
+
     function closeTastePicker() {
         closePickerPanel(tastePanel, tasteToggle);
     }
+
     const tasteOptions = document.getElementById("taste-filter-options");
     [{ id: "", label: "Alla smaker" }, ...TASTE_FILTERS].forEach((filter) => {
         const button = document.createElement("button");
@@ -375,6 +418,7 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
         });
         tasteOptions.appendChild(button);
     });
+
     tasteToggle.addEventListener("click", () => {
         const open = tastePanel.hidden;
         if (open) {
@@ -383,9 +427,11 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
             closeTastePicker();
         }
     });
+
     document.addEventListener("click", (event) => {
         if (!tastePanel.contains(event.target) && !tasteToggle.contains(event.target)) closeTastePicker();
     });
+
     tastePanel.addEventListener("keydown", (event) => {
         if (event.key === "Escape") {
             event.stopPropagation();
@@ -393,28 +439,33 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
             tasteToggle.focus();
         }
     });
+
     // Spirit picker
     const spiritPanel = document.getElementById("spirit-picker-panel");
     const spiritToggle = document.getElementById("spirit-picker-toggle");
+
     function closeSpiritPicker() {
         closePickerPanel(spiritPanel, spiritToggle);
     }
+
     document
         .getElementById("spirit-picker-toggle")
         .addEventListener("click", (e) => {
-        e.stopPropagation();
-        const open = spiritPanel.hidden;
-        if (open) {
-            openPicker(spiritPanel, spiritToggle, "date-range-filter");
-        } else {
-            closeSpiritPicker();
-        }
-    });
+            e.stopPropagation();
+            const open = spiritPanel.hidden;
+            if (open) {
+                openPicker(spiritPanel, spiritToggle, "date-range-filter");
+            } else {
+                closeSpiritPicker();
+            }
+        });
+
     document.addEventListener("click", (e) => {
         if (!spiritPanel.contains(e.target) && !spiritToggle.contains(e.target)) {
             closeSpiritPicker();
         }
     });
+
     spiritPanel.addEventListener("keydown", (event) => {
         if (event.key === "Escape") {
             event.stopPropagation();
@@ -422,12 +473,14 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
             spiritToggle.focus();
         }
     });
+
     // Theme picker
     themeToggle.addEventListener("click", () => {
         const open = themePanel.hidden;
         if (open) openThemePicker();
         else closeThemePicker();
     });
+
     themePanel.addEventListener("keydown", (event) => {
         if (event.key === "Escape") {
             event.stopPropagation();
@@ -435,33 +488,31 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
             themeToggle.focus();
         }
     });
+
     document.addEventListener("click", (event) => {
         if (!themePanel.contains(event.target) && !themeToggle.contains(event.target)) {
             closeThemePicker();
         }
     });
+
     // Search, sorting & modal
-    document
-        .getElementById("search")
-        .addEventListener("input", () => {
+    document.getElementById("search").addEventListener("input", () => {
         notifyChange();
     });
-    document
-        .getElementById("sort-order")
-        .addEventListener("change", () => {
+
+    document.getElementById("sort-order").addEventListener("change", () => {
         notifyChange();
     });
+
     favoritesToggle.addEventListener("change", () => {
         favoritesOnly = favoritesToggle.checked;
         notifyChange();
     });
+
     // Filter panel
-    document
-        .getElementById("filter-toggle")
-        .addEventListener("click", () => {
+    document.getElementById("filter-toggle").addEventListener("click", () => {
         const filterPanel = document.getElementById("filter-panel");
-        if (!filterPanel)
-            return;
+        if (!filterPanel) return;
         const opening = !filterPanel.classList.contains("open");
         if (!opening) {
             closeThemePicker();
@@ -474,6 +525,7 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
             document.getElementById("filter-sheet-close").focus();
         }
     });
+
     function closeFilterSheet(restoreFocus = true) {
         document.getElementById("filter-panel").classList.remove("open");
         closeThemePicker();
@@ -484,10 +536,12 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
             document.getElementById("filter-toggle").focus({ preventScroll: true });
         }
     }
+
     document.getElementById("filter-sheet-close").addEventListener("click", () => closeFilterSheet());
     document.getElementById("filter-sheet-apply").addEventListener("click", () => closeFilterSheet());
     document.getElementById("filter-sheet-clear").addEventListener("click", () => resetFilters());
     document.getElementById("filter-backdrop").addEventListener("click", () => closeFilterSheet());
+
     document.addEventListener("keydown", (event) => {
         if (event.key === "Escape" && isMobileFilterSheet() &&
             document.getElementById("filter-panel").classList.contains("open")) {
@@ -510,40 +564,35 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
             }
         }
     });
-    document
-        .getElementById("date-from")
-        .addEventListener("change", () => {
+
+    document.getElementById("date-from").addEventListener("change", () => {
         notifyChange();
     });
-    document
-        .getElementById("date-to")
-        .addEventListener("change", () => {
+
+    document.getElementById("date-to").addEventListener("change", () => {
         notifyChange();
     });
+
     document.getElementById("empty-reset").addEventListener("click", () => {
         document.getElementById("search").value = "";
         resetFilters();
         document.getElementById("search").focus({ preventScroll: true });
     });
+
     document.getElementById("active-filter-clear").addEventListener("click", () => {
         resetFilters();
         document.getElementById("search").focus({ preventScroll: true });
     });
+
     // Home
-    document
-        .getElementById("home-link")
-        .addEventListener("click", () => {
+    document.getElementById("home-link").addEventListener("click", () => {
         if (document.body.classList.contains("drink-page-active")) return;
         document.getElementById("sort-order").value = "desc";
         document.getElementById("search").value = "";
         resetFilters();
         document.getElementById("filter-toggle-text").textContent = "Visa filter";
-        document
-            .getElementById("filter-panel")
-            .classList.remove("open");
-        document
-            .getElementById("filter-toggle")
-            .classList.remove("active");
+        document.getElementById("filter-panel").classList.remove("open");
+        document.getElementById("filter-toggle").classList.remove("active");
         notifyChange();
         window.scrollTo({
             top: 0,
@@ -563,6 +612,7 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
             sort: document.getElementById("sort-order").value,
         };
     }
+
     function setState(state) {
         selectedTheme = themes.includes(state.theme) ? state.theme : "";
         favoritesOnly = state.favoritesOnly === true;
@@ -576,6 +626,7 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
         document.getElementById("sort-order").value = state.sort || "desc";
         notifyChange();
     }
+
     function apply(videos) {
         const q = document.getElementById("search").value.toLowerCase();
         const theme = selectedTheme;
@@ -583,6 +634,7 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
         const dateTo = document.getElementById("date-to").value;
         return videos.filter((v) => (!theme || v.theme === theme) &&
             (!favoritesOnly || isFavorite(v.id)) &&
+            (!selectedIds || selectedIds.has(String(v.id))) &&
             (selectedSpirits.size === 0 ||
                 [...selectedSpirits].every((s) => ingredientsContainSpirit(v.ingredients, s))) &&
             matchesTasteFilters(v.taste, selectedTastes) &&
@@ -593,11 +645,21 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null)
                     .toLowerCase()
                     .includes(q.toLowerCase())));
     }
+
     updateTasteControls();
     syncFavoriteControl();
     buildThemeChips(themes);
     buildSpiritChips();
     updateSpiritChipStyles();
     renderActiveFilters();
-    return { apply, filterByTheme, filterBySpirit, getState, setState, getFavoriteCount: () => videos.filter((video) => isFavorite(video.id)).length };
+    return {
+        apply,
+        filterByTheme,
+        filterBySpirit,
+        filterByIds,
+        hasActiveIdFilter: () => Boolean(selectedIds && selectedIds.size > 0),
+        getState,
+        setState,
+        getFavoriteCount: () => videos.filter((video) => isFavorite(video.id)).length,
+    };
 }
