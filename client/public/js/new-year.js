@@ -268,10 +268,13 @@ function attachFireworksCanvas(container, isFixed = false) {
     ctx.fillRect(0, 0, width, height);
     ctx.globalCompositeOperation = "lighter";
 
-    if (nowTime - lastLaunch > 1300 + Math.random() * 900) {
-      spawnRocket();
-      lastLaunch = nowTime;
-    }
+    if (nowTime - lastLaunch > 750 + Math.random() * 750) {
+          spawnRocket();
+          if (Math.random() < 0.3) {
+            setTimeout(spawnRocket, 140 + Math.random() * 160);
+          }
+          lastLaunch = nowTime;
+        }
 
     rockets = rockets.filter((r) => {
       r.x += r.vx;
