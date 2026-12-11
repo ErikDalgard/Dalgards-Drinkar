@@ -14,7 +14,7 @@ function isNewYearActive() {
   const month = now.getMonth();
   const day = now.getDate();
   const forcePreview = new URLSearchParams(window.location.search).has("nyar");
-  return forcePreview || (month === 11 && day === 28) || (month === 0 && day <= 3);
+  return forcePreview || (month === 11 && day >= 27) || (month === 0 && day <= 2);
 }
 
 export function initNewYearTheme() {
