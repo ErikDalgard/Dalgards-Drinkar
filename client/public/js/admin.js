@@ -385,7 +385,7 @@ function updateThemeOptions(selectDefault = true) {
   THEMES.forEach((theme) => {
     select.add(new Option(theme.name, String(theme.id)));
   });
-  const defaultTheme = THEMES.find((theme) => theme.name.toLocaleLowerCase("sv") === "övrigt");
+  const defaultTheme = THEMES.find((theme) => theme.name.toLocaleLowerCase("sv") === "inget tema");
   if (!selected && defaultTheme && selectDefault) {
     select.value = String(defaultTheme.id);
   } else if ([...select.options].some((option) => option.value === selected)) {
