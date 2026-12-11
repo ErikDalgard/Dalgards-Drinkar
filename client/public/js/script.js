@@ -8,6 +8,8 @@ import { createDrinkNavigation } from "./drink-links.js";
 import { createSearchSuggestions } from "./search-suggestions.js";
 import { loadSpirits } from "./spirits.js";
 import { loadThemes } from "./theme-catalog.js";
+import { initNewYearTheme, attachNewYearFilter } from "./new-year.js";
+
 let allVideos = [];
 let visibleBatches = 1;
 let animateCardsFrom = null;
@@ -83,6 +85,7 @@ async function init() {
         filterLinks?.update();
         render();
     }, allVideos, reportArchiveFilters, categoryCatalog);
+    attachNewYearFilter(filters);
     drinkPage = createDrinkPage(
         (theme) => drinkNavigation.whenClosed(() => filters.filterByTheme(theme)),
         () => drinkNavigation.close(),
@@ -168,3 +171,4 @@ document.getElementById("load-retry").addEventListener("click", () => {
     window.location.reload();
 });
 init();
+initNewYearTheme();
