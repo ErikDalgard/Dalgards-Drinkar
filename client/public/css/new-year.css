@@ -239,13 +239,7 @@ html.drink-page-loading body.new-year-theme {
 body.new-year-theme #drink-page,
 body.new-year-theme #drink-page-loading,
 body.new-year-theme .drink-detail {
-  background-color: #120b07;
-  background-image: radial-gradient(
-    ellipse at 50% 18%,
-    #341d10 0%,
-    #1d110a 58%,
-    #120b07 100%
-  );
+  background: transparent;
 }
 
 body.new-year-theme #drink-page::before,
@@ -265,11 +259,6 @@ body.new-year-theme .drink-detail > *:not(.ny-fireworks-canvas):not(.detail-back
 }
 body.new-year-theme #drink-page .detail-back {
   z-index: 5;
-}
-
-/* Hide archive bubbles only when #drink-page is actually open */
-body.new-year-theme:has(#drink-page:not([hidden])) .ny-bubbles-layer {
-  display: none;
 }
 
 body.new-year-theme .detail-panel {

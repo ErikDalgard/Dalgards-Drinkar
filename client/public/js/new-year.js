@@ -24,19 +24,15 @@ export function initNewYearTheme() {
 
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // 1. Front-page hero fireworks only
   if (!reducedMotion) {
-    // 1. Front-page hero fireworks
     const hero = document.querySelector(".hero-wrapper");
     if (hero) attachFireworksCanvas(hero, false);
-
-    // 2. Drink-detail fireworks (pinned to viewport behind .detail-panel)
-    const drinkPage = document.querySelector("#drink-page");
-    if (drinkPage) attachFireworksCanvas(drinkPage, true);
   }
 
-  // 3. Rising champagne bubbles on archive-page
-// 3. Festive archive-page particles: champagne bubbles, gold confetti & twinkling stars
-  if (document.body.classList.contains("archive-page") && !reducedMotion) {
+  // 2. Festive backdrop across the entire site (archive + drink detail):
+  //    champagne bubbles, falling gold confetti & twinkling stars
+  if (!reducedMotion) {
     const layer = document.createElement("div");
     layer.className = "ny-bubbles-layer";
     layer.setAttribute("aria-hidden", "true");
@@ -104,7 +100,7 @@ export function initNewYearTheme() {
     document.body.prepend(layer);
   }
 
-  // 4. Touch-device scroll shimmer on archive cards
+  // 3. Touch-device scroll shimmer on archive cards
   if (window.matchMedia("(hover: none)").matches && !reducedMotion) {
     const observer = new IntersectionObserver(
       (entries) => {
