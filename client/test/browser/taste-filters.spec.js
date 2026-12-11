@@ -8,6 +8,7 @@ const drinks = [
 test('taste filters follow the favorite and spirit controls, exclude missing profiles and support removable selections', async ({ page }) => {
   await page.route('**/*', async route => {
     const url = new URL(route.request().url());
+    if (url.origin === 'http://localhost:8787' && url.pathname === '/categories') return route.fulfill({ json: [] });
     if (url.origin === 'http://localhost:8787' && url.pathname === '/drinks') return route.fulfill({ json: drinks });
     if (url.origin === 'http://localhost:8787' && url.pathname === '/spirits') return route.fulfill({ json: [{ name: 'Gin', synonyms: ['gin'] }, { name: 'Vodka', synonyms: ['vodka'] }] });
     if (url.origin === 'http://localhost:8787' && url.pathname === '/themes') return route.fulfill({ json: [{ id: 1, name: 'Klassiker' }] });
@@ -25,11 +26,11 @@ test('taste filters follow the favorite and spirit controls, exclude missing pro
     return { spirit: { x: spirit.x, y: spirit.y }, taste: { x: taste.x, y: taste.y } };
   });
   if (page.viewportSize().width > 650) {
+    expect(Math.abs(taste.y - spirit.y)).toBeLessThan(2);
+    expect(taste.x).toBeGreaterThan(spirit.x);
+  } else {
     expect(taste.y).toBeGreaterThan(spirit.y);
     expect(taste.x).toBeLessThan(spirit.x);
-  } else {
-    expect(Math.abs(spirit.y - taste.y)).toBeLessThan(2);
-    expect(taste.x).toBeGreaterThan(spirit.x);
   }
   await page.locator('#taste-picker-toggle').click();
   const panel = await page.locator('#taste-picker-panel').boundingBox();

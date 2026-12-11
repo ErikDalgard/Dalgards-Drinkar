@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#2B190E">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>Urkällan</title>
 <meta data-share name="description" content="Fredagsdrinkar från Dalgards Drinkar. Upptäck recept, bilder och videor i Urkällan.">
@@ -146,15 +147,12 @@
               <div class="theme-chip-list" id="theme-chip-list" role="group" aria-label="Välj tema"></div>
             </div>
           </div>
-          <div class="filter-group favorite-filter" role="group" aria-labelledby="favorite-filter-heading">
-            <span class="favorite-filter-heading" id="favorite-filter-heading">Mina favoriter</span>
-            <label class="favorite-filter-label" for="favorites-only">
-              <input type="checkbox" id="favorites-only" aria-label="Visa bara mina favoriter">
-              <span class="favorite-filter-count" id="favorites-count" aria-label="sparade drinkar">0</span>
-              <span class="favorite-filter-unit">drinkar</span>
-            </label>
+          <div class="filter-group category-filter-group" id="category-filter-group" hidden>
+            <label>Säsong</label>
+            <div class="theme-picker"><button type="button" class="theme-picker-toggle" id="category-picker-toggle" aria-expanded="false"><span id="category-picker-label">Alla säsonger</span><span class="filter-chevron" aria-hidden="true">▾</span></button>
+              <div class="theme-picker-panel" id="category-picker-panel" hidden><div class="theme-chip-list" id="category-chip-list"></div></div>
+            </div>
           </div>
-          <div class="filter-picker-slot" id="filter-picker-slot" hidden></div>
 
           <div class="filter-group" id="spirit-filter-group">
             <label>Sprit</label>
@@ -179,6 +177,15 @@
               </div>
             </div>
           </div>
+          <div class="filter-group favorite-filter" role="group" aria-labelledby="favorite-filter-heading">
+            <span class="favorite-filter-heading" id="favorite-filter-heading">Mina favoriter</span>
+            <label class="favorite-filter-label" for="favorites-only">
+              <input type="checkbox" id="favorites-only" aria-label="Visa bara mina favoriter">
+              <span class="favorite-filter-count" id="favorites-count" aria-label="sparade drinkar">0</span>
+              <span class="favorite-filter-unit">drinkar</span>
+            </label>
+          </div>
+          <div class="filter-picker-slot" id="filter-picker-slot" hidden></div>
 
           <div class="date-range" id="date-range-filter">
             <div class="filter-group">
@@ -188,6 +195,15 @@
             <div class="filter-group">
               <label for="date-to">Till datum</label>
               <input type="date" id="date-to">
+            </div>
+          </div>
+          <div class="filter-group date-picker-group" id="date-picker-group" hidden>
+            <label>Datum</label>
+            <div class="theme-picker"><button type="button" class="theme-picker-toggle" id="date-picker-toggle" aria-expanded="false"><span id="date-picker-label">Alla datum</span><span class="filter-chevron" aria-hidden="true">▾</span></button>
+              <div class="theme-picker-panel date-picker-panel" id="date-picker-panel" hidden>
+                <div class="date-presets"><button type="button" data-date-preset="30">Senaste 30 dagarna</button><button type="button" data-date-preset="year">I år</button><button type="button" data-date-preset="last-year">Förra året</button></div>
+                <div id="date-picker-input-slot"></div>
+              </div>
             </div>
           </div>
         </div>

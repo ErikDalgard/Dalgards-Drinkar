@@ -8,6 +8,7 @@ test('sort control defaults to newest and supports date and Swedish alphabetical
   await page.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.origin === 'http://localhost:8787') {
+      if (url.pathname === '/categories') return route.fulfill({ json: [] });
       if (url.pathname === '/drinks') return route.fulfill({ json: drinks });
       if (url.pathname === '/spirits') return route.fulfill({ json: [{ name: 'Gin', synonyms: ['gin'] }] });
       if (url.pathname === '/themes') return route.fulfill({ json: [] });

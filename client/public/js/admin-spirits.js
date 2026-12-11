@@ -5,9 +5,7 @@ export function createSpiritEditor(getKey, showToast, onStateChange = () => {}) 
   const fields = document.getElementById("spirits-fields");
   const rows = document.getElementById("spirits-rows");
   const status = document.getElementById("spirits-status");
-  const badge = document.getElementById("spirits-unsaved");
   const save = document.getElementById("spirits-save");
-  const discard = document.getElementById("spirits-discard");
   const retry = document.getElementById("spirits-retry");
   let saved = [];
   let busy = false;
@@ -32,8 +30,7 @@ export function createSpiritEditor(getKey, showToast, onStateChange = () => {}) 
   }
   function changed() {
     const dirty = loaded && snapshot() !== savedSnapshot;
-    save.disabled = discard.disabled = busy || !loaded || !dirty;
-    badge.hidden = !dirty;
+    save.disabled = busy || !loaded || !dirty;
     setStatus("");
   }
   function renderPreview(row, preview) {
@@ -76,13 +73,8 @@ export function createSpiritEditor(getKey, showToast, onStateChange = () => {}) 
   function updateEditButton(row) {
     const button = row.querySelector(".admin-spirit-edit");
     const name = row.querySelector(".spirit-name").value.trim() || "utan namn";
-    const editing = row.classList.contains("is-expanded");
-    const label = editing
-      ? `Stäng redigering av spritsorten ${name}`
-      : `Redigera spritsorten ${name}`;
-    button.innerHTML = editing
-      ? "Stäng"
-      : '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>';
+    const label = `Redigera spritsorten ${name}`;
+    button.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>';
     button.setAttribute("aria-label", label);
     button.title = label;
   }
@@ -90,6 +82,8 @@ export function createSpiritEditor(getKey, showToast, onStateChange = () => {}) 
     const hasOpenRow = Boolean(row && expanded);
     rows.classList.toggle("is-expanded", hasOpenRow);
     const addBtn = document.getElementById("spirits-add");
+    const actions = document.querySelector(".admin-spirits-actions");
+    if (actions) actions.hidden = !hasOpenRow;
     if (addBtn) {
       addBtn.hidden = hasOpenRow;
       addBtn.style.display = hasOpenRow ? "none" : "";
@@ -106,6 +100,7 @@ export function createSpiritEditor(getKey, showToast, onStateChange = () => {}) 
       candidate.classList.toggle("is-expanded", open);
       editor.hidden = !open;
       preview.hidden = open;
+      toggle.hidden = open;
       toggle.setAttribute("aria-expanded", String(open));
       updateEditButton(candidate);
     });
@@ -238,9 +233,8 @@ export function createSpiritEditor(getKey, showToast, onStateChange = () => {}) 
     saved.forEach((item) => addRow(item, false));
     setExpanded(null, false);
     savedSnapshot = snapshot();
-    badge.hidden = true;
     setStatus("");
-    save.disabled = discard.disabled = true;
+    save.disabled = true;
     onStateChange(true);
   }
   async function load() {
@@ -261,6 +255,10 @@ export function createSpiritEditor(getKey, showToast, onStateChange = () => {}) 
     }
   }
   form.addEventListener("input", changed);
+  document.getElementById("spirits-back").addEventListener("click", () => {
+    setExpanded(null, false);
+    document.getElementById("spirits-add").focus();
+  });
   document.getElementById("spirits-add").addEventListener("click", () => {
     if (rows.children.length >= 50) {
       setStatus("Du kan ha högst 50 spritsorter.", true);
@@ -268,9 +266,6 @@ export function createSpiritEditor(getKey, showToast, onStateChange = () => {}) 
     }
     addRow({ name: "", synonyms: [] }, true).focus();
     changed();
-  });
-  discard.addEventListener("click", () => {
-    render();
   });
   retry.addEventListener("click", load);
   form.addEventListener("submit", async (event) => {

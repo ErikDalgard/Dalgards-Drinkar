@@ -57,8 +57,8 @@ export default {
         return Response.json({ error: "Unauthorized" }, { status: 401, headers: corsHeaders });
       }
       const { results } = await env.DB.prepare(
-        `SELECT drinks.*, themes.name AS theme_name
-         FROM drinks LEFT JOIN themes ON themes.id = drinks.theme_id
+        `SELECT drinks.*, themes.name AS theme_name, categories.name AS category_name
+         FROM drinks LEFT JOIN themes ON themes.id = drinks.theme_id LEFT JOIN categories ON categories.id = drinks.category_id
          WHERE drinks.deleted_at IS NOT NULL
          ORDER BY drinks.deleted_at DESC`
       ).all();
@@ -108,6 +108,50 @@ export default {
       await env.DB.prepare("DELETE FROM drinks WHERE id=?").bind(id).run();
       return Response.json({ success: true }, { headers: corsHeaders });
     }
+
+    // Categories
+    if (url.pathname === "/categories" && request.method === "GET") {
+      const { results } = await env.DB.prepare(
+        `SELECT categories.id, categories.name, COUNT(drinks.id) AS drink_count
+         FROM categories LEFT JOIN drinks ON drinks.category_id=categories.id AND drinks.deleted_at IS NULL
+         GROUP BY categories.id ORDER BY categories.name COLLATE NOCASE`
+      ).all();
+      return Response.json(results.map((row: any) => ({ id: row.id, name: row.name, drinkCount: row.drink_count })), { headers: corsHeaders });
+    }
+    if (url.pathname === "/categories" && request.method === "POST") {
+      if (!isAuthorized(request)) return Response.json({ error: "Unauthorized" }, { status: 401, headers: corsHeaders });
+      let body: any;
+      try { body = await request.json(); } catch { return Response.json({ error: "Ogiltig JSON" }, { status: 400, headers: corsHeaders }); }
+      const name = normalizeThemeName(body?.name);
+      if (!name) return Response.json({ error: "Kategorinamn måste vara 1–80 tecken." }, { status: 400, headers: corsHeaders });
+      if (await env.DB.prepare("SELECT id FROM categories WHERE name=?").bind(name).first()) return Response.json({ error: "Kategorin finns redan." }, { status: 409, headers: corsHeaders });
+      const created = await env.DB.prepare("INSERT INTO categories(name) VALUES (?)").bind(name).run();
+      return Response.json({ id: created.meta.last_row_id, name }, { status: 201, headers: corsHeaders });
+    }
+    const categoryMatch = url.pathname.match(/^\/categories\/(\d+)$/);
+    if (categoryMatch && request.method === "PUT") {
+      if (!isAuthorized(request)) return Response.json({ error: "Unauthorized" }, { status: 401, headers: corsHeaders });
+      let body: any;
+      try { body = await request.json(); } catch { return Response.json({ error: "Ogiltig JSON" }, { status: 400, headers: corsHeaders }); }
+      const name = normalizeThemeName(body?.name);
+      if (!name) return Response.json({ error: "Kategorinamn måste vara 1–80 tecken." }, { status: 400, headers: corsHeaders });
+      const current = await env.DB.prepare("SELECT id FROM categories WHERE id=?").bind(categoryMatch[1]).first();
+      if (!current) return Response.json({ error: "Kategorin hittades inte." }, { status: 404, headers: corsHeaders });
+      if (await env.DB.prepare("SELECT id FROM categories WHERE name=? AND id<>?").bind(name, categoryMatch[1]).first()) return Response.json({ error: "Kategorin finns redan." }, { status: 409, headers: corsHeaders });
+      await env.DB.prepare("UPDATE categories SET name=? WHERE id=?").bind(name, categoryMatch[1]).run();
+      return Response.json({ id: Number(categoryMatch[1]), name }, { headers: corsHeaders });
+    }
+    if (categoryMatch && request.method === "DELETE") {
+      if (!isAuthorized(request)) return Response.json({ error: "Unauthorized" }, { status: 401, headers: corsHeaders });
+      const existing = await env.DB.prepare("SELECT id FROM categories WHERE id=?").bind(categoryMatch[1]).first();
+      if (!existing) return Response.json({ error: "Kategorin hittades inte." }, { status: 404, headers: corsHeaders });
+      await env.DB.batch([
+        env.DB.prepare("UPDATE drinks SET category_id=NULL WHERE category_id=?").bind(categoryMatch[1]),
+        env.DB.prepare("DELETE FROM categories WHERE id=?").bind(categoryMatch[1]),
+      ]);
+      return Response.json({ success: true }, { headers: corsHeaders });
+    }
+    if (url.pathname === "/categories" || categoryMatch) return new Response("Method not allowed", { status: 405, headers: { ...corsHeaders, Allow: "GET, POST, PUT, DELETE, OPTIONS" } });
 
     // Themes
     // GET /themes — hämta temakatalogen, även teman utan drinkar
@@ -430,8 +474,8 @@ export default {
       // GET /drinks — hämta alla, publik, ingen nyckel krävs
       if (url.pathname === "/drinks" && request.method === "GET") {
         const { results } = await env.DB.prepare(
-          `SELECT drinks.*, themes.name AS theme_name
-          FROM drinks LEFT JOIN themes ON themes.id = drinks.theme_id
+          `SELECT drinks.*, themes.name AS theme_name, categories.name AS category_name
+          FROM drinks LEFT JOIN themes ON themes.id = drinks.theme_id LEFT JOIN categories ON categories.id = drinks.category_id
           WHERE drinks.deleted_at IS NULL
           ORDER BY drinks.date DESC`
         ).all();
@@ -445,8 +489,8 @@ export default {
     const getMatch = url.pathname.match(/^\/drinks\/(\d+)$/);
     if (getMatch && request.method === "GET") {
       const row = await env.DB.prepare(
-        `SELECT drinks.*, themes.name AS theme_name
-         FROM drinks LEFT JOIN themes ON themes.id = drinks.theme_id
+        `SELECT drinks.*, themes.name AS theme_name, categories.name AS category_name
+         FROM drinks LEFT JOIN themes ON themes.id = drinks.theme_id LEFT JOIN categories ON categories.id = drinks.category_id
          WHERE drinks.id=? AND drinks.deleted_at IS NULL`
       )
         .bind(getMatch[1]).first();
@@ -475,6 +519,18 @@ export default {
       });
     }
 
+    const drinkCategoryMatch = url.pathname.match(/^\/drinks\/(\d+)\/category$/);
+    if (drinkCategoryMatch && request.method === "PUT") {
+      if (!isAuthorized(request)) return Response.json({ error: "Unauthorized" }, { status: 401, headers: corsHeaders });
+      let body: any;
+      try { body = await request.json(); } catch { return Response.json({ error: "Ogiltig JSON" }, { status: 400, headers: corsHeaders }); }
+      const categoryId = await resolveCategory(env.DB, body?.category_id ?? body?.categoryId);
+      if (!categoryId.valid) return Response.json({ error: "Välj en giltig kategori." }, { status: 400, headers: corsHeaders });
+      const result = await env.DB.prepare("UPDATE drinks SET category_id=? WHERE id=? AND deleted_at IS NULL").bind(categoryId.id, drinkCategoryMatch[1]).run();
+      if (!result.meta.changes) return Response.json({ error: "Drink not found" }, { status: 404, headers: corsHeaders });
+      return Response.json({ success: true }, { headers: corsHeaders });
+    }
+
     // POST /drinks — skapa ny drink, KRÄVER nyckel
     if (url.pathname === "/drinks" && request.method === "POST") {
       if (!isAuthorized(request)) {
@@ -488,6 +544,8 @@ export default {
       if (!theme.valid) {
         return Response.json({ error: "Välj ett giltigt tema." }, { status: 400, headers: corsHeaders });
       }
+      const categoryId = await resolveCategory(env.DB, body.category_id ?? body.categoryId);
+      if (!categoryId.valid) return Response.json({ error: "Välj en giltig kategori." }, { status: 400, headers: corsHeaders });
       const servings = normalizeServings(body.servings);
       if (servings === null) {
         return Response.json({ error: "Portionsantal måste vara positiva heltal." }, {
@@ -497,10 +555,10 @@ export default {
       }
       const storedServings = serializeServings(servings);
       const result = await env.DB.prepare(
-        `INSERT INTO drinks (date, theme_id, drink, video_url, photo_url, note, ingredients, steps, taste, servings)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO drinks (date, theme_id, category_id, drink, video_url, photo_url, note, ingredients, steps, taste, servings)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       ).bind(
-        body.date, theme.id, body.drink, body.url,
+        body.date, theme.id, categoryId.id, body.drink, body.url,
         body.photo || "", body.note || "", body.ingredients || "",
         body.steps || "", body.taste || "", storedServings
       ).run();
@@ -529,8 +587,8 @@ export default {
       const id = putMatch[1];
       const body: any = await request.json();
       const previous = await env.DB.prepare(
-        `SELECT drinks.*, themes.name AS theme_name
-         FROM drinks LEFT JOIN themes ON themes.id = drinks.theme_id
+        `SELECT drinks.*, themes.name AS theme_name, categories.name AS category_name
+         FROM drinks LEFT JOIN themes ON themes.id = drinks.theme_id LEFT JOIN categories ON categories.id = drinks.category_id
          WHERE drinks.id=? AND drinks.deleted_at IS NULL`
       )
         .bind(id).first();
@@ -541,6 +599,8 @@ export default {
       if (!theme.valid) {
         return Response.json({ error: "Välj ett giltigt tema." }, { status: 400, headers: corsHeaders });
       }
+      const categoryId = await resolveCategory(env.DB, body.category_id ?? body.categoryId);
+      if (!categoryId.valid) return Response.json({ error: "Välj en giltig kategori." }, { status: 400, headers: corsHeaders });
       const previousServings = parseStoredServings(previous?.servings ?? 1);
       const servings = normalizeServings(body.servings, previousServings);
       if (servings === null) {
@@ -551,17 +611,17 @@ export default {
       }
       const storedServings = serializeServings(servings);
       await env.DB.prepare(
-        `UPDATE drinks SET date=?, theme_id=?, drink=?, video_url=?, photo_url=?,
+        `UPDATE drinks SET date=?, theme_id=?, category_id=?, drink=?, video_url=?, photo_url=?,
          note=?, ingredients=?, steps=?, taste=?, servings=? WHERE id=? AND deleted_at IS NULL`
       ).bind(
-        body.date, theme.id, body.drink, body.url,
+        body.date, theme.id, categoryId.id, body.drink, body.url,
         body.photo || "", body.note || "", body.ingredients || "",
         body.steps || "", body.taste || "", storedServings, id
       ).run();
 
       const updated = await env.DB.prepare(
-        `SELECT drinks.*, themes.name AS theme_name
-         FROM drinks LEFT JOIN themes ON themes.id = drinks.theme_id
+        `SELECT drinks.*, themes.name AS theme_name, categories.name AS category_name
+         FROM drinks LEFT JOIN themes ON themes.id = drinks.theme_id LEFT JOIN categories ON categories.id = drinks.category_id
          WHERE drinks.id=? AND drinks.deleted_at IS NULL`
       )
         .bind(id).first();
@@ -1031,6 +1091,9 @@ function rowToDrink(row: any) {
     id: row.id,
     date: row.date,
     themeId: row.theme_id ?? null,
+    categoryId: row.category_id ?? null,
+    category_id: row.category_id ?? null,
+    category: row.category_name || "",
     theme: row.theme_name || "",
     drink: row.drink,
     url: row.video_url,
@@ -1041,6 +1104,14 @@ function rowToDrink(row: any) {
     taste: row.taste || "",
     servings: row.servings == null ? 1 : parseStoredServings(row.servings),
   };
+}
+
+async function resolveCategory(db: any, value: unknown): Promise<{ valid: boolean; id: number | null }> {
+  if (value === undefined || value === null || value === "") return { valid: true, id: null };
+  const id = typeof value === "number" ? value : Number(value);
+  if (!Number.isSafeInteger(id) || id <= 0) return { valid: false, id: null };
+  const found = await db.prepare("SELECT id FROM categories WHERE id=?").bind(id).first();
+  return found ? { valid: true, id } : { valid: false, id: null };
 }
 
 function normalizeThemeName(value: unknown): string | null {

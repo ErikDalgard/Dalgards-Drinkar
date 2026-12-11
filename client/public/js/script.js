@@ -42,6 +42,7 @@ function reportArchiveFilters(state) {
             body: JSON.stringify({
                 event: "archive_filters",
                 theme: state.theme,
+                category: state.category,
                 favoritesOnly: state.favoritesOnly,
                 spirits: state.spirits,
                 tastes: state.tastes,
@@ -54,16 +55,19 @@ function reportArchiveFilters(state) {
 }
 async function init() {
     reportPageView();
+    let categoryCatalog = [];
     try {
-        const [res, themes] = await Promise.all([
+        const [res, themes, categories] = await Promise.all([
             fetch(`${API_BASE}/drinks`),
             loadThemes(API_BASE),
+            fetch(`${API_BASE}/categories`).then(r => r.ok ? r.json() : []),
             loadSpirits(API_BASE),
         ]);
         if (!res.ok)
             throw new Error(`HTTP ${res.status}`);
         allVideos = await res.json();
         themeCatalog = themes;
+        categoryCatalog = categories;
     }
     catch (err) {
         console.error(err);
@@ -80,7 +84,7 @@ async function init() {
         animateCardsFrom = null;
         filterLinks?.update();
         render();
-    }, allVideos, reportArchiveFilters);
+    }, allVideos, reportArchiveFilters, categoryCatalog);
     attachNewYearFilter(filters);
     drinkPage = createDrinkPage(
         (theme) => drinkNavigation.whenClosed(() => filters.filterByTheme(theme)),

@@ -272,6 +272,11 @@ header h1:hover {
   text-align: center;
 }
 
+.intro-welcome {
+  max-width: 635px; 
+  margin-inline: auto;
+}
+
 .hero-actions {
   margin-bottom: 1.5rem; /* Desktop: sits near the bottom with breathing room; decrease to push lower */
 }
