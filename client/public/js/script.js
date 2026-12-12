@@ -9,6 +9,7 @@ import { createSearchSuggestions } from "./search-suggestions.js";
 import { loadSpirits } from "./spirits.js";
 import { loadThemes } from "./theme-catalog.js";
 import { initNewYearTheme, attachNewYearFilter } from "./new-year.js";
+import { createFavoriteMilestones } from "./favorite-milestones.js";
 
 let allVideos = [];
 let visibleBatches = 1;
@@ -97,6 +98,7 @@ async function init() {
     drinkNavigation = createDrinkNavigation(allVideos, drinkPage);
     searchSuggestions = createSearchSuggestions(drinkNavigation.open);
     filterLinks = createFilterLinks(filters);
+    createFavoriteMilestones({ videos: allVideos, filters });
     filterLinks.restore();
     drinkNavigation.restore();
     document.documentElement.classList.remove("drink-page-loading");

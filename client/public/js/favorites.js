@@ -1,5 +1,7 @@
 const STORAGE_KEY = "dalgardsdrinkar:favorites:v1";
 const listeners = new Set();
+const milestoneListeners = new Set();
+const MILESTONE_COUNTS = new Set([5, 10, 20]);
 const ANALYTICS_API_BASE = typeof window === "undefined"
     ? ""
     : window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
@@ -17,7 +19,7 @@ function readFavorites(value = null) {
 }
 
 let favoriteIds = readFavorites();
-
+console.log("Loaded favorite drink IDs:", [...favoriteIds]);
 function notify() {
     listeners.forEach((listener) => listener());
 }
@@ -45,6 +47,9 @@ export function toggleFavorite(id, drinkName = "") {
     else favoriteIds.add(key);
     persist();
     notify();
+    if (!removing && MILESTONE_COUNTS.has(favoriteIds.size)) {
+        milestoneListeners.forEach((listener) => listener(favoriteIds.size));
+    }
     if (drinkName) {
         fetch(`${ANALYTICS_API_BASE}/analytics/event`, {
             method: "POST",
@@ -64,6 +69,11 @@ export function toggleFavorite(id, drinkName = "") {
 export function subscribeFavorites(listener) {
     listeners.add(listener);
     return () => listeners.delete(listener);
+}
+
+export function subscribeFavoriteMilestones(listener) {
+    milestoneListeners.add(listener);
+    return () => milestoneListeners.delete(listener);
 }
 
 if (typeof window !== "undefined") {
