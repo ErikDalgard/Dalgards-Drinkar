@@ -2,6 +2,7 @@ import { compareDrinks } from "./utils.js";
 import { buildThemeColorMap } from "./themes.js";
 import { createFilterLinks } from "./filter-links.js";
 import { createFilters } from "./filters.js";
+import { openIceGame } from "./ice-game.js";
 import { makeCard } from "./cards.js";
 import { createDrinkPage } from "./dialogs.js";
 import { createDrinkNavigation } from "./drink-links.js";
@@ -134,6 +135,14 @@ function render() {
         `Visar ${filtered.length} av ${allVideos.length} drinkar`;
     const empty = document.getElementById("empty");
     empty.style.display = filtered.length ? "none" : "block";
+    const gameTrigger = empty.querySelector(".empty-game-trigger");
+    const searchTerm = filters.getState().search.trim().toLowerCase();
+    const waterEasterEgg = /\b(?:water|vatten)\b/.test(searchTerm);
+    gameTrigger.hidden = filtered.length !== 0 || waterEasterEgg || filters.getState().favoritesOnly;
+    if (!gameTrigger.dataset.bound) {
+        gameTrigger.dataset.bound = "true";
+        gameTrigger.addEventListener("click", () => openIceGame());
+    }
     if (!filtered.length && filters.getState().favoritesOnly) {
         const hasFavorites = filters.getFavoriteCount() > 0;
         document.getElementById("empty-title").textContent = hasFavorites
@@ -174,3 +183,4 @@ document.getElementById("load-retry").addEventListener("click", () => {
 });
 init();
 initNewYearTheme();
+if (new URLSearchParams(window.location.search).get("spel") === "1") openIceGame();

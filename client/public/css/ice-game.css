@@ -1,0 +1,127 @@
+.ice-game-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+  background: rgba(12, 8, 5, 0.8);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.ice-game-card {
+  position: relative;
+  box-sizing: border-box;
+  width: min(440px, calc(100vw - 24px));
+  height: min(560px, calc(100dvh - 24px));
+  max-height: 100%;
+  overflow: hidden;
+  border: 1px solid rgba(247, 226, 156, 0.45);
+  border-radius: 22px;
+  background: radial-gradient(ellipse at top, #49301e, #1b120d 72%);
+  color: #fff3da;
+  box-shadow: 0 24px 80px #0009;
+}
+
+.ice-game-top {
+  display: flex;
+  height: 66px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 54px 8px 14px;
+  color: #f7e29c;
+  font: 600 13px Inter, sans-serif;
+}
+
+.ice-game-top span {
+  white-space: nowrap;
+}
+
+.ice-game-top strong {
+  display: block;
+  color: #fff8e9;
+  font-size: 17px;
+}
+
+.ice-game-close {
+  position: absolute;
+  z-index: 2;
+  top: 10px;
+  right: 12px;
+  width: 38px;
+  min-height: 38px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 25px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ice-game-canvas {
+  display: block;
+  width: 100%;
+  height: calc(100% - 66px);
+  touch-action: none;
+}
+
+.ice-game-over {
+  position: absolute;
+  inset: 66px 0 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 24px;
+  background: #120c09d9;
+  text-align: center;
+}
+
+.ice-game-over[hidden] {
+  display: none;
+}
+
+.ice-game-over h2 {
+  margin: 0;
+  color: #f7e29c;
+  font: 600 38px 'Cormorant Garamond', serif;
+}
+
+.ice-game-over p {
+  margin: 0;
+  font: 18px Inter, sans-serif;
+}
+
+.ice-game-over .ice-record {
+  color: #f7e29c;
+  font-weight: 700;
+}
+
+.ice-game-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.ice-game-actions button {
+  min-width: 108px;
+  padding: 11px 18px;
+  border-radius: 999px;
+  font: 600 14px Inter, sans-serif;
+  cursor: pointer;
+}
+
+@media (max-height: 560px) {
+  .ice-game-top {
+    height: 56px;
+  }
+
+  .ice-game-canvas {
+    height: calc(100% - 56px);
+  }
+
+  .ice-game-over {
+    inset-block-start: 56px;
+  }
+}

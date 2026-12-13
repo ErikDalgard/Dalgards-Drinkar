@@ -702,6 +702,57 @@ body.archive-page .search-suggestion[aria-selected="true"] {
   color: var(--text-on-bg);
 }
 
+.empty-game-trigger {
+  display: block;
+  margin: 0 auto 0.65rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  animation: empty-glass-float 3.2s ease-in-out infinite,
+    empty-glass-glow 2.8s ease-in-out infinite;
+}
+
+.empty-game-trigger img {
+  display: block;
+  width: clamp(52px, 12vw, 72px);
+  height: auto;
+  filter: drop-shadow(0 0 8px rgba(247, 226, 156, 0.45));
+}
+
+.empty-game-trigger:hover img,
+.empty-game-trigger:focus-visible img {
+  filter: drop-shadow(0 0 13px rgba(247, 226, 156, 0.72));
+}
+
+.empty-game-trigger:focus-visible {
+  outline: 2px solid #f7e29c;
+  outline-offset: 6px;
+  border-radius: 6px;
+}
+
+.empty-game-trigger[hidden] {
+  display: none;
+}
+
+@keyframes empty-glass-float {
+  50% {
+    transform: translateY(-5px) rotate(3deg);
+  }
+}
+
+@keyframes empty-glass-glow {
+  50% {
+    filter: drop-shadow(0 0 12px rgba(247, 226, 156, 0.55));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .empty-game-trigger {
+    animation: empty-glass-glow 2.8s ease-in-out infinite;
+  }
+}
+
 .empty p {
   margin: 0 0 1.5rem;
   font-size: 1.25rem;
