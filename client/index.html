@@ -90,7 +90,8 @@
   <div class="intro-wrap">
     <div class="intro-copy">
       <h2 class="hero-title">Välkommen till Urkällan</h2>
-      <p class="intro-welcome">Här hittar du hundratals drinkrecept, från tidlösa klassiker till nya oväntade smakmöten. Sök på ingredienserna du har hemma eller utforska våra teman för att hitta din nästa favorit.</p>
+      <p class="intro-welcome">Här hittar du hundratals drinkrecept, från tidlösa klassiker till nya oväntade smakmöten. Sök på ingredienserna du har hemma, säsong eller utforska våra teman för att hitta din nästa
+favorit.</p>
     </div>
 
     <div class="hero-actions">
@@ -178,22 +179,21 @@
             </div>
           </div>
           <div class="filter-group favorite-filter" role="group" aria-labelledby="favorite-filter-heading">
-            <span class="favorite-filter-heading" id="favorite-filter-heading">Mina favoriter</span>
             <label class="favorite-filter-label" for="favorites-only">
               <input type="checkbox" id="favorites-only" aria-label="Visa bara mina favoriter">
+              <span class="favorite-filter-unit" id="favorite-filter-heading">Visa favoriter</span>
               <span class="favorite-filter-count" id="favorites-count" aria-label="sparade drinkar">0</span>
-              <span class="favorite-filter-unit">drinkar</span>
             </label>
           </div>
           <div class="filter-picker-slot" id="filter-picker-slot" hidden></div>
 
           <div class="date-range" id="date-range-filter">
             <div class="filter-group">
-              <label for="date-from">Från datum</label>
+              <label for="date-from">Från</label>
               <input type="date" id="date-from">
             </div>
             <div class="filter-group">
-              <label for="date-to">Till datum</label>
+              <label for="date-to">Till</label>
               <input type="date" id="date-to">
             </div>
           </div>
@@ -329,7 +329,10 @@
       <section class="detail-hero">
         <div class="detail-copy">
           <h1 id="modal-drink" tabindex="-1"></h1>
-          <p class="note" id="modal-note"></p>
+          <div class="info-drink">
+            <p class="note" id="modal-note"></p>
+            <button type="button" id="christmas-audio-toggle" class="christmas-audio-toggle" aria-pressed="false" hidden>Spela</button>
+          </div>
           <div class="detail-theme-row">
             <button type="button" class="theme-tag" id="modal-theme"></button>
             <span class="date" id="modal-date"></span>

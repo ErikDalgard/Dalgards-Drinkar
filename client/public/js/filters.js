@@ -1,9 +1,9 @@
 import { applyThemeColor, themeHue, themeOverrideColor, themeTextColor } from "./themes.js";
 import { formatDrinkDate, hashHue } from "./utils.js";
 import { SPIRITS, ingredientsContainSpirit } from "./spirits.js";
-import { TASTE_FILTERS, parseTasteProfile, matchesTasteFilters } from "./taste.js";
+import { TASTE_FILTERS, matchesTasteFilters } from "./taste.js";
 import { isFavorite, subscribeFavorites } from "./favorites.js";
-export const ENABLE_CATEGORY_FILTER = false;
+export const ENABLE_CATEGORY_FILTER = true;
 
 export function createFilters(themes, onChange, videos = [], onAnalytics = null, categories = []) {
     const categoryEnabled = ENABLE_CATEGORY_FILTER || new URLSearchParams(globalThis.window?.location?.search || "").get("categories") === "1";
@@ -23,10 +23,10 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null,
     let selectedIdsLabel = "";
     const pickerSlot = document.getElementById("filter-picker-slot");
     const filterPanel = document.getElementById("filter-panel");
+    const applyButton = document.getElementById("filter-sheet-apply");
     const filterContent = filterPanel.querySelector(".filter-sheet-content");
     const favoritesToggle = document.getElementById("favorites-only");
     const favoriteCount = document.getElementById("favorites-count");
-    const favoriteUnit = document.querySelector(".favorite-filter-unit");
 
     function isMobileFilterSheet() {
         return window.matchMedia("(max-width: 650px)").matches;
@@ -88,6 +88,13 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null,
                 requestAnimationFrame(moveContentWithPicker);
             };
             requestAnimationFrame(expandPickerSlot);
+        } else {
+            requestAnimationFrame(() => {
+                if (panel.hidden) return;
+                const rect = panel.getBoundingClientRect();
+                const overflow = rect.bottom - window.innerHeight + 24;
+                if (overflow > 0) window.scrollBy({ top: overflow, behavior: "smooth" });
+            });
         }
     }
 
@@ -133,6 +140,7 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null,
             chip.setAttribute("aria-pressed", String(active));
         });
         renderActiveFilters();
+        updateResultCount();
         onChange();
         onAnalytics?.({
             theme: selectedTheme,
@@ -144,6 +152,11 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null,
         });
     }
 
+    function updateResultCount() {
+        const count = apply(videos).length;
+        applyButton.textContent = count === 1 ? "Visa 1 drink" : `Visa ${count} drinkar`;
+    }
+
     function syncFavoriteControl() {
         favoritesToggle.checked = favoritesOnly;
         const count = videos.filter((video) => isFavorite(video.id)).length;
@@ -152,7 +165,6 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null,
             "aria-label",
             count === 1 ? "1 sparad drink" : `${count} sparade drinkar`,
         );
-        favoriteUnit.textContent = count === 1 ? "drink" : "drinkar";
     }
 
     subscribeFavorites(() => notifyChange());
@@ -248,12 +260,6 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null,
         const allChip = document.createElement("button");
         allChip.type = "button";
         allChip.className = "theme-chip";
-        allChip.dataset.theme = "__all__";
-        allChip.textContent = "Alla teman";
-        allChip.addEventListener("click", () => {
-            selectTheme("");
-        });
-        list.appendChild(allChip);
         themes.forEach((theme) => {
             const hue = themeHue(theme || "ovrigt");
             const chip = document.createElement("button");
@@ -283,16 +289,6 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null,
     // ============================================
     function buildSpiritChips() {
         const list = document.getElementById("spirit-chip-list");
-        list.innerHTML = "";
-        const allChip = document.createElement("button");
-        allChip.type = "button";
-        allChip.className = "taste-filter-option spirit-filter-option";
-        allChip.textContent = "All sprit";
-        allChip.dataset.spirit = "";
-        allChip.addEventListener("click", () => {
-            selectSpirit("");
-        });
-        list.appendChild(allChip);
         SPIRITS.forEach((spirit) => {
             const chip = document.createElement("button");
             chip.type = "button";
@@ -356,7 +352,7 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null,
     function closeDatePicker() { if (!datePanel) return; closePickerPanel(datePanel, dateToggle); }
     if (categoryEnabled) {
       const list = document.getElementById("category-chip-list");
-      [{id:"",name:"Alla säsonger"}, ...categories].forEach((category) => {
+      [...categories].forEach((category) => {
         const chip = document.createElement("button");
         chip.type = "button";
         chip.className = "taste-filter-option";
@@ -447,7 +443,6 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null,
     // Taste picker uses only complete, valid profiles; missing data is not zero.
     const tastePanel = document.getElementById("taste-picker-panel");
     const tasteToggle = document.getElementById("taste-picker-toggle");
-    const profileCount = videos.filter((video) => parseTasteProfile(video.taste) !== null).length;
 
     function updateTasteControls() {
         const chosen = TASTE_FILTERS.filter((item) => selectedTastes.has(item.id));
@@ -465,16 +460,14 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null,
     }
 
     const tasteOptions = document.getElementById("taste-filter-options");
-    [{ id: "", label: "Alla smaker" }, ...TASTE_FILTERS].forEach((filter) => {
+    [...TASTE_FILTERS].forEach((filter) => {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "taste-filter-option";
         button.dataset.taste = filter.id;
         const label = document.createElement("span");
         label.textContent = filter.label;
-        const description = document.createElement("small");
-        description.textContent = filter.description;
-        button.append(label, description);
+        button.append(label);
         button.addEventListener("click", () => {
             if (!filter.id) selectedTastes.clear();
             else if (selectedTastes.has(filter.id)) selectedTastes.delete(filter.id);
@@ -586,6 +579,7 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null,
         }
         filterPanel.classList.toggle("open", opening);
         syncFilterToggle();
+        if (opening) updateResultCount();
         if (opening && isMobileFilterSheet()) {
             document.getElementById("filter-sheet-close").focus();
         }
@@ -716,6 +710,7 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null,
 
     updateTasteControls();
     syncFavoriteControl();
+    updateResultCount();
     buildThemeChips(themes);
     if (categoryEnabled) { document.getElementById("date-from").addEventListener("change", notifyChange); document.getElementById("date-to").addEventListener("change", notifyChange); }
     buildSpiritChips();

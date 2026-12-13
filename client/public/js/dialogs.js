@@ -10,9 +10,76 @@ export function createDrinkPage(onThemeSelect, onClose = () => {}, onSpiritSelec
     return createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, true, drinks, onDrinkSelect);
 }
 function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageMode, drinks = [], onDrinkSelect = () => {}) {
+    const CHRISTMAS_DRINK_ID = 449;
+    const CHRISTMAS_AUDIO_URL = "public/assets/audio/last-christmas.mp3";
     let modalTrigger = null;
     let previousBodyOverflow = "";
     let currentDrink = null;
+    let christmasAudio = null;
+    let christmasAudioRequest = 0;
+    const christmasAudioButton = document.getElementById("christmas-audio-toggle");
+    function setChristmasAudioButton(playing) {
+        if (!christmasAudioButton) return;
+        christmasAudioButton.classList.toggle("is-playing", playing);
+        christmasAudioButton.textContent = playing ? "Stäng av" : "Spela";
+        christmasAudioButton.setAttribute("aria-pressed", String(playing));
+    }
+    function stopChristmasAudio() {
+        christmasAudioRequest += 1;
+        if (christmasAudio) {
+            christmasAudio.pause();
+            christmasAudio.currentTime = 0;
+        }
+        if (christmasAudioButton) {
+            christmasAudioButton.hidden = true;
+            setChristmasAudioButton(false);
+        }
+    }
+    let unlockListenerAttached = false;
+
+    function attachFirstInteractionUnlock() {
+        if (unlockListenerAttached) return;
+        unlockListenerAttached = true;
+        const unlock = () => {
+            unlockListenerAttached = false;
+            document.removeEventListener("pointerdown", unlock, true);
+            document.removeEventListener("keydown", unlock, true);
+            if (String(currentDrink?.id) === String(CHRISTMAS_DRINK_ID) && (!christmasAudio || christmasAudio.paused)) {
+                playChristmasAudio();
+            }
+        };
+        document.addEventListener("pointerdown", unlock, true);
+        document.addEventListener("keydown", unlock, true);
+    }
+
+    async function playChristmasAudio() {
+        if (!christmasAudio) {
+            christmasAudio = new Audio(CHRISTMAS_AUDIO_URL);
+            christmasAudio.loop = true;
+            christmasAudio.volume = 0.65;
+        }
+        const request = ++christmasAudioRequest;
+        try {
+            await christmasAudio.play();
+            if (request === christmasAudioRequest && String(currentDrink?.id) === String(CHRISTMAS_DRINK_ID)) {
+                setChristmasAudioButton(true);
+            }
+        } catch {
+            if (request === christmasAudioRequest && String(currentDrink?.id) === String(CHRISTMAS_DRINK_ID)) {
+                setChristmasAudioButton(false);
+                attachFirstInteractionUnlock();
+            }
+        }
+    }
+    christmasAudioButton?.addEventListener("click", () => {
+        if (!christmasAudio) return;
+        if (!christmasAudio.paused) {
+            christmasAudio.pause();
+            setChristmasAudioButton(false);
+        } else {
+            playChristmasAudio();
+        }
+    });
     const favoriteButton = document.getElementById("modal-favorite");
     const detailPage = pageMode ? document.getElementById("drink-page") : null;
     const originalDocumentTitle = document.title;
@@ -135,8 +202,11 @@ function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageM
     }
 
     function openModal(v, excludedRecommendationIds = []) {
+        if (currentDrink && String(currentDrink.id) !== String(v.id)) stopChristmasAudio();
         if (favoriteButton) hideFavoriteToast(true);
         currentDrink = v;
+        if (christmasAudioButton) christmasAudioButton.hidden = String(v.id) !== String(CHRISTMAS_DRINK_ID);
+        if (String(v.id) === String(CHRISTMAS_DRINK_ID)) playChristmasAudio();
         syncFavoriteButton();
         const dialog = pageMode ? null : document.getElementById("modal-backdrop");
         if (pageMode) {
@@ -189,6 +259,7 @@ function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageM
         const dialog = pageMode ? null : document.getElementById("modal-backdrop");
         if (pageMode ? detailPage.hidden : !dialog.open) return;
         const video = document.getElementById("modal-video");
+        stopChristmasAudio();
         video.pause();
         video.src = "";
         currentDrink = null;

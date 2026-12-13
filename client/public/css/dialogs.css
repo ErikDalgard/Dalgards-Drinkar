@@ -476,6 +476,31 @@ body.drink-page-active .site-footer {
   color: var(--text);
 }
 
+.christmas-audio-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 248, 239, 0.16);
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--surface);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.christmas-audio-toggle.is-playing {
+  border-color: var(--leaf);
+  background: rgba(110, 128, 86, 0.18);
+}
+
+.christmas-audio-toggle[hidden] {
+  display: none;
+}
+.info-drink{
+  display: flex;
+}
+
 .drink-detail .share-status {
   flex-basis: 100%;
   color: var(--text-muted);

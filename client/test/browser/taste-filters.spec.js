@@ -26,11 +26,11 @@ test('taste filters follow the favorite and spirit controls, exclude missing pro
     return { spirit: { x: spirit.x, y: spirit.y }, taste: { x: taste.x, y: taste.y } };
   });
   if (page.viewportSize().width > 650) {
-    expect(Math.abs(taste.y - spirit.y)).toBeLessThan(2);
-    expect(taste.x).toBeGreaterThan(spirit.x);
-  } else {
     expect(taste.y).toBeGreaterThan(spirit.y);
     expect(taste.x).toBeLessThan(spirit.x);
+  } else {
+    expect(Math.abs(taste.y - spirit.y)).toBeLessThan(2);
+    expect(taste.x).toBeGreaterThan(spirit.x);
   }
   await page.locator('#taste-picker-toggle').click();
   const panel = await page.locator('#taste-picker-panel').boundingBox();
@@ -51,7 +51,7 @@ test('taste filters follow the favorite and spirit controls, exclude missing pro
   await expect(page.locator('#grid .card')).toHaveCount(0);
   await page.locator('#spirit-picker-toggle').click();
   if (page.viewportSize().width <= 650) {
-    await page.locator('#filter-panel').getByRole('button', { name: 'Visa resultat', exact: true }).click();
+    await page.locator('#filter-panel').getByRole('button', { name: /^Visa \d+ drink(ar)?$/ }).click();
   } else {
     await page.locator('#filter-toggle').click();
   }
