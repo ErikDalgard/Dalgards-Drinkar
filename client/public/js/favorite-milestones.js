@@ -69,7 +69,7 @@ export function createFavoriteMilestones({ videos, filters }) {
                 <p class="milestone-subtitle">${rank.subtitle}</p>
                 ${stat ? `
                     <p class="milestone-stat">
-                        Din favoritbas just nu: ${stat.spirit} (${stat.count} st)
+                        Din favoritsprit just nu: ${stat.spirit} (${stat.count} st)
                     </p>
                 ` : ""}
                 <div class="milestone-actions">
