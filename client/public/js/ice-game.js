@@ -1,4 +1,5 @@
 const HIGH_SCORE_KEY = "urkallan_ice_highscore_v1";
+const MUTE_KEY = "urkallan_ice_muted_v1";
 const GLASS = "public/assets/glass.png";
 
 const ITEMS = [
@@ -9,9 +10,71 @@ const ITEMS = [
     { emoji: "💧", points: -1, weight: 13, water: true },
 ];
 
+function createSoundEffects() {
+    let ctx = null;
+    let muted = localStorage.getItem(MUTE_KEY) === "1";
+
+    function getContext() {
+        if (muted) return null;
+        if (!ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx?.state === "suspended") ctx.resume().catch(() => {});
+        return ctx;
+    }
+
+    function tone(freq, endFreq, duration, type = "sine", gainValue = 0.14, delay = 0) {
+        const audio = getContext();
+        if (!audio) return;
+        const now = audio.currentTime + delay;
+        const osc = audio.createOscillator();
+        const gain = audio.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+        gain.gain.setValueAtTime(gainValue, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(audio.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+    }
+
+    return {
+        get muted() {
+            return muted;
+        },
+        toggleMute() {
+            muted = !muted;
+            localStorage.setItem(MUTE_KEY, muted ? "1" : "0");
+            return muted;
+        },
+        catchGood(points) {
+            if (points >= 5) {
+                tone(880, 1175, 0.08, "triangle", 0.15, 0);
+                tone(1175, 1568, 0.12, "triangle", 0.15, 0.06);
+            } else {
+                tone(1250, 1850, 0.07, "sine", 0.13, 0);
+            }
+        },
+        catchWater() {
+            tone(300, 95, 0.22, "sawtooth", 0.14, 0);
+        },
+        miss() {
+            tone(175, 110, 0.1, "triangle", 0.11, 0);
+        },
+        close() {
+            ctx?.close().catch(() => {});
+            ctx = null;
+        },
+    };
+}
+
 export function openIceGame() {
     if (document.querySelector(".ice-game-backdrop")) return;
 
+    const sfx = createSoundEffects();
     const backdrop = document.createElement("div");
     backdrop.className = "ice-game-backdrop";
     backdrop.setAttribute("role", "presentation");
@@ -22,9 +85,20 @@ export function openIceGame() {
                 <span>Rekord<strong data-record>0</strong></span>
                 <span>Liv<strong data-lives>❤️❤️❤️</strong></span>
             </div>
-            <button class="ice-game-close btn btn-secondary" type="button" aria-label="Stäng">×</button>
+            <div class="ice-game-controls" style="position:absolute;top:10px;right:12px;z-index:2;display:flex;gap:6px;">
+                <button class="ice-game-mute btn btn-secondary" type="button" data-mute aria-label="${sfx.muted ? "Slå på ljud" : "Stäng av ljud"}" style="width:38px;min-height:38px;padding:0;border-radius:50%;font-size:17px;line-height:1;cursor:pointer;">${sfx.muted ? "🔇" : "🔊"}</button>
+                <button class="ice-game-close btn btn-secondary" type="button" aria-label="Stäng" style="position:static;">×</button>
+            </div>
             <canvas class="ice-game-canvas" aria-label="Spelplan. Dra eller använd piltangenterna för att flytta glaset."></canvas>
-            <div class="ice-game-over" hidden>
+            <div class="ice-game-over" data-start>
+                <h2>Fånga Isbitarna</h2>
+                <p>🧊 🍋 🍒 ✨ ger poäng</p>
+                <p>💧  ger straff</p>
+                <div class="ice-game-actions">
+                    <button class="btn btn-primary" type="button" data-play>Starta</button>
+                </div>
+            </div>
+            <div class="ice-game-over" data-gameover hidden>
                 <h2>Spelet är slut</h2>
                 <p data-final></p>
                 <span class="ice-record" data-new-record hidden>Nytt rekord!</span>
@@ -41,7 +115,9 @@ export function openIceGame() {
     const scoreEl = backdrop.querySelector("[data-score]");
     const recordEl = backdrop.querySelector("[data-record]");
     const livesEl = backdrop.querySelector("[data-lives]");
-    const gameOver = backdrop.querySelector(".ice-game-over");
+    const startOverlay = backdrop.querySelector("[data-start]");
+    const gameOver = backdrop.querySelector("[data-gameover]");
+    const muteBtn = backdrop.querySelector("[data-mute]");
     const glass = new Image();
     glass.src = GLASS;
 
@@ -59,6 +135,7 @@ export function openIceGame() {
     let animationFrame = 0;
     let shake = 0;
     let closed = false;
+    let started = false;
     let size = { width: 0, height: 0 };
 
     recordEl.textContent = highScore;
@@ -74,10 +151,25 @@ export function openIceGame() {
         targetX = playerX;
     }
 
+    function startGame() {
+        if (started) return;
+        started = true;
+        startOverlay.hidden = true;
+        lastSpawn = performance.now();
+        lastTime = performance.now();
+    }
+
+    function toggleMute() {
+        const isMuted = sfx.toggleMute();
+        muteBtn.textContent = isMuted ? "🔇" : "🔊";
+        muteBtn.setAttribute("aria-label", isMuted ? "Slå på ljud" : "Stäng av ljud");
+    }
+
     function close() {
         if (closed) return;
         closed = true;
         cancelAnimationFrame(animationFrame);
+        sfx.close();
         window.removeEventListener("resize", resize);
         window.removeEventListener("keydown", onKeyDown);
         window.removeEventListener("keyup", onKeyUp);
@@ -86,6 +178,8 @@ export function openIceGame() {
         backdrop.querySelector(".ice-game-close").removeEventListener("click", close);
         backdrop.querySelector("[data-close]").removeEventListener("click", close);
         backdrop.querySelector("[data-replay]").removeEventListener("click", replay);
+        backdrop.querySelector("[data-play]").removeEventListener("click", startGame);
+        muteBtn.removeEventListener("click", toggleMute);
         backdrop.remove();
     }
 
@@ -98,6 +192,7 @@ export function openIceGame() {
         const key = event.key.toLowerCase();
         if (["arrowleft", "arrowright", "a", "d"].includes(key)) {
             event.preventDefault();
+            if (!started) startGame();
             keys.add(key);
         }
     }
@@ -113,6 +208,7 @@ export function openIceGame() {
 
     function onPointerDown(event) {
         if (canvas.contains(event.target)) {
+            if (!started) startGame();
             canvas.setPointerCapture?.(event.pointerId);
             moveToPointer(event);
         } else if (event.target === backdrop) {
@@ -158,9 +254,11 @@ export function openIceGame() {
         lives = Math.max(0, lives - 1);
         livesEl.textContent = "❤️".repeat(lives) + "🖤".repeat(3 - lives);
         if (isWater) {
+            sfx.catchWater();
             popups.push({ x, y, text: "Utspädd!", life: 1.1, bad: true });
             shake = 4;
         } else {
+            sfx.miss();
             popups.push({ x, y, text: "Miss!", life: 0.8, bad: true });
         }
     }
@@ -171,6 +269,7 @@ export function openIceGame() {
             return;
         }
 
+        sfx.catchGood(item.points);
         score += item.points;
         scoreEl.textContent = score;
         popups.push({ x: playerX, y, text: `+${item.points}`, life: 0.8 });
@@ -241,12 +340,6 @@ export function openIceGame() {
         targetX = Math.max(26, Math.min(width - 26, targetX));
         playerX += (targetX - playerX) * Math.min(1, delta * 14);
 
-        const spawnInterval = Math.max(380, 850 - score * 7);
-        if (now - lastSpawn > spawnInterval) {
-            spawnItem();
-            lastSpawn = now;
-        }
-
         ctx.save();
         if (shake > 0) {
             ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
@@ -261,26 +354,34 @@ export function openIceGame() {
             ctx.fill();
         }
 
-        for (let index = items.length - 1; index >= 0; index -= 1) {
-            const item = items[index];
-            item.y += item.speed * delta;
-            drawItem(item);
+        if (started) {
+            const spawnInterval = Math.max(380, 850 - score * 7);
+            if (now - lastSpawn > spawnInterval) {
+                spawnItem();
+                lastSpawn = now;
+            }
 
-            const reachedCatcher = item.y >= height - 72 && item.y <= height - 25;
-            if (reachedCatcher && Math.abs(item.x - playerX) < 36) {
-                items.splice(index, 1);
-                catchItem(item, height - 86);
-            } else if (item.y > height + 30) {
-                items.splice(index, 1);
-                if (item.water) {
-                    popups.push({
-                        x: item.x,
-                        y: height - 86,
-                        text: "Snyggt, inget vatten!",
-                        life: 1.1,
-                    });
-                } else {
-                    loseLife(item.x, height - 86, false);
+            for (let index = items.length - 1; index >= 0; index -= 1) {
+                const item = items[index];
+                item.y += item.speed * delta;
+                drawItem(item);
+
+                const reachedCatcher = item.y >= height - 72 && item.y <= height - 25;
+                if (reachedCatcher && Math.abs(item.x - playerX) < 36) {
+                    items.splice(index, 1);
+                    catchItem(item, height - 86);
+                } else if (item.y > height + 30) {
+                    items.splice(index, 1);
+                    if (item.water) {
+                        popups.push({
+                            x: item.x,
+                            y: height - 86,
+                            text: "Snyggt, inget vatten!",
+                            life: 1.1,
+                        });
+                    } else {
+                        loseLife(item.x, height - 86, false);
+                    }
                 }
             }
         }
@@ -302,9 +403,11 @@ export function openIceGame() {
         newRecord = false;
         items = [];
         popups = [];
+        started = true;
         lastSpawn = performance.now();
         lastTime = performance.now();
         gameOver.hidden = true;
+        startOverlay.hidden = true;
         scoreEl.textContent = "0";
         livesEl.textContent = "❤️❤️❤️";
         animationFrame = requestAnimationFrame(loop);
@@ -318,9 +421,11 @@ export function openIceGame() {
     backdrop.querySelector(".ice-game-close").addEventListener("click", close);
     backdrop.querySelector("[data-close]").addEventListener("click", close);
     backdrop.querySelector("[data-replay]").addEventListener("click", replay);
+    backdrop.querySelector("[data-play]").addEventListener("click", startGame);
+    muteBtn.addEventListener("click", toggleMute);
 
     resize();
     lastTime = performance.now();
     animationFrame = requestAnimationFrame(loop);
-    backdrop.querySelector(".ice-game-close").focus();
+    backdrop.querySelector("[data-play]").focus();
 }

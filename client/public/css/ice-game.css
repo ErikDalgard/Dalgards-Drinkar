@@ -28,9 +28,8 @@
   display: flex;
   height: 66px;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 54px 8px 14px;
+  gap: 40px;
+  padding: 10px 54px 8px 20px;
   color: #f7e29c;
   font: 600 13px Inter, sans-serif;
 }
