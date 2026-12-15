@@ -321,6 +321,28 @@ body:has(.admin-wrap:not(.logged-in)) {
   width: min(100%, 420px);
 }
 
+.admin-theme-description-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  width: min(100%, 560px);
+  color: var(--text-muted);
+  font: 700 0.72rem "Archivo", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.admin-theme-description {
+  width: 100%;
+  min-height: 5.5rem;
+  box-sizing: border-box;
+  resize: vertical;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: normal;
+  font: 400 0.95rem/1.45 "Archivo", sans-serif;
+}
+
 .admin-theme-name-field .theme-name {
   width: 100%;
   box-sizing: border-box;

@@ -229,6 +229,19 @@ export function createThemeEditor(getKey, getDrinks, onChange, showToast) {
     nameLabel.textContent = "Temanamn";
     nameField.append(nameLabel, name);
 
+    const description = document.createElement("textarea");
+    description.className = "input theme-description";
+    description.rows = 3;
+    description.maxLength = 500;
+    description.value = savedDraft?.description ?? theme.description ?? "";
+    description.placeholder = "Kort beskrivning av temaserien...";
+    description.setAttribute("aria-label", `Beskrivning av temat ${theme.name}`);
+    const descriptionField = document.createElement("label");
+    descriptionField.className = "admin-theme-description-field";
+    const descriptionLabel = document.createElement("span");
+    descriptionLabel.textContent = "Beskrivning";
+    descriptionField.append(descriptionLabel, description);
+
     const colorField = document.createElement("div");
     colorField.className = "admin-theme-color-field";
     const colorLabel = document.createElement("span");
@@ -281,12 +294,13 @@ export function createThemeEditor(getKey, getDrinks, onChange, showToast) {
     save.disabled = true;
     const updateSaveButton = () => {
       if (creating) theme.name = name.value;
-      else editingThemeDraft = { themeId: theme.id, name: name.value, color: selectedColor };
+      else editingThemeDraft = { themeId: theme.id, name: name.value, color: selectedColor, description: description.value };
       const nameChanged = !creating && name.value.trim() !== theme.name;
       const colorChanged = !creating && selectedColor !== (theme.color || null);
+      const descriptionChanged = !creating && description.value.trim() !== (theme.description || "");
       const canSave = creating
         ? Boolean(name.value.trim())
-        : (nameChanged || colorChanged) && Boolean(name.value.trim());
+        : (nameChanged || colorChanged || descriptionChanged) && Boolean(name.value.trim());
       save.disabled = !canSave;
       colorPicker.title = "Välj temafärg";
       save.classList.toggle("btn-primary", canSave);
@@ -297,12 +311,13 @@ export function createThemeEditor(getKey, getDrinks, onChange, showToast) {
       search.placeholder = `Sök drink att lägga till i ${name.value.trim() || "temat"} …`;
     };
     name.addEventListener("input", updateSaveButton);
+    description.addEventListener("input", updateSaveButton);
     updateSaveButton();
     save.addEventListener("click", () => {
       if (creating) {
         createTheme(theme, name.value);
       } else {
-        update(theme, name.value, selectedColor);
+        update(theme, name.value, selectedColor, description.value);
       }
     });
     const actions = document.createElement("div");
@@ -317,7 +332,7 @@ export function createThemeEditor(getKey, getDrinks, onChange, showToast) {
       remove.addEventListener("click", () => removeTheme(theme));
       actions.append(remove);
     }
-    row.append(nameField, colorField, count, actions);
+    row.append(nameField, descriptionField, colorField, count, actions);
     return row;
   }
 
@@ -389,12 +404,12 @@ export function createThemeEditor(getKey, getDrinks, onChange, showToast) {
     return data;
   }
 
-  async function update(theme, value, color) {
+  async function update(theme, value, color, description) {
     if (busy) return;
     busy = true;
     setStatus("Sparar…");
     try {
-      await send(`/themes/${theme.id}`, "PUT", { name: value, color });
+      await send(`/themes/${theme.id}`, "PUT", { name: value, color, description });
       editingThemeId = null;
       editingThemeDraft = null;
       selectedThemeKey = null;

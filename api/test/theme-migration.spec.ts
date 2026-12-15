@@ -4,6 +4,7 @@ import migration from "../migrations/0003_theme_catalog.sql?raw";
 import orderMigration from "../migrations/0004_theme_order.sql?raw";
 import colorMigration from "../migrations/0006_theme_colors.sql?raw";
 import categoryMigration from "../migrations/0009_category_catalog.sql?raw";
+import descriptionMigration from "../migrations/0010_theme_descriptions.sql?raw";
 
 beforeEach(async () => {
   await env.DB.exec("DROP TABLE IF EXISTS drinks; DROP TABLE IF EXISTS themes");
@@ -17,7 +18,7 @@ beforeEach(async () => {
     insertDrink.bind("2025-01-03", "", "C", "c.mp4"),
     insertDrink.bind("2025-03-01", "Summer", "D", "d.mp4"),
   ]);
-  for (const sql of [migration, orderMigration, colorMigration]
+  for (const sql of [migration, orderMigration, colorMigration, descriptionMigration]
     .flatMap((source) => source.split(";"))
     .map((statement) => statement.trim())
     .filter(Boolean)) {

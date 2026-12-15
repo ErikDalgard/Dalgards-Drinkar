@@ -213,6 +213,46 @@ body.archive-page .search-suggestion[aria-selected="true"] {
   grid-template-columns: minmax(0,1fr) auto;
 }
 
+.theme-spotlight {
+  --spotlight-color: #8b6b4a;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  max-width: 1048px;
+  margin: 1.25rem auto 0;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  color: #f5ebe0;
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--spotlight-color) 24%, #24140b) 0%,
+    color-mix(in srgb, var(--spotlight-color) 11%, #24140b) 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--spotlight-color) 48%, transparent);
+  border-left: 5px solid var(--spotlight-color);
+  border-radius: 20px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+}
+
+.theme-spotlight[hidden] { display: none; }
+.theme-spotlight-copy { min-width: 0; }
+.theme-spotlight-title {
+  margin: 0 0 0.65rem;
+  color: #fef3c7;
+  font: 600 clamp(2.1rem, 5vw, 3.25rem)/1 'Cormorant Garamond', Georgia, serif;
+}
+.theme-spotlight-description {
+  max-width: 62ch;
+  margin: 0.65rem 0 0;
+  color: rgba(245, 235, 224, 0.85);
+  font: 400 1rem/1.6 "Archivo", sans-serif;
+}
+
+@media (max-width: 600px) {
+  .theme-spotlight { margin: 1rem 1rem 0; align-items: flex-start; flex-direction: column; gap: 0.9rem; }
+  .theme-spotlight-description { font-size: 0.94rem; }
+}
+
 .menu .count {
   margin: 0;
   padding: 0;

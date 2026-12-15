@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test('admin can edit a theme in focused mode, set and reset its color, rename it and delete it', async ({ page }) => {
-  let themes = [{ id: 1, name: 'Fredag', color: null, drinkCount: 1 }];
+  let themes = [{ id: 1, name: 'Fredag', color: null, description: null, drinkCount: 1 }];
   let drinks = [
     { id: 41, date: '2026-01-02', drink: 'Fredags Sour', theme: 'Fredag', themeId: 1 },
     { id: 42, date: '2026-01-03', drink: 'Fristående Sour', theme: '', themeId: null },
@@ -63,6 +63,7 @@ test('admin can edit a theme in focused mode, set and reset its color, rename it
               ...theme,
               ...(updates.name ? { name: updates.name.trim() } : {}),
               ...(Object.hasOwn(updates, 'color') ? { color: updates.color } : {}),
+              ...(Object.hasOwn(updates, 'description') ? { description: updates.description?.trim() || null } : {}),
             }
             : theme);
           return route.fulfill({ json: themes.find(theme => theme.id === id) });
@@ -221,12 +222,16 @@ test('admin can edit a theme in focused mode, set and reset its color, rename it
   await expect(saveName).toBeEnabled();
   await expect(saveName).toHaveClass(/btn-primary/);
   await themeName.fill('Sommar');
+  const descriptionField = activeTheme.locator('.theme-description');
+  await expect(descriptionField).toHaveValue('');
+  await descriptionField.fill('  Sommarens favoriter  ');
   await expect(saveName).toBeEnabled();
   await themeName.fill('Midsommar');
   await saveName.click();
   await expect(page.locator('.admin-theme-row')).toHaveCount(3);
   const renamedTheme = page.locator('.admin-theme-row-summary').nth(1);
   await expect(renamedTheme).toContainText('Midsommar');
+  expect(themes.find(theme => theme.id === addedThemeId).description).toBe('Sommarens favoriter');
   expect(themes.find(theme => theme.id === addedThemeId).color).toBe('#ab12cd');
 
   await renamedTheme.getByRole('button', { name: 'Redigera temat Midsommar' }).click();

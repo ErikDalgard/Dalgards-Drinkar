@@ -36,7 +36,7 @@ async function list() {
 }
 beforeEach(async () => {
   // Test schema matches the columns currently used by the API.
-  await env.DB.exec(`CREATE TABLE IF NOT EXISTS themes (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL COLLATE NOCASE UNIQUE, position INTEGER NOT NULL DEFAULT 0, color TEXT DEFAULT NULL)`);
+  await env.DB.exec(`CREATE TABLE IF NOT EXISTS themes (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL COLLATE NOCASE UNIQUE, position INTEGER NOT NULL DEFAULT 0, color TEXT DEFAULT NULL, description TEXT DEFAULT NULL)`);
   await env.DB.exec(`CREATE TABLE IF NOT EXISTS categories (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL DEFAULT (datetime('now')))`);
   await env.DB.exec(`CREATE TABLE IF NOT EXISTS drinks (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT NOT NULL, theme_id INTEGER REFERENCES themes(id) ON DELETE SET NULL, category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL, drink TEXT NOT NULL, video_url TEXT NOT NULL, photo_url TEXT, note TEXT, ingredients TEXT, steps TEXT, taste TEXT, servings INTEGER NOT NULL DEFAULT 1, deleted_at TEXT DEFAULT NULL)`);
 });
@@ -72,7 +72,7 @@ describe("public API", () => {
     const theme = await created.json<{ id: number; name: string }>();
     expect(theme.name).toBe("Helg");
     expect(await (await request("/themes")).json()).toEqual([
-      { id: theme.id, name: "Helg", color: null, drinkCount: 0 },
+      { id: theme.id, name: "Helg", color: null, description: null, drinkCount: 0 },
     ]);
 
     const drinkId = await create({ themeId: theme.id });
@@ -82,12 +82,23 @@ describe("public API", () => {
     expect(updatedDrink.theme).toBe("Långhelg");
 
     expect(await (await request("/themes")).json()).toEqual([
-      { id: theme.id, name: "Långhelg", color: null, drinkCount: 1 },
+      { id: theme.id, name: "Långhelg", color: null, description: null, drinkCount: 1 },
     ]);
 
     const deleted = await request(`/themes/${theme.id}`, "DELETE", undefined, env.ADMIN_KEY);
     expect(deleted.status).toBe(200);
     expect(await (await request(`/drinks/${drinkId}`)).json()).toMatchObject({ theme: "", themeId: null });
+  });
+  it("saves trimmed theme descriptions and returns them in the public catalog", async () => {
+    const created = await request("/themes", "POST", { name: "Vinter" }, env.ADMIN_KEY);
+    const theme = await created.json<{ id: number }>();
+    const saved = await request(`/themes/${theme.id}`, "PUT", { description: "  Kryddiga vinterdrinkar  " }, env.ADMIN_KEY);
+    expect(await saved.json()).toMatchObject({ description: "Kryddiga vinterdrinkar" });
+    expect(await (await request("/themes")).json()).toMatchObject([
+      { id: theme.id, description: "Kryddiga vinterdrinkar" },
+    ]);
+    const cleared = await request(`/themes/${theme.id}`, "PUT", { description: "   " }, env.ADMIN_KEY);
+    expect(await cleared.json()).toMatchObject({ description: null });
   });
   it("creates, assigns, renames, and deletes categories safely", async () => {
     const unauthorized = await request("/categories", "POST", { name: "Jul" });
@@ -121,6 +132,7 @@ describe("public API", () => {
     expect(theme).toMatchObject({ name: "New theme with drinks", color: "#ab12cd" });
     expect(await (await request("/themes")).json()).toContainEqual({
       ...theme,
+      description: null,
       drinkCount: 2,
     });
     for (const id of [firstDrinkId, secondDrinkId]) {
@@ -153,7 +165,7 @@ describe("public API", () => {
     const saved = await request(`/themes/${theme.id}`, "PUT", { color: "#Ab12Cd" }, env.ADMIN_KEY);
     expect(await saved.json()).toMatchObject({ id: theme.id, name: "Färg", color: "#ab12cd" });
     expect(await (await request("/themes")).json()).toContainEqual(
-      { id: theme.id, name: "Färg", color: "#ab12cd", drinkCount: 0 },
+      { id: theme.id, name: "Färg", color: "#ab12cd", description: null, drinkCount: 0 },
     );
 
     expect((await request(`/themes/${theme.id}`, "PUT", { color: "red" }, env.ADMIN_KEY)).status).toBe(400);
@@ -165,8 +177,8 @@ describe("public API", () => {
     await request("/themes", "POST", { name: "Zebra" }, env.ADMIN_KEY);
     await request("/themes", "POST", { name: "Alfa" }, env.ADMIN_KEY);
     expect(await (await request("/themes")).json()).toEqual([
-      { id: 1, name: "Zebra", color: null, drinkCount: 0 },
-      { id: 2, name: "Alfa", color: null, drinkCount: 0 },
+      { id: 1, name: "Zebra", color: null, description: null, drinkCount: 0 },
+      { id: 2, name: "Alfa", color: null, description: null, drinkCount: 0 },
     ]);
   });
   it("moves a drink between themes without changing its other data", async () => {

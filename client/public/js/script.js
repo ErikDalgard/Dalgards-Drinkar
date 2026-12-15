@@ -1,5 +1,5 @@
 import { compareDrinks } from "./utils.js";
-import { buildThemeColorMap } from "./themes.js";
+import { buildThemeColorMap, themePickerColor } from "./themes.js";
 import { createFilterLinks } from "./filter-links.js";
 import { createFilters } from "./filters.js";
 import { openIceGame } from "./ice-game.js";
@@ -114,6 +114,7 @@ function render() {
     sortSelect.title = `Sortering: ${sortSelect.selectedOptions[0].textContent}`;
     filtered.sort((a, b) => compareDrinks(a, b, sortSelect.value));
     const pageItems = filtered.slice(0, end);
+    renderThemeSpotlight();
     const grid = document.getElementById("grid");
     grid.innerHTML = "";
     grid.setAttribute("aria-busy", "false");
@@ -171,6 +172,19 @@ function render() {
             document.dispatchEvent(new Event("app:initial-render"));
         }
     }
+}
+function renderThemeSpotlight() {
+    const card = document.getElementById("theme-spotlight");
+    const selected = filters.getState().theme;
+    const theme = themeCatalog.find((item) => item.name === selected);
+    if (!theme || !theme.description?.trim()) {
+        card.hidden = true;
+        return;
+    }
+    card.hidden = false;
+    card.style.setProperty("--spotlight-color", themePickerColor(theme.name));
+    document.getElementById("theme-spotlight-title").textContent = theme.name;
+    document.getElementById("theme-spotlight-description").textContent = theme.description.trim();
 }
 function renderLoadMore(totalBatches) {
     const el = document.getElementById("pagination");

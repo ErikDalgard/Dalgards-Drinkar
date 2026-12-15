@@ -157,7 +157,7 @@ export default {
     // GET /themes — hämta temakatalogen, även teman utan drinkar
     if (url.pathname === "/themes" && request.method === "GET") {
       const { results } = await env.DB.prepare(
-        `SELECT themes.id, themes.name, themes.color, COUNT(drinks.id) AS drink_count
+        `SELECT themes.id, themes.name, themes.color, themes.description, COUNT(drinks.id) AS drink_count
          FROM themes LEFT JOIN drinks ON drinks.theme_id = themes.id AND drinks.deleted_at IS NULL
          GROUP BY themes.id ORDER BY themes.position`
       ).all();
@@ -165,6 +165,7 @@ export default {
         id: row.id,
         name: row.name,
         color: row.color,
+        description: row.description,
         drinkCount: row.drink_count,
       })), { headers: corsHeaders });
     }
@@ -259,8 +260,9 @@ export default {
       const payload = body as Record<string, unknown> | null;
       const hasName = payload !== null && Object.hasOwn(payload, "name");
       const hasColor = payload !== null && Object.hasOwn(payload, "color");
-      if (!hasName && !hasColor) {
-        return Response.json({ error: "Ange ett temanamn eller en färg." }, { status: 400, headers: corsHeaders });
+      const hasDescription = payload !== null && Object.hasOwn(payload, "description");
+      if (!hasName && !hasColor && !hasDescription) {
+        return Response.json({ error: "Ange ett temanamn, en färg eller en beskrivning." }, { status: 400, headers: corsHeaders });
       }
 
       const name = hasName ? normalizeThemeName(payload?.name) : null;
@@ -268,6 +270,12 @@ export default {
         return Response.json({ error: "Temanamn måste vara 1–80 tecken." }, { status: 400, headers: corsHeaders });
       }
       const color = hasColor ? payload?.color : undefined;
+      const description = hasDescription
+        ? (typeof payload?.description === "string" ? payload.description.trim() || null : payload?.description)
+        : undefined;
+      if (hasDescription && description !== null && (typeof description !== "string" || description.length > 500)) {
+        return Response.json({ error: "Beskrivningen måste vara högst 500 tecken eller tom." }, { status: 400, headers: corsHeaders });
+      }
       if (hasColor && color !== null &&
           (typeof color !== "string" || !/^#[0-9a-fA-F]{6}$/.test(color))) {
         return Response.json({ error: "Temafärgen måste vara en sexsiffrig hexkod eller null." }, {
@@ -288,17 +296,25 @@ export default {
         }
       }
 
-      if (name && hasColor) {
+      if (name && hasColor && hasDescription) {
+        await env.DB.prepare("UPDATE themes SET name=?, color=?, description=? WHERE id=?")
+          .bind(name, typeof color === "string" ? color.toLowerCase() : null, description, themeMatch[1]).run();
+      } else if (name && hasColor) {
         await env.DB.prepare("UPDATE themes SET name=?, color=? WHERE id=?")
           .bind(name, typeof color === "string" ? color.toLowerCase() : null, themeMatch[1]).run();
       } else if (name) {
         await env.DB.prepare("UPDATE themes SET name=? WHERE id=?").bind(name, themeMatch[1]).run();
+      } else if (hasDescription) {
+        await env.DB.prepare("UPDATE themes SET description=? WHERE id=?").bind(description, themeMatch[1]).run();
       } else {
         await env.DB.prepare("UPDATE themes SET color=? WHERE id=?")
           .bind(typeof color === "string" ? color.toLowerCase() : null, themeMatch[1]).run();
       }
 
-      const updated = await env.DB.prepare("SELECT id, name, color FROM themes WHERE id=?")
+      if (hasDescription && !(name && hasColor)) {
+        await env.DB.prepare("UPDATE themes SET description=? WHERE id=?").bind(description, themeMatch[1]).run();
+      }
+      const updated = await env.DB.prepare("SELECT id, name, color, description FROM themes WHERE id=?")
         .bind(themeMatch[1]).first();
       return Response.json(updated, { headers: corsHeaders });
     }
