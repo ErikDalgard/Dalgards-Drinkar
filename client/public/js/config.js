@@ -3,6 +3,7 @@ const isLocal =
   window.location.hostname === "127.0.0.1";
 
 const isDev =
+  window.location.hostname === "dev.dalgardsdrinkar.com" ||
   window.location.hostname === "dalgardsdrinkar-dev.dalgard-erik.workers.dev";
 
 const API_BASE = isLocal

@@ -2,13 +2,21 @@ const STORAGE_KEY = "dalgardsdrinkar:favorites:v1";
 const listeners = new Set();
 const milestoneListeners = new Set();
 const MILESTONE_COUNTS = new Set([5, 10, 20]);
-const ANALYTICS_API_BASE = typeof window === "undefined"
+
+const isDevHost =
+  typeof window !== "undefined" &&
+  (window.location.hostname === "dev.dalgardsdrinkar.com" ||
+    window.location.hostname === "dalgardsdrinkar-dev.dalgard-erik.workers.dev");
+
+const ANALYTICS_API_BASE =
+  typeof window === "undefined"
     ? ""
-    : window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
-        ? "http://localhost:8787"
-        : window.location.hostname === "dalgardsdrinkar-dev.dalgard-erik.workers.dev"
-            ? "https://dalgardsdrinkar-api-dev.dalgard-erik.workers.dev"
-            : "https://dalgardsdrinkar-api.dalgard-erik.workers.dev";
+    : window.location.hostname === "localhost" ||
+        window.location.hostname === "127.0.0.1"
+      ? "http://localhost:8787"
+      : isDevHost
+        ? "https://dalgardsdrinkar-api-dev.dalgard-erik.workers.dev"
+        : "https://dalgardsdrinkar-api.dalgard-erik.workers.dev";
 
 function readFavorites(value = null) {
     try {

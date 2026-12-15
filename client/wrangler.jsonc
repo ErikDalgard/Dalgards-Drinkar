@@ -9,7 +9,8 @@
     "not_found_handling": "404-page",
     "run_worker_first": [
       "/",
-      "/index.html"
+      "/index.html",
+      "/robots.txt"
     ]
   },
   "vars": {
@@ -28,11 +29,17 @@
     },
     "dev": {
       "name": "dalgardsdrinkar-dev",
-      "workers_dev": true,
+      "workers_dev": false,
+      "routes": [
+        {
+          "pattern": "dev.dalgardsdrinkar.com",
+          "custom_domain": true
+        }
+      ],
       "vars": {
         "API_BASE_URL": "https://dalgardsdrinkar-api-dev.dalgard-erik.workers.dev",
         "MEDIA_BASE_URL": "https://pub-83faa7a86a754e4cb75268aefbb4d7c9.r2.dev/",
-        "SITE_URL": "https://dalgardsdrinkar-dev.dalgard-erik.workers.dev/"
+        "SITE_URL": "https://dev.dalgardsdrinkar.com/"
       },
       "services": [
         {

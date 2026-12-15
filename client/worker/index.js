@@ -7,14 +7,33 @@ function escapeAttribute(value) {
 function assetUrl(base, key) {
   return base.replace(/\/$/, '') + '/' + key.split('/').map(encodeURIComponent).join('/');
 }
+function isProdHost(hostname) {
+  return hostname === 'www.dalgardsdrinkar.com' || hostname === 'dalgardsdrinkar.com';
+}
+function withNoIndex(response, isProd) {
+  if (isProd) return response;
+  const headers = new Headers(response.headers);
+  headers.set('X-Robots-Tag', 'noindex, nofollow');
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const isProd = isProdHost(url.hostname);
+    if (!isProd && url.pathname === '/robots.txt') {
+      return new Response(request.method === 'HEAD' ? null : 'User-agent: *\nDisallow: /\n', {
+        headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow' },
+      });
+    }
     if (!['GET', 'HEAD'].includes(request.method) || !['/', '/index.html'].includes(url.pathname)) {
-      return env.ASSETS.fetch(request);
+      return withNoIndex(await env.ASSETS.fetch(request), isProd);
     }
     const id = url.searchParams.get('drink');
-    if (id === null) return env.ASSETS.fetch(request);
+    if (id === null) return withNoIndex(await env.ASSETS.fetch(request), isProd);
 
     let drink = null;
     let notFound = !/^\d+$/.test(id);
@@ -61,7 +80,7 @@ export default {
     headers.delete('If-None-Match');
     headers.delete('If-Modified-Since');
     const asset = await env.ASSETS.fetch(new Request(request.url, { method: 'GET', headers }));
-    if (!asset.ok || !asset.headers.get('Content-Type')?.includes('text/html')) return asset;
+    if (!asset.ok || !asset.headers.get('Content-Type')?.includes('text/html')) return withNoIndex(asset, isProd);
     const rewritten = new HTMLRewriter()
       .on('title', { element(element) { element.setInnerContent(title); } })
       .on('[data-share]', { element(element) { element.remove(); } })
@@ -72,6 +91,7 @@ export default {
     resultHeaders.delete('ETag');
     resultHeaders.delete('Last-Modified');
     resultHeaders.delete('Content-Length');
+    if (!isProd) resultHeaders.set('X-Robots-Tag', 'noindex, nofollow');
     return new Response(request.method === 'HEAD' ? null : rewritten.body, {
       status: notFound ? 404 : rewritten.status, headers: resultHeaders,
     });
