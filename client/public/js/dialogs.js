@@ -9,15 +9,17 @@ export function setupIOSFullscreen(video, button, environment = navigator) {
         (environment.platform === "MacIntel" && environment.maxTouchPoints > 1);
     button.hidden = true;
     if (!isIOS) return () => {};
+    video.addEventListener("play", () => { button.hidden = false; });
+    video.addEventListener("pause", () => { button.hidden = true; });
+    video.addEventListener("ended", () => { button.hidden = true; });
     button.addEventListener("click", () => {
-        const enterFullscreen = () => {
+        try {
+            if (video.paused) video.play().catch(() => {});
             if (typeof video.webkitEnterFullscreen === "function") video.webkitEnterFullscreen();
             else video.requestFullscreen?.();
-        };
-        if (video.readyState < 1) video.addEventListener("loadedmetadata", enterFullscreen, { once: true });
-        else enterFullscreen();
+        } catch {}
     });
-    return (active) => { button.hidden = !active; };
+    return () => { button.hidden = true; };
 }
 export function createDrinkDialog(onThemeSelect, onClose = () => {}, onSpiritSelect = () => {}, mediaUrl = (path) => `${R2_BASE_URL}${path}`) {
     return createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, false);
@@ -238,7 +240,7 @@ function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageM
             previousBodyOverflow = document.body.style.overflow;
             document.body.style.overflow = "hidden";
         }
-        setFullscreenVisible(!!v.url);
+        setFullscreenVisible();
         video.src = v.url ? mediaUrl(v.url) : "";
         video.poster = v.photo ? mediaUrl(v.photo) : "";
         document.getElementById("modal-drink").textContent =
