@@ -977,7 +977,7 @@ async function uploadFile(file,type,onProgress=()=>{},onStage=()=>{}) {
       request.setRequestHeader("X-Admin-Key",adminKey);
       request.setRequestHeader("Content-Type",file.type||"application/octet-stream");
       request.upload.onprogress=(event)=>{
-        if(event.lengthComputable) onProgress(event.loaded);
+        if(event.lengthComputable) onProgress(event.loaded, file.size);
       };
       request.onload=()=>{
         if(request.status<200||request.status>=300) {
@@ -985,7 +985,7 @@ async function uploadFile(file,type,onProgress=()=>{},onStage=()=>{}) {
           return;
         }
         try {
-          onProgress(file.size);
+          onProgress(file.size, file.size);
           resolve(JSON.parse(request.responseText));
         } catch {
           reject(new Error(`${type}-uppladdningen returnerade ett ogiltigt svar.`));
@@ -998,6 +998,19 @@ async function uploadFile(file,type,onProgress=()=>{},onStage=()=>{}) {
     if(!data.url) throw new Error(`${type}-uppladdningen returnerade ingen URL.`);
     return data.url;
   }
+
+  // Video: komprimera om möjligt, annars ladda upp originalet som vanligt
+  try {
+    onStage("Komprimerar video...", 5);
+    const { compressVideo } = await import("./admin-video-compressor.js");
+    file = await compressVideo(file, (pct) => {
+      onStage(`Komprimerar video (${pct}%)...`, 5 + Math.round(pct * 0.25));
+    });
+  } catch (err) {
+    console.warn("Videokomprimering hoppades över, laddar upp original:", err);
+  }
+
+  onStage("Laddar upp video...", 30);
 
   // Video: multipart, 10 MB per del
   const CHUNK_SIZE=10*1024*1024;
@@ -1033,7 +1046,7 @@ async function uploadFile(file,type,onProgress=()=>{},onStage=()=>{}) {
             request.setRequestHeader("Content-Type","application/octet-stream");
             request.upload.onprogress=(event)=>{
               if(event.lengthComputable) {
-                onProgress(i*CHUNK_SIZE+event.loaded);
+                onProgress(i*CHUNK_SIZE+event.loaded, file.size);
               }
             };
             request.onload=()=>{
@@ -1061,10 +1074,10 @@ async function uploadFile(file,type,onProgress=()=>{},onStage=()=>{}) {
 
       if(!uploaded) throw new Error(`Del ${partNumber}/${totalChunks} misslyckades: ${lastError?.message||"okänt fel"}`);
       parts.push(uploaded);
-      onProgress(Math.min(file.size,parts.length*CHUNK_SIZE));
+      onProgress(Math.min(file.size,parts.length*CHUNK_SIZE), file.size);
     }
 
-    onStage("Slutför videouppladdningen...");
+    onStage("Slutför videouppladdningen...", 90);
     const completeRes=await fetch(`${API_BASE}/upload/complete?key=${encodeURIComponent(key)}&uploadId=${encodeURIComponent(uploadId)}`,{
       method:"POST",
       headers:{
@@ -1127,7 +1140,7 @@ document.getElementById("drink-form").addEventListener("submit", async (e) => {
 
     let photoUrl =
       document.getElementById("f-photo-url").value;
-    const totalUploadBytes=(videoFile?.size||0)+(photoFile?.size||0);
+    const activeTotals={Video:videoFile?.size||0,Bild:photoFile?.size||0};
     const uploadedBytes={Video:0,Bild:0};
     let overallProgress=2;
     const updateOverallStatus=(message,progress)=>{
@@ -1136,17 +1149,18 @@ document.getElementById("drink-form").addEventListener("submit", async (e) => {
     };
     updateOverallStatus("Förbereder uppladdningen...",2);
 
-    const reportUploadProgress=(type,bytes)=>{
+    const reportUploadProgress=(type,bytes,totalBytes)=>{
+      if(totalBytes) activeTotals[type]=totalBytes;
       uploadedBytes[type]=Math.max(uploadedBytes[type],bytes);
-      const ratio=totalUploadBytes
-        ? (uploadedBytes.Video+uploadedBytes.Bild)/totalUploadBytes
+      const denom=activeTotals.Video+activeTotals.Bild;
+      const ratio=denom
+        ? (uploadedBytes.Video+uploadedBytes.Bild)/denom
         : 1;
       const label=type==="Video"?"Laddar upp video...":"Laddar upp bild...";
-      const file=type==="Video"?videoFile:photoFile;
-      const fileProgress=file?.size
-        ? Math.min(100,Math.round(bytes/file.size*100))
+      const fileProgress=activeTotals[type]
+        ? Math.min(100,Math.round(bytes/activeTotals[type]*100))
         : 100;
-      updateOverallStatus(`${label} ${fileProgress}%`,5+Math.round(ratio*80));
+      updateOverallStatus(`${label} ${fileProgress}%`,30+Math.round(ratio*58));
     };
 
     if (videoFile) {
@@ -1154,25 +1168,24 @@ document.getElementById("drink-form").addEventListener("submit", async (e) => {
       videoUrl = await uploadFile(
         videoFile,
         "Video",
-        (bytes)=>reportUploadProgress("Video",bytes),
-        (message)=>updateOverallStatus(message,88)
+        (bytes,totalBytes)=>reportUploadProgress("Video",bytes,totalBytes),
+        (message,progress=88)=>updateOverallStatus(message,progress)
       );
     }
 
     if (photoFile) {
       updateOverallStatus(
         "Laddar upp bild...",
-        totalUploadBytes?5+Math.round((uploadedBytes.Video/totalUploadBytes)*80):85
+        videoFile?75:30
       );
       photoUrl = await uploadFile(
         photoFile,
         "Bild",
-        (bytes)=>reportUploadProgress("Bild",bytes)
+        (bytes,totalBytes)=>reportUploadProgress("Bild",bytes,totalBytes)
       );
     }
 
     const payload = { ...collectDrink(), url: videoUrl, photo: photoUrl };
-
     const id = document.getElementById("f-id").value;
     const isEdit = !!id;
 
