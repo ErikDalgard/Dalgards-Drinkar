@@ -3,7 +3,7 @@
 My parents run an Instagram account where they post a cocktail each Friday. This project collects and displays all of those recipes, photos, and videos in one searchable archive.
 
 - **Production:** [www.dalgardsdrinkar.com](https://www.dalgardsdrinkar.com)
-- **Dev:** [https://dev.dalgardsdrinkar.com](https://dev.dalgardsdrinkar.com)
+- **Dev:** [dev.dalgardsdrinkar.com](https://dev.dalgardsdrinkar.com)
 
 
 ## Architecture & Key Features
