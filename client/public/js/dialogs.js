@@ -3,6 +3,22 @@ import { formatDrinkDate } from "./utils.js";
 import { renderRecipeGroups, renderTasteProfile, renderSpiritLinks } from "./recipes.js";
 import { isFavorite, subscribeFavorites, toggleFavorite } from "./favorites.js";
 import { hideFavoriteToast, showFavoriteToast } from "./favorite-toast.js";
+
+export function setupIOSFullscreen(video, button, environment = navigator) {
+    const isIOS = /iPad|iPhone|iPod/.test(environment.userAgent) ||
+        (environment.platform === "MacIntel" && environment.maxTouchPoints > 1);
+    button.hidden = true;
+    if (!isIOS) return () => {};
+    button.addEventListener("click", () => {
+        const enterFullscreen = () => {
+            if (typeof video.webkitEnterFullscreen === "function") video.webkitEnterFullscreen();
+            else video.requestFullscreen?.();
+        };
+        if (video.readyState < 1) video.addEventListener("loadedmetadata", enterFullscreen, { once: true });
+        else enterFullscreen();
+    });
+    return (active) => { button.hidden = !active; };
+}
 export function createDrinkDialog(onThemeSelect, onClose = () => {}, onSpiritSelect = () => {}, mediaUrl = (path) => `${R2_BASE_URL}${path}`) {
     return createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, false);
 }
@@ -10,6 +26,9 @@ export function createDrinkPage(onThemeSelect, onClose = () => {}, onSpiritSelec
     return createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, true, drinks, onDrinkSelect);
 }
 function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageMode, drinks = [], onDrinkSelect = () => {}) {
+    const video = document.getElementById("modal-video");
+    const fullscreenButton = document.getElementById("modal-fullscreen");
+    const setFullscreenVisible = setupIOSFullscreen(video, fullscreenButton);
     const CHRISTMAS_DRINK_ID = 449;
     const CHRISTMAS_AUDIO_URL = "public/assets/audio/last-christmas.mp3";
     let modalTrigger = null;
@@ -219,8 +238,9 @@ function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageM
             previousBodyOverflow = document.body.style.overflow;
             document.body.style.overflow = "hidden";
         }
-        document.getElementById("modal-video").src = mediaUrl(v.url);
-        document.getElementById("modal-video").poster = v.photo ? mediaUrl(v.photo) : "";
+        setFullscreenVisible(!!v.url);
+        video.src = v.url ? mediaUrl(v.url) : "";
+        video.poster = v.photo ? mediaUrl(v.photo) : "";
         document.getElementById("modal-drink").textContent =
             v.drink;
         const modalTheme = document.getElementById("modal-theme");
@@ -258,10 +278,10 @@ function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageM
     function closeModal({ updateHistory = true } = {}) {
         const dialog = pageMode ? null : document.getElementById("modal-backdrop");
         if (pageMode ? detailPage.hidden : !dialog.open) return;
-        const video = document.getElementById("modal-video");
         stopChristmasAudio();
         video.pause();
         video.src = "";
+        setFullscreenVisible(false);
         currentDrink = null;
         if (pageMode) {
             detailPage.hidden = true;

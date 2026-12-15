@@ -390,11 +390,32 @@ body.drink-page-active .site-footer {
 
 .detail-media {
   grid-area: media;
+  position: relative;
   width: 100%;
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: 20px;
   background: var(--surface);
+}
+
+.detail-media .detail-fullscreen[hidden] {
+  display: none;
+}
+
+.detail-media .detail-fullscreen {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(28, 17, 10, 0.55);
+  color: var(--surface);
+  border: 1px solid rgba(255, 248, 239, 0.22);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
 }
 
 .detail-media video {
@@ -778,6 +799,13 @@ body.drink-page-active .site-footer {
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  }
+
+  .detail-media .detail-fullscreen:not([hidden]) {
+    position: absolute;
+    top: 52px;
+    right: 12px;
+    z-index: 2;
   }
 
   .detail-panel {
