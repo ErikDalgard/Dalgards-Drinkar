@@ -25,6 +25,21 @@
         "SITE_URL": "http://127.0.0.1:8788/"
       },
       "services": []
+    },
+    "dev": {
+      "name": "dalgardsdrinkar-dev",
+      "workers_dev": true,
+      "vars": {
+        "API_BASE_URL": "https://dalgardsdrinkar-api-dev.dalgard-erik.workers.dev",
+        "MEDIA_BASE_URL": "https://pub-83faa7a86a754e4cb75268aefbb4d7c9.r2.dev/",
+        "SITE_URL": "https://dalgardsdrinkar-dev.dalgard-erik.workers.dev/"
+      },
+      "services": [
+        {
+          "binding": "API",
+          "service": "dalgardsdrinkar-api-dev"
+        }
+      ]
     }
   },
   "services": [
