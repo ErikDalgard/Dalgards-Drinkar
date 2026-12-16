@@ -3,7 +3,7 @@ import { escapeHtml } from "./utils.js";
 import { isFavorite, toggleFavorite } from "./favorites.js";
 import { showFavoriteToast } from "./favorite-toast.js";
 
-export function makeCard(v, { onOpen, onThemeSelect }) {
+export function makeCard(v, { onOpen, onThemeSelect, loadImage }) {
     const card = document.createElement("article");
     card.className = "card";
     card.dataset.drinkId = String(v.id);
@@ -18,10 +18,13 @@ export function makeCard(v, { onOpen, onThemeSelect }) {
     </div>`;
     if (v.photo) {
         const image = document.createElement("img");
-        image.src = `${R2_BASE_URL}${v.photo}`;
         image.alt = "";
-        image.loading = "lazy";
         image.decoding = "async";
+        const imageUrl = `${R2_BASE_URL}${v.photo}`;
+        image.addEventListener("load", () => image.classList.add("loaded"), { once: true });
+        if (loadImage) loadImage(image, imageUrl);
+        else image.src = imageUrl;
+        if (image.hasAttribute("src") && image.complete) image.classList.add("loaded");
         card.querySelector(".card-media").prepend(image);
     }
     const favoriteButton = document.createElement("button");

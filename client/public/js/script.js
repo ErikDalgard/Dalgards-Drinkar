@@ -24,6 +24,7 @@ let searchSuggestions;
 let analyticsTimer = null;
 let themeCatalog = [];
 let initialRenderComplete = false;
+let cardImageObserver = null;
 function reportPageView() {
     fetch(`${API_BASE}/analytics/event`, {
         method: "POST",
@@ -116,15 +117,38 @@ function render() {
     const pageItems = filtered.slice(0, end);
     renderThemeSpotlight();
     const grid = document.getElementById("grid");
+    cardImageObserver?.disconnect();
+    cardImageObserver = null;
     grid.innerHTML = "";
     grid.setAttribute("aria-busy", "false");
     grid.removeAttribute("aria-label");
     const animationStart = animateCardsFrom;
     animateCardsFrom = null;
+    if ("IntersectionObserver" in window) {
+        cardImageObserver = new IntersectionObserver((entries, observer) => {
+            entries.forEach((entry) => {
+                if (!entry.isIntersecting) return;
+                const image = entry.target;
+                image.src = image.dataset.src;
+                delete image.dataset.src;
+                observer.unobserve(image);
+                if (image.complete) image.classList.add("loaded");
+            });
+        }, { rootMargin: "1000px 0px" });
+    }
     pageItems.forEach((v, index) => {
+        const loadImage = (image, url) => {
+            if (index < 10 || !cardImageObserver) {
+                image.src = url;
+                return;
+            }
+            image.dataset.src = url;
+            cardImageObserver.observe(image);
+        };
         const card = makeCard(v, {
             onOpen: drinkNavigation.open,
             onThemeSelect: filters.filterByTheme,
+            loadImage,
         });
         if (animationStart !== null && index >= animationStart) {
             card.classList.add("card-entering");
