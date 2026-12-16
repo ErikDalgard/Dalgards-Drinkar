@@ -6,6 +6,7 @@ import { showFavoriteToast } from "./favorite-toast.js";
 export function makeCard(v, { onOpen, onThemeSelect }) {
     const card = document.createElement("article");
     card.className = "card";
+    card.dataset.drinkId = String(v.id);
     card.innerHTML = `
     <div class="card-media">
     </div>

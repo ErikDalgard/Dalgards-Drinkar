@@ -113,9 +113,83 @@
   align-items: center;
   justify-content: center;
   padding: 2rem;
-  z-index: 10;
+  z-index: 1100;
 }
 
+/* Shared card to detail transitions. The named layers stay above archive chrome. */
+::view-transition-group(drink-card-shell),
+::view-transition-group(drink-card-media) {
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-duration: 280ms;
+  z-index: 1200;
+}
+
+html.vt-closing::view-transition-group(drink-card-shell),
+html.vt-closing::view-transition-group(drink-card-media) {
+  animation-duration: 220ms;
+}
+
+/* Clip the morphing shell to rounded corners and prevent translucent halo bleed */
+::view-transition-group(drink-card-shell) {
+  overflow: hidden;
+  border-radius: 20px;
+}
+
+::view-transition-old(drink-card-shell),
+::view-transition-new(drink-card-shell) {
+  height: 100%;
+  width: 100%;
+  border-radius: inherit;
+}
+
+::view-transition-old(drink-card-shell) {
+  animation: vt-shell-out 140ms ease forwards;
+}
+
+::view-transition-new(drink-card-shell) {
+  animation: vt-shell-in 180ms ease both;
+}
+
+::view-transition-group(drink-card-media) {
+  overflow: hidden;
+  border-radius: 14px;
+}
+
+::view-transition-old(drink-card-media),
+::view-transition-new(drink-card-media) {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 220ms;
+}
+
+@keyframes vt-shell-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes vt-shell-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+html.vt-closing::view-transition-new(root) {
+  animation: none;
+  opacity: 1;
+}
+
+html.vt-closing::view-transition-old(root) {
+  animation: vt-root-fade-out 180ms ease forwards;
+  z-index: 1;
+}
+
+@keyframes vt-root-fade-out {
+  to { opacity: 0; }
+}
 .modal-backdrop.open {
   display: flex;
 }

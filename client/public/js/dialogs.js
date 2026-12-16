@@ -36,6 +36,10 @@ function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageM
     let modalTrigger = null;
     let previousBodyOverflow = "";
     let currentDrink = null;
+    let viewTransitionRunning = false;
+    let activeTransition = null;
+    let transitionGeneration = 0;
+    let transitionCard = null;
     let christmasAudio = null;
     let christmasAudioRequest = 0;
     const christmasAudioButton = document.getElementById("christmas-audio-toggle");
@@ -104,6 +108,97 @@ function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageM
     const favoriteButton = document.getElementById("modal-favorite");
     const detailPage = pageMode ? document.getElementById("drink-page") : null;
     const originalDocumentTitle = document.title;
+    function clearInlineTransitionNames() {
+        document.querySelectorAll('[style*="view-transition-name"]').forEach((element) => {
+            element.style.removeProperty("view-transition-name");
+        });
+        transitionCard = null;
+    }
+    function clearTransitionNames() {
+        clearInlineTransitionNames();
+        document.documentElement.classList.remove("vt-closing");
+    }
+    function findSourceCard(drinkId = currentDrink?.id) {
+        return [...document.querySelectorAll("#grid .card[data-drink-id]")]
+            .find((card) => drinkId != null && card.dataset.drinkId === String(drinkId));
+    }
+    function runViewTransition(updateDomFn, { closing = false } = {}) {
+        const gen = ++transitionGeneration;
+        if (viewTransitionRunning) {
+            activeTransition?.skipTransition?.();
+            activeTransition = null;
+            viewTransitionRunning = false;
+            clearTransitionNames();
+            updateDomFn();
+            return;
+        }
+        const closingDrinkId = currentDrink?.id != null ? String(currentDrink.id) : null;
+        const api = document.startViewTransition;
+        if (typeof api !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            updateDomFn();
+            return;
+        }
+        if (closing) {
+            clearInlineTransitionNames();
+            const shell = pageMode
+                ? (detailPage?.querySelector(".detail-panel") || detailPage)
+                : document.querySelector("#modal-backdrop .modal");
+            const hero = pageMode
+                ? detailPage?.querySelector(".detail-media")
+                : document.querySelector("#modal-backdrop .modal-media");
+            if (shell) shell.style.viewTransitionName = "drink-card-shell";
+            if (hero) hero.style.viewTransitionName = "drink-card-media";
+        }
+        viewTransitionRunning = true;
+        document.documentElement.classList.toggle("vt-closing", closing);
+        if (!closing) {
+            clearTransitionNames();
+            const card = findSourceCard();
+            if (card?.isConnected && card.getClientRects().length) {
+                transitionCard = card;
+                card.style.viewTransitionName = "drink-card-shell";
+                const media = card.querySelector(".card-media");
+                if (media) media.style.viewTransitionName = "drink-card-media";
+            }
+        }
+        let transition;
+        try {
+            transition = api.call(document, () => {
+                if (gen !== transitionGeneration) return;
+                clearInlineTransitionNames();
+                updateDomFn();
+                if (closing) {
+                    const target = findSourceCard(closingDrinkId);
+                    if (target?.isConnected && target.getClientRects().length) {
+                        target.style.viewTransitionName = "drink-card-shell";
+                        const media = target.querySelector(".card-media");
+                        if (media) media.style.viewTransitionName = "drink-card-media";
+                    }
+                } else {
+                    const shell = pageMode
+                        ? (detailPage?.querySelector(".detail-panel") || detailPage)
+                        : document.querySelector("#modal-backdrop .modal");
+                    const hero = pageMode ? detailPage?.querySelector(".detail-media") : document.querySelector("#modal-backdrop .modal-media");
+                    if (shell) shell.style.viewTransitionName = "drink-card-shell";
+                    if (hero) hero.style.viewTransitionName = "drink-card-media";
+                }
+            });
+            activeTransition = transition;
+        } catch {
+            activeTransition = null;
+            viewTransitionRunning = false;
+            clearTransitionNames();
+            updateDomFn();
+            return;
+        }
+        Promise.resolve(transition?.finished).catch(() => {}).finally(() => {
+            if (activeTransition === transition) {
+                clearTransitionNames();
+                activeTransition = null;
+                viewTransitionRunning = false;
+            }
+        });
+    }
     let portionCounters = [];
     function renderCurrentRecipe() {
         if (!currentDrink) return;
@@ -223,6 +318,7 @@ function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageM
     }
 
     function openModal(v, excludedRecommendationIds = []) {
+        const openDom = () => {
         if (currentDrink && String(currentDrink.id) !== String(v.id)) stopChristmasAudio();
         if (favoriteButton) hideFavoriteToast(true);
         currentDrink = v;
@@ -276,10 +372,14 @@ function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageM
             document.querySelector(".modal-scroll").scrollTop = 0;
             document.getElementById("modal-close").focus();
         }
+        };
+        currentDrink = v;
+        runViewTransition(openDom);
     }
     function closeModal({ updateHistory = true } = {}) {
         const dialog = pageMode ? null : document.getElementById("modal-backdrop");
         if (pageMode ? detailPage.hidden : !dialog.open) return;
+        const closeDom = () => {
         stopChristmasAudio();
         video.pause();
         video.src = "";
@@ -297,14 +397,17 @@ function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageM
             document.body.style.overflow = previousBodyOverflow;
         }
         if (modalTrigger?.isConnected) modalTrigger.focus({ preventScroll: true });
+        };
+ 
         if (updateHistory) onClose();
+        runViewTransition(closeDom, { closing: true });
     }
     document
         .getElementById("modal-close")
         .addEventListener("click", closeModal);
     
     document.addEventListener("keydown", (e) =>{
-        if (e.key === "Escape" && (!detailPage.hidden))
+        if (e.key === "Escape" && (pageMode ? !detailPage.hidden : document.getElementById("modal-backdrop").open))
             closeModal();
     })
     if (!pageMode) {
