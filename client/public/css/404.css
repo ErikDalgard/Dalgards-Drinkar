@@ -45,11 +45,12 @@ header {
 
 .brand-header {
   flex-shrink: 0;
-  padding: 0.65rem clamp(1.75rem, 5vw, 4rem);
+  padding: 0.4rem clamp(1.5rem, 4.5vw, 3.5rem) 0.55rem;
   border-radius: 6px;
   background: var(--brand-gradient);
   box-shadow: 0 6px 22px rgba(58, 42, 28, 0.24);
   pointer-events: auto;
+  padding-top: 0.2rem;
 }
 
 h1 {
@@ -78,6 +79,7 @@ h1 {
   width: auto;
   height: 1.05em;
   vertical-align: middle;
+  transform: translateY(0.04em);
 }
 
 main {

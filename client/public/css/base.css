@@ -203,18 +203,20 @@ header {
 
 .brand-header {
   flex-shrink: 0;
-  pointer-events: auto;
-  padding: 0.65rem clamp(1.75rem, 5vw, 4rem);
+  padding: 0.4rem clamp(1.5rem, 4.5vw, 3.5rem) 0.55rem;
   border-radius: 6px;
   background: var(--brand-gradient);
-  box-shadow: 0 6px 22px rgba(58, 42, 28, 0.24);  
+  box-shadow: 0 6px 22px rgba(58, 42, 28, 0.24);
+  pointer-events: auto;
+  padding-top: 0.2rem;
 }
 
 header h1 {
   font-variant: small-caps;
   font-weight: 500;
   letter-spacing: 0.08em;
-  font-size: clamp(1.5rem, 3.2vw, 2.45rem);
+  font-size: clamp(1.35rem, 3vw, 1.85rem);
+  line-height: 1.1;
   margin: 0;
   color: var(--text-on-bg);
   cursor: pointer;
@@ -232,16 +234,16 @@ header h1:hover {
 
 .logo-line {
   display: inline-flex;
-  align-items: center;
-  gap: 0.22em;
+  align-items: baseline;
+  gap: 0.28em;
   font-weight: 700;
   white-space: nowrap;
 }
 
 .logo-glass {
-  height: 1.05em;
   width: auto;
-  vertical-align: middle;
+  height: 1.35em;
+  transform: translateY(0.06em);
 }
 
 .logo-sub {
