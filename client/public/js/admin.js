@@ -969,8 +969,19 @@ document.getElementById("f-photo-file").addEventListener("change", (e) => {
 async function uploadFile(file,type,onProgress=()=>{},onStage=()=>{}) {
   const date=document.getElementById("f-date").value;
 
-  // Bilder använder vanlig upload
+  // Bilder komprimeras i webbläsaren före vanlig upload.
   if (type!=="Video") {
+    try {
+      const { compressImageBeforeUpload } = await import("./admin-image-compressor.js");
+      file = await compressImageBeforeUpload(file, {
+        onProgress: (pct, message) => {
+          onStage(message, 5 + Math.round(pct * 0.25));
+        }
+      });
+    } catch (err) {
+      console.warn("Bildkomprimering hoppades över, laddar upp original:", err);
+    }
+
     const data=await new Promise((resolve,reject)=>{
       const request=new XMLHttpRequest();
       request.open("POST",`${API_BASE}/upload?filename=${encodeURIComponent(file.name)}&date=${encodeURIComponent(date)}`);
@@ -1175,13 +1186,14 @@ document.getElementById("drink-form").addEventListener("submit", async (e) => {
 
     if (photoFile) {
       updateOverallStatus(
-        "Laddar upp bild...",
-        videoFile?75:30
+        "Förbereder bild...",
+        videoFile?75:5
       );
       photoUrl = await uploadFile(
         photoFile,
         "Bild",
-        (bytes,totalBytes)=>reportUploadProgress("Bild",bytes,totalBytes)
+        (bytes,totalBytes)=>reportUploadProgress("Bild",bytes,totalBytes),
+        (message,progress=88)=>updateOverallStatus(message,progress)
       );
     }
 
