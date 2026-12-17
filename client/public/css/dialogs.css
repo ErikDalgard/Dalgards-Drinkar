@@ -134,7 +134,7 @@ html.vt-closing::view-transition-group(drink-card-shell) {
   box-sizing: border-box;
   border: 1px solid var(--border);
   border-radius: 10px;
-  z-index: 1201;
+  z-index: 1200;
 }
 
 html.vt-closing::view-transition-old(drink-card-shell),
@@ -144,7 +144,7 @@ html.vt-closing::view-transition-new(drink-card-shell) {
 
 html.vt-closing::view-transition-group(drink-card-media) {
   border-radius: 9px;
-  z-index: 1200;
+  z-index: 1201;
 }
 
 /* Clip the morphing shell to rounded corners and prevent translucent halo bleed */

@@ -19,7 +19,7 @@ export function makeCard(v, { onOpen, onThemeSelect, loadImage }) {
     if (v.photo) {
         const image = document.createElement("img");
         image.alt = "";
-        image.decoding = "async";
+        image.decoding = "sync";
         const imageUrl = `${R2_BASE_URL}${v.photo}`;
         image.addEventListener("load", () => image.classList.add("loaded"), { once: true });
         if (loadImage) loadImage(image, imageUrl);

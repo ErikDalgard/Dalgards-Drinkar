@@ -238,6 +238,8 @@ function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageM
         return [...document.querySelectorAll("#grid .card[data-drink-id]")]
             .find((card) => drinkId != null && card.dataset.drinkId === String(drinkId));
     }
+
+    
     function runViewTransition(updateDomFn, { closing = false, onFinished } = {}) {
         const gen = ++transitionGeneration;
         if (viewTransitionRunning) {
@@ -262,8 +264,8 @@ function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageM
                 ? (detailPage?.querySelector(".detail-panel") || detailPage)
                 : document.querySelector("#modal-backdrop .modal");
             const hero = pageMode
-                ? detailPage?.querySelector(".detail-media")
-                : document.querySelector("#modal-backdrop .modal-media");
+                ? (detailPage?.querySelector(".detail-media img") || detailPage?.querySelector(".detail-media"))
+                : (document.querySelector("#modal-backdrop .modal-media img") || document.querySelector("#modal-backdrop .modal-media"));
             if (shell) shell.style.viewTransitionName = "drink-card-shell";
             if (hero) hero.style.viewTransitionName = "drink-card-media";
         }
@@ -275,7 +277,7 @@ function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageM
             if (card?.isConnected && card.getClientRects().length) {
                 transitionCard = card;
                 card.style.viewTransitionName = "drink-card-shell";
-                const media = card.querySelector(".card-media");
+                const media = card.querySelector(".card-media img") || card.querySelector(".card-media");
                 if (media) media.style.viewTransitionName = "drink-card-media";
             }
         }
@@ -289,14 +291,16 @@ function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageM
                     const target = findSourceCard(closingDrinkId);
                     if (target?.isConnected && target.getClientRects().length) {
                         target.style.viewTransitionName = "drink-card-shell";
-                        const media = target.querySelector(".card-media");
+                        const media = target.querySelector(".card-media img") || target.querySelector(".card-media");
                         if (media) media.style.viewTransitionName = "drink-card-media";
                     }
                 } else {
                     const shell = pageMode
                         ? (detailPage?.querySelector(".detail-panel") || detailPage)
                         : document.querySelector("#modal-backdrop .modal");
-                    const hero = pageMode ? detailPage?.querySelector(".detail-media") : document.querySelector("#modal-backdrop .modal-media");
+                    const hero = pageMode
+                        ? (detailPage?.querySelector(".detail-media img") || detailPage?.querySelector(".detail-media"))
+                        : (document.querySelector("#modal-backdrop .modal-media img") || document.querySelector("#modal-backdrop .modal-media"));
                     if (shell) shell.style.viewTransitionName = "drink-card-shell";
                     if (hero) hero.style.viewTransitionName = "drink-card-media";
                 }
@@ -509,10 +513,32 @@ function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageM
             },
         });
     }
-    function closeModal({ updateHistory = true } = {}) {
-        const dialog = pageMode ? null : document.getElementById("modal-backdrop");
-        if (pageMode ? detailPage.hidden : !dialog.open) return;
-        const closeDom = () => {
+async function closeModal({ updateHistory = true } = {}) {
+    const dialog = pageMode ? null : document.getElementById("modal-backdrop");
+    if (pageMode ? detailPage.hidden : !dialog.open) return;
+
+    const sourceImage = findSourceCard()?.querySelector(".card-media img");
+    if (sourceImage) {
+        sourceImage.loading = "eager";
+        sourceImage.decoding = "sync";
+        if (!sourceImage.hasAttribute("src") && sourceImage.dataset.src) {
+            sourceImage.src = sourceImage.dataset.src;
+            delete sourceImage.dataset.src;
+        }
+        try {
+            await sourceImage.decode();
+        } catch {
+            // Closing should continue if this browser cannot decode the poster.
+        }
+        // Wait for WebKit to composite the decoded bitmap before snapshotting
+        await new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve))
+        );
+    }
+
+    if (pageMode ? detailPage.hidden : !dialog.open) return;
+
+    const closeDom = () => {
         stopChristmasAudio();
         clearMediaPreview();
         if (mediaPlayButton) mediaPlayButton.hidden = true;
@@ -535,9 +561,10 @@ function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageM
         }
         if (modalTrigger?.isConnected) modalTrigger.focus({ preventScroll: true });
         if (updateHistory) onClose();
-        };
-        runViewTransition(closeDom, { closing: true });
-    }
+    };
+
+    runViewTransition(closeDom, { closing: true });
+}
     document
         .getElementById("modal-close")
         .addEventListener("click", closeModal);
