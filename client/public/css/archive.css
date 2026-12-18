@@ -262,6 +262,10 @@ body.archive-page .search-suggestion[aria-selected="true"] {
   }
 }
 
+body.drink-page-active #theme-spotlight {
+    display: none;
+}
+
 .menu .count {
   margin: 0;
   padding: 0;
