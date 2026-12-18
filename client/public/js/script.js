@@ -316,3 +316,26 @@ if (backToTopBtn) {
 
   updateBackToTop();
 }
+
+async function loadAppVersion() {
+  const el = document.getElementById("footer-version");
+  if (!el) return;
+
+  try {
+    const res = await fetch("/version.json");
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!data?.version) return;
+
+    el.textContent = data.version;
+    if (el.tagName === "A" && data.version.startsWith("v")) {
+      el.href = `https://github.com/ErikDalgard/Dalgards-Drinkar/releases/tag/${data.version}`;
+    } else if (el.tagName === "A") {
+      el.removeAttribute("href");
+    }
+  } catch {
+    //ignore error
+  }
+}
+
+loadAppVersion();
