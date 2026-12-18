@@ -296,3 +296,23 @@ export function checkAlcoholFreeSearch(searchTerm, handlers) {
     }
     return true;
 }
+
+const backToTopBtn = document.getElementById("back-to-top");
+
+if (backToTopBtn) {
+  const SCROLL_THRESHOLD = 900;
+
+  const updateBackToTop = () => {
+    const isDetailOpen = document.body.classList.contains("drink-page-active");
+    const shouldShow = !isDetailOpen && window.scrollY > SCROLL_THRESHOLD;
+    backToTopBtn.hidden = false;
+    backToTopBtn.classList.toggle("visible", shouldShow);
+  };
+
+  window.addEventListener("scroll", updateBackToTop, { passive: true });
+  backToTopBtn.addEventListener("click", () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  updateBackToTop();
+}
