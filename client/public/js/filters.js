@@ -406,6 +406,9 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null,
 
     function filterByTheme(theme) {
         selectTheme(theme);
+        if (typeof requestAnimationFrame !== "function" || typeof document === "undefined" || typeof window === "undefined") {
+            return;
+        }
         requestAnimationFrame(() => {
             const resultsTarget = document.querySelector("#active-filters");
             if (!resultsTarget) return;
