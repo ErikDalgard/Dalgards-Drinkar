@@ -97,8 +97,8 @@ jobs:
 
       - name: Write version file (dev)
         working-directory: client
-        run: echo '{"version":"dev-${GITHUB_SHA::7}"}' > version.json
-
+        run: printf '{"version":"dev-%s"}\n' "${GITHUB_SHA::7}" > version.json
+      
       - name: Deploy Frontend (dev)
         working-directory: client
         run: npx --yes wrangler@4.122.0 deploy --env="dev"
@@ -133,7 +133,7 @@ jobs:
 
       - name: Write version file (prod)
         working-directory: client
-        run: echo '{"version":"${{ github.event.release.tag_name }}"}' > version.json
+        run: printf '{"version":"%s"}\n' "${{ github.event.release.tag_name }}" > version.json
 
       - name: Deploy Frontend (prod)
         working-directory: client
