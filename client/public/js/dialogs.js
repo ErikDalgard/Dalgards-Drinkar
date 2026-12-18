@@ -43,7 +43,6 @@ function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageM
     let transitionCard = null;
     let mediaPreview = null;
     let mediaPlayButton = null;
-    let mediaRevealTimer = null;
     let mediaReadyHandler = null;
     let christmasAudio = null;
     let christmasAudioRequest = 0;
@@ -119,10 +118,7 @@ function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageM
             : document.querySelector("#modal-backdrop .detail-media, #modal-backdrop .modal-media");
     }
     function clearMediaPreview() {
-        if (mediaRevealTimer !== null) clearTimeout(mediaRevealTimer);
-        mediaRevealTimer = null;
         if (mediaReadyHandler) {
-            video.removeEventListener("loadedmetadata", mediaReadyHandler);
             video.removeEventListener("loadeddata", mediaReadyHandler);
         }
         mediaReadyHandler = null;
@@ -202,10 +198,7 @@ function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageM
     function revealVideoWhenReady(drinkId) {
         const reveal = () => {
             if (String(currentDrink?.id) !== String(drinkId) || !video.hasAttribute("src")) return;
-            if (mediaRevealTimer !== null) clearTimeout(mediaRevealTimer);
-            mediaRevealTimer = null;
             if (mediaReadyHandler) {
-                video.removeEventListener("loadedmetadata", mediaReadyHandler);
                 video.removeEventListener("loadeddata", mediaReadyHandler);
                 mediaReadyHandler = null;
             }
@@ -214,9 +207,7 @@ function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageM
             mediaPreview = null;
         };
         mediaReadyHandler = reveal;
-        video.addEventListener("loadedmetadata", reveal);
         video.addEventListener("loadeddata", reveal);
-        mediaRevealTimer = setTimeout(reveal, 1200);
     }
     video.addEventListener("play", () => {
         video.controls = true;
@@ -241,7 +232,7 @@ function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageM
     }
 
     
-    function runViewTransition(updateDomFn, { closing = false, onFinished } = {}) {
+    function runViewTransition(updateDomFn, { closing = false, sourceCard=null, onFinished } = {}) {
         const gen = ++transitionGeneration;
         if (viewTransitionRunning) {
             activeTransition?.skipTransition?.();
@@ -262,18 +253,19 @@ function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageM
         if (closing) {
             clearInlineTransitionNames();
             const hero = pageMode
-                ? (detailPage?.querySelector(".detail-media img") || detailPage?.querySelector(".detail-media"))
-                : (document.querySelector("#modal-backdrop .modal-media img") || document.querySelector("#modal-backdrop .modal-media"));
+                ? (detailPage?.querySelector(".detail-media-preview") || detailPage?.querySelector(".detail-media img") || detailPage?.querySelector(".detail-media"))
+                : (document.querySelector("#modal-backdrop .detail-media-preview, #modal-backdrop .modal-media img") || document.querySelector("#modal-backdrop .modal-media"));
             if (hero) hero.style.viewTransitionName = "drink-card-media";
         }
         viewTransitionRunning = true;
         document.documentElement.classList.toggle("vt-closing", closing);
         if (!closing) {
             clearTransitionNames();
-            const card = findSourceCard();
+            const isRecommendation = Boolean(sourceCard);
+            const card = sourceCard || findSourceCard();
             if (card?.isConnected && card.getClientRects().length) {
                 transitionCard = card;
-                card.style.viewTransitionName = "drink-card-shell";
+                if (!isRecommendation) card.style.viewTransitionName = "drink-card-shell";
                 const media = card.querySelector(".card-media img") || card.querySelector(".card-media");
                 if (media) media.style.viewTransitionName = "drink-card-media";
             }
@@ -295,9 +287,9 @@ function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageM
                         ? (detailPage?.querySelector(".detail-panel") || detailPage)
                         : document.querySelector("#modal-backdrop .modal");
                     const hero = pageMode
-                        ? (detailPage?.querySelector(".detail-media img") || detailPage?.querySelector(".detail-media"))
-                        : (document.querySelector("#modal-backdrop .modal-media img") || document.querySelector("#modal-backdrop .modal-media"));
-                    if (shell) shell.style.viewTransitionName = "drink-card-shell";
+                        ? (detailPage?.querySelector(".detail-media-preview") || detailPage?.querySelector(".detail-media img") || detailPage?.querySelector(".detail-media"))
+                        : (document.querySelector("#modal-backdrop .detail-media-preview, #modal-backdrop .modal-media img") || document.querySelector("#modal-backdrop .modal-media"));
+                    if (shell || !sourceCard) shell.style.viewTransitionName = "drink-card-shell";
                     if (hero) hero.style.viewTransitionName = "drink-card-media";
                 }
             });
@@ -310,6 +302,8 @@ function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageM
             onFinished?.();
             return;
         }
+        transition.ready?.catch(() => {});
+        transition.updateCallbackDone?.catch(() => {});
         Promise.resolve(transition?.finished).catch(() => {}).finally(() => {
             if (activeTransition === transition) {
                 clearTransitionNames();
@@ -437,7 +431,7 @@ function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageM
         subscribeFavorites(syncFavoriteButton);
     }
 
-    function openModal(v, excludedRecommendationIds = []) {
+    function openModal(v, excludedRecommendationIds = [], sourceCard = null) {
         const openDom = () => {
         if (currentDrink && String(currentDrink.id) !== String(v.id)) stopChristmasAudio();
         if (favoriteButton) hideFavoriteToast(true);
@@ -447,8 +441,10 @@ function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageM
         syncFavoriteButton();
         const dialog = pageMode ? null : document.getElementById("modal-backdrop");
         if (pageMode) {
-            if (detailPage.hidden) modalTrigger = document.activeElement;
+            if (detailPage.hidden) {
+                modalTrigger = document.activeElement;
             savedGridScrollY = window.scrollY;
+        }
             detailPage.hidden = false;
             document.body.classList.add("drink-page-active");
             document.title = `${v.drink} – Urkällan`;
@@ -460,6 +456,7 @@ function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageM
         setFullscreenVisible();
         resetVideoPlayback();
         video.removeAttribute("src");
+        video.load();
         video.hidden = true;
         video.poster = v.photo ? mediaUrl(v.photo) : "";
         showMediaPreview(video.poster);
@@ -481,11 +478,20 @@ function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageM
         document.getElementById("recipe-block").style.display = hasRecipe ? "block" : "none";
         preparePortionCounters(v);
         renderCurrentRecipe();
-        renderSpiritLinks(v, drinks, (spirit) => {
-            closeModal({ updateHistory: false });
-            onClose();
-            onSpiritSelect(spirit);
-        }, onDrinkSelect, mediaUrl, excludedRecommendationIds);
+        renderSpiritLinks(
+            v,
+            drinks,
+            (spirit) => {
+                closeModal({ updateHistory: false });
+                onClose();
+                onSpiritSelect(spirit);
+            },
+            (recommendation, nextExcludedIds, recCard) => {
+                onDrinkSelect(recommendation, nextExcludedIds, recCard);
+            },
+            mediaUrl,
+            excludedRecommendationIds,
+        );
         if (pageMode) {
             window.scrollTo(0, 0);
             document.getElementById("modal-drink").focus({ preventScroll: true });
@@ -501,6 +507,7 @@ function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageM
         currentDrink = v;
         const openedDrinkId = String(v.id);
         runViewTransition(openDom, {
+            sourceCard,
             onFinished: () => {
                 if (String(currentDrink?.id) !== openedDrinkId) return;
                 if (v.url) {

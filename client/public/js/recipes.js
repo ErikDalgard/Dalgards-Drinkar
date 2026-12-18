@@ -376,7 +376,7 @@ export function renderSpiritLinks(drink, drinks, onSpiritSelect, onDrinkSelect, 
         openButton.className = "card-open";
         openButton.textContent = recommendation.drink;
         openButton.setAttribute("aria-label", `Visa ${recommendation.drink}`);
-        openButton.addEventListener("click", () => onDrinkSelect(recommendation, nextExcludedIds));
+        openButton.addEventListener("click", () => onDrinkSelect(recommendation, nextExcludedIds, card));
         heading.appendChild(openButton);
         body.appendChild(heading);
         card.append(media, body);

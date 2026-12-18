@@ -95,7 +95,7 @@ async function init() {
         (spirit) => drinkNavigation.whenClosed(() => filters.filterBySpirit(spirit)),
         undefined,
         allVideos,
-        (drink, excludedRecommendationIds) => drinkNavigation.open(drink, excludedRecommendationIds),
+        (drink, excludedRecommendationIds, sourceCard) => drinkNavigation.open(drink, excludedRecommendationIds, sourceCard),
     );
     drinkNavigation = createDrinkNavigation(allVideos, drinkPage);
     searchSuggestions = createSearchSuggestions(drinkNavigation.open);

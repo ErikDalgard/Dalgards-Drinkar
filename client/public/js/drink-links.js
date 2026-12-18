@@ -29,16 +29,16 @@ export function createDrinkNavigation(drinks, dialog) {
         if (!notice.hidden) window.location.assign(window.location.pathname);
         else if (currentId !== null) close();
     });
-    function show(drink, excludedRecommendationIds = []) {
+    function show(drink, excludedRecommendationIds = [], sourceCard = null) {
         currentId = String(drink.id);
         fetch(`${API_BASE}/drinks/${encodeURIComponent(currentId)}`).catch((error) => {
             console.error("Kunde inte hämta drink: ", error);
         });
         setNotFound(false);
         resetShareStatus();
-        dialog.open(drink, excludedRecommendationIds);
+        dialog.open(drink, excludedRecommendationIds, sourceCard);
     }
-    function open(drink, excludedRecommendationIds = []) {
+    function open(drink, excludedRecommendationIds = [], sourceCard = null) {
         if (returningToList) return;
         const id = String(drink.id);
         if (currentId === id) return;
@@ -49,7 +49,7 @@ export function createDrinkNavigation(drinks, dialog) {
         } else {
             window.history.replaceState({ ...window.history.state, drinkPageEntry: entryToken }, "", drinkUrl(id));
         }
-        show(drink, excludedRecommendationIds);
+        show(drink, excludedRecommendationIds, sourceCard);
     }
     function close() {
         currentId = null;
