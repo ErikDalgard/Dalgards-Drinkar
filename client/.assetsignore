@@ -6,3 +6,4 @@
 !public/
 !public/**
 !robots.txt
+!version.json
