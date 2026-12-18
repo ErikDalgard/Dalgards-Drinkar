@@ -384,21 +384,24 @@
 <footer class="site-footer">
   <div class="footer-content">
     <div class="footer-text">
-      <section class="footer-contact" aria-labelledby="footer-contact-title">
-        <h2 id="footer-contact-title">Har du idéer?</h2>
-        <p>Skicka gärna ett förslag, en kommentar eller en fråga.</p>
+    <section class="footer-contact" aria-label="Kontakt">
+      <p class="footer-contact-line">
+        Har du idéer?
         <button class="footer-contact-trigger" id="open-contact-dialog" type="button">Skriv till oss</button>
-      </section>
-    </div>
-    <div class="footer-glass-wrap">
-      <img
-        class="footer-glass"
-        src="public/assets/glass.png"
-        alt="Dalgards Drinkars glas"
-      >
-    <a href="admin.html" class="btn btn-secondary footer-admin-link">Admin</a>
+      </p>
+    </section>
     </div>
   </div>
+<nav class="footer-meta" aria-label="Sidinformation">
+  <a href="https://github.com/ErikDalgard/Dalgards-Drinkar/releases/tag/v1.6.0" id="footer-version">v1.6.0</a>
+  <img
+    class="footer-meta-glass"
+    src="public/assets/glass.png"
+    alt=""
+    aria-hidden="true"
+  >
+  <a href="admin.html">Admin</a>
+</nav>
 </footer>
 <dialog class="contact-dialog" id="contact-dialog" aria-labelledby="contact-dialog-title">
   <button class="btn btn-primary contact-dialog-back" id="close-contact-dialog" type="button">Tillbaka</button>
