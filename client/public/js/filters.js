@@ -582,7 +582,7 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null,
         }
     });
 
-    function closeFilterSheet(restoreFocus = true) {
+    function closeFilterSheet(restoreFocus = true, scrollToResults = false) {
         document.getElementById("filter-panel").classList.remove("open");
         closeThemePicker();
         closeSpiritPicker();
@@ -591,10 +591,21 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null,
         if (restoreFocus && isMobileFilterSheet()) {
             document.getElementById("filter-toggle").focus({ preventScroll: true });
         }
+
+        console.log(scrollToResults, isMobileFilterSheet())
+        if (scrollToResults && isMobileFilterSheet()) {
+            requestAnimationFrame(() => {
+                const resultsTarget = document.querySelector("#count");  
+                if (!resultsTarget) return;
+                const headerOffset = 72;
+                const top = resultsTarget.getBoundingClientRect().top + window.scrollY - headerOffset;
+                window.scrollTo({top: Math.max(0, top), behavior: "smooth"});
+            });
+        }
     }
 
     document.getElementById("filter-sheet-close").addEventListener("click", () => closeFilterSheet());
-    document.getElementById("filter-sheet-apply").addEventListener("click", () => closeFilterSheet());
+    document.getElementById("filter-sheet-apply").addEventListener("click", () => closeFilterSheet(false, true));
     document.getElementById("filter-sheet-clear").addEventListener("click", () => resetFilters());
     document.getElementById("filter-backdrop").addEventListener("click", () => closeFilterSheet());
 
