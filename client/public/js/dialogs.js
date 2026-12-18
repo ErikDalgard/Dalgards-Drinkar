@@ -302,6 +302,8 @@ function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageM
             onFinished?.();
             return;
         }
+        transition.ready?.catch(() => {});
+        transition.updateCallbackDone?.catch(() => {});
         Promise.resolve(transition?.finished).catch(() => {}).finally(() => {
             if (activeTransition === transition) {
                 clearTransitionNames();

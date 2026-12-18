@@ -406,9 +406,12 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null,
 
     function filterByTheme(theme) {
         selectTheme(theme);
-        window.scrollTo({
-            top: 0,
-            behavior: "smooth",
+        requestAnimationFrame(() => {
+            const resultsTarget = document.querySelector("#active-filters");
+            if (!resultsTarget) return;
+            const headerOffset = 72;
+            const top = resultsTarget.getBoundingClientRect().top + window.scrollY - headerOffset;
+            window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
         });
     }
 
@@ -592,7 +595,6 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null,
             document.getElementById("filter-toggle").focus({ preventScroll: true });
         }
 
-        console.log(scrollToResults, isMobileFilterSheet())
         if (scrollToResults && isMobileFilterSheet()) {
             requestAnimationFrame(() => {
                 const resultsTarget = document.querySelector("#active-filters");  

@@ -52,7 +52,17 @@ export function makeCard(v, { onOpen, onThemeSelect, loadImage }) {
     const themeButton = card.querySelector(".card-theme");
     if (themeButton) {
         applyThemeColor(card, v.theme);
-        themeButton.addEventListener("click", () => onThemeSelect(v.theme));
+        themeButton.addEventListener("click", () => {
+            onThemeSelect(v.theme);
+            requestAnimationFrame(() => {
+                const resultsTarget = document.querySelector("#active-filters");  
+                if (!resultsTarget) return;
+                const headerOffset = 72;
+                const top = resultsTarget.getBoundingClientRect().top + window.scrollY - headerOffset;
+                window.scrollTo({top: Math.max(0, top), behavior: "smooth"});
+
+            });
+        });
     }
     return card;
 }
