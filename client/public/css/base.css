@@ -669,16 +669,16 @@ header h1:hover {
   align-items: center;
   justify-content: center;
   gap: 0.6rem;
-  font-size: 0.92rem;
+  font-size: 1.2rem;
   color: rgba(255, 248, 239, 0.72);
 }
 
 .footer-meta-glass {
-  height: 1.25rem;
+  height: 2.25rem;
   width: auto;
   opacity: 0.72;
   display: block;
-  transform: translateY(-4px);
+  transform: translateY(-10px);
 }
 
 .footer-meta a {
