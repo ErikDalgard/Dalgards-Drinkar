@@ -2409,3 +2409,46 @@ html.drink-page-loading body .site-footer {
   .dev-banner-copy { text-align: left; }
   .dev-banner-close { right: 8px; }
 }
+
+.back-to-top {
+  position: fixed;
+  right: 1rem;
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  z-index: 40;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(62, 36, 20, 0.9);
+  color: #fff;
+  font-size: 1.25rem;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.back-to-top.visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+/* Hide on desktop and when viewing a drink detail page */
+@media (min-width: 769px) {
+  .back-to-top {
+    display: none;
+  }
+}
+
+body.drink-page-active .back-to-top {
+  opacity: 0;
+  pointer-events: none;
+}

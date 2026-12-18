@@ -595,7 +595,7 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null,
         console.log(scrollToResults, isMobileFilterSheet())
         if (scrollToResults && isMobileFilterSheet()) {
             requestAnimationFrame(() => {
-                const resultsTarget = document.querySelector("#count");  
+                const resultsTarget = document.querySelector("#active-filters");  
                 if (!resultsTarget) return;
                 const headerOffset = 72;
                 const top = resultsTarget.getBoundingClientRect().top + window.scrollY - headerOffset;
