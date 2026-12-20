@@ -1,5 +1,40 @@
 /* Archive styles. Loaded by styles.css. */
 
+.bottom-scroll-confetti {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 10000;
+  pointer-events: none;
+}
+
+.bottom-scroll-egg {
+  position: fixed;
+  z-index: 10001;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  width: min(23rem, calc(100vw - 2rem));
+  padding: 1.25rem 1.4rem;
+  color: #f5ebe0;
+  background: rgba(43, 26, 17, .9);
+  border: 1px solid rgba(200, 154, 103, .55);
+  border-radius: 1rem;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, .28);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.bottom-scroll-egg h2 {
+  margin: 0 1.5rem .5rem 0;
+  color: #fef3c7;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1.35rem;
+  line-height: 1.15;
+}
+  
+.bottom-scroll-egg-close { position: absolute; top: .55rem; right: .7rem; padding: .15rem .35rem; color: #f5ebe0; background: transparent; border: 0; font-size: 1.4rem; cursor: pointer; }
+
 /* Archive search */
 
 body.archive-page {
