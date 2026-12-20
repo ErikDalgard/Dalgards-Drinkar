@@ -235,15 +235,34 @@ body.archive-page .search-suggestion[aria-selected="true"] {
 }
 
 .theme-spotlight[hidden] { display: none; }
-.theme-spotlight-copy { min-width: 0; }
+.theme-spotlight-copy {
+  min-width: 0;
+  display: flex;
+  align-items: center; /* or flex-start if you want it pinned to the top */
+  gap: clamp(0.75rem, 2.5vw, 1.5rem);
+}
+
+.theme-spotlight-emblem {
+  width: clamp(3.5rem, 9vw, 6rem);
+  height: clamp(3.5rem, 9vw, 6rem);
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 248, 239, 0.25);
+}
+
+.theme-spotlight-text {
+  min-width: 0;
+  flex: 1 1 auto;
+}
 .theme-spotlight-title {
-  margin: 0 0 0.65rem;
+  margin: 0 0 0.25rem;
   color: #fef3c7;
   font: 600 clamp(2.1rem, 5vw, 3.25rem)/1 'Cormorant Garamond', Georgia, serif;
 }
 .theme-spotlight-description {
   max-width: 62ch;
-  margin: 0.65rem 0 0;
+  margin: 0.25rem 0 0;
   color: rgba(245, 235, 224, 0.85);
   font: 400 1rem/1.65 "Archivo", sans-serif;
 }
@@ -259,6 +278,65 @@ body.archive-page .search-suggestion[aria-selected="true"] {
   .theme-spotlight-description { 
     font-size: 0.925rem;
     line-height: 1.6;
+  }
+}
+@media (max-width: 640px) {
+  .theme-spotlight-copy {
+    display: block;
+  }
+  .theme-spotlight-title {
+    margin: 0 0 0.5rem;
+    text-align: left;
+  }
+  .theme-spotlight-body::after {
+    content: "";
+    display: table;
+    clear: both;
+  }
+  .theme-spotlight-emblem {
+    float: right;
+    width: 8.75rem;
+    height: 8.75rem;
+    shape-outside: circle(50%);
+    shape-margin: 0.5rem;
+  }
+}
+
+@media (min-width: 641px) {
+  .theme-spotlight-copy {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: clamp(1rem, 2.5vw, 1.5rem);
+    align-items: center;
+  }
+
+  .theme-spotlight-text,
+  .theme-spotlight-body {
+    display: contents;
+  }
+
+  .theme-spotlight-emblem {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: center;
+    float: none;
+    margin: 0;
+    width: 8.75rem;
+    height: 8.75rem;
+  }
+
+  .theme-spotlight-title {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+    margin: 0 0 0.25rem;
+  }
+
+  .theme-spotlight-description {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+    margin: 0;
   }
 }
 

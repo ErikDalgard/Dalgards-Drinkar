@@ -301,6 +301,8 @@ body:has(.admin-wrap:not(.logged-in)) {
   align-items: center;
   gap: 1rem;
   padding: 1.25rem;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .admin-theme-name-field,
@@ -342,6 +344,23 @@ body:has(.admin-wrap:not(.logged-in)) {
   letter-spacing: normal;
   font: 400 0.95rem/1.45 "Archivo", sans-serif;
 }
+
+.admin-theme-icon-field { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; color: var(--text-muted); font: 700 0.72rem "Archivo", sans-serif; letter-spacing: 0.08em; text-transform: uppercase; }
+.admin-theme-icon-field [hidden] { display: none !important; }
+.admin-theme-icon-actions { display: flex; flex-direction: column; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0.5rem; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+.admin-theme-icon-file-wrap { box-sizing: border-box; display: flex; align-items: center; gap: 0.75rem; width: 100%; max-width: 100%; min-width: 0; overflow: hidden; }
+.admin-theme-icon-file-wrap .file-button { flex: 0 0 auto; }
+.admin-theme-icon-file-wrap .file-name { min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-theme-icon-preview { width: 5rem; height: 5rem; border-radius: 50%; object-fit: cover; border: 1px solid rgba(255, 248, 239, 0.25); }
+.admin-theme-icon-preview-wrap { position: relative; display: inline-flex; width: fit-content; flex: 0 0 auto; }
+.admin-theme-icon-remove { position: absolute; top: -0.35rem; right: -0.35rem; z-index: 1; display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; min-height: 2rem; flex-basis: 2rem; padding: 0; border-radius: 50%; background: rgba(41, 19, 4, 0.92); border: 1px solid rgba(255, 248, 239, 0.25); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); }
+.admin-theme-icon-remove[hidden] { display: none; }
+.admin-theme-icon-remove svg { width: 1rem; height: 1rem; }
+.admin-theme-icon-crop { display: block; width: min(220px, 100%); max-width: 100%; height: auto; aspect-ratio: 1; box-sizing: border-box; border-radius: 50%; border: 1px solid var(--border); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.admin-theme-icon-crop:active { cursor: grabbing; }
+.admin-theme-icon-field input[type="range"] { width: min(220px, 100%); max-width: 100%; }
+.admin-theme-icon-actions > .btn { max-width: 100%; white-space: normal; text-align: center; }
+.admin-theme-icon-status { min-height: 1.2em; text-align: center; letter-spacing: normal; text-transform: none; }
 
 .admin-theme-name-field .theme-name {
   width: 100%;

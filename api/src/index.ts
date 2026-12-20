@@ -157,7 +157,7 @@ export default {
     // GET /themes — hämta temakatalogen, även teman utan drinkar
     if (url.pathname === "/themes" && request.method === "GET") {
       const { results } = await env.DB.prepare(
-        `SELECT themes.id, themes.name, themes.color, themes.description, COUNT(drinks.id) AS drink_count
+        `SELECT themes.id, themes.name, themes.color, themes.description, themes.icon_url, COUNT(drinks.id) AS drink_count
          FROM themes LEFT JOIN drinks ON drinks.theme_id = themes.id AND drinks.deleted_at IS NULL
          GROUP BY themes.id ORDER BY themes.position`
       ).all();
@@ -166,6 +166,7 @@ export default {
         name: row.name,
         color: row.color,
         description: row.description,
+        icon_url: row.icon_url,
         drinkCount: row.drink_count,
       })), { headers: corsHeaders });
     }
@@ -261,7 +262,8 @@ export default {
       const hasName = payload !== null && Object.hasOwn(payload, "name");
       const hasColor = payload !== null && Object.hasOwn(payload, "color");
       const hasDescription = payload !== null && Object.hasOwn(payload, "description");
-      if (!hasName && !hasColor && !hasDescription) {
+      const hasIconUrl = payload !== null && Object.hasOwn(payload, "icon_url");
+      if (!hasName && !hasColor && !hasDescription && !hasIconUrl) {
         return Response.json({ error: "Ange ett temanamn, en färg eller en beskrivning." }, { status: 400, headers: corsHeaders });
       }
 
@@ -276,6 +278,11 @@ export default {
       if (hasDescription && description !== null && (typeof description !== "string" || description.length > 500)) {
         return Response.json({ error: "Beskrivningen måste vara högst 500 tecken eller tom." }, { status: 400, headers: corsHeaders });
       }
+      const iconUrl = hasIconUrl ? (payload?.icon_url === null ? null : payload?.icon_url) : undefined;
+      if (hasIconUrl && iconUrl !== null &&
+          (typeof iconUrl !== "string" || !/^themes\/[a-z0-9]+(?:-[a-z0-9]+)*\.webp(?:\?v=\d+)?$/.test(iconUrl))) {
+        return Response.json({ error: "Ogiltig emblemfil." }, { status: 400, headers: corsHeaders });
+      }
       if (hasColor && color !== null &&
           (typeof color !== "string" || !/^#[0-9a-fA-F]{6}$/.test(color))) {
         return Response.json({ error: "Temafärgen måste vara en sexsiffrig hexkod eller null." }, {
@@ -284,7 +291,7 @@ export default {
         });
       }
 
-      const current = await env.DB.prepare("SELECT id FROM themes WHERE id=?").bind(themeMatch[1]).first();
+      const current = await env.DB.prepare("SELECT id, icon_url FROM themes WHERE id=?").bind(themeMatch[1]).first();
       if (!current) {
         return Response.json({ error: "Temat hittades inte." }, { status: 404, headers: corsHeaders });
       }
@@ -296,25 +303,21 @@ export default {
         }
       }
 
-      if (name && hasColor && hasDescription) {
-        await env.DB.prepare("UPDATE themes SET name=?, color=?, description=? WHERE id=?")
-          .bind(name, typeof color === "string" ? color.toLowerCase() : null, description, themeMatch[1]).run();
-      } else if (name && hasColor) {
-        await env.DB.prepare("UPDATE themes SET name=?, color=? WHERE id=?")
-          .bind(name, typeof color === "string" ? color.toLowerCase() : null, themeMatch[1]).run();
-      } else if (name) {
-        await env.DB.prepare("UPDATE themes SET name=? WHERE id=?").bind(name, themeMatch[1]).run();
-      } else if (hasDescription) {
-        await env.DB.prepare("UPDATE themes SET description=? WHERE id=?").bind(description, themeMatch[1]).run();
-      } else {
-        await env.DB.prepare("UPDATE themes SET color=? WHERE id=?")
-          .bind(typeof color === "string" ? color.toLowerCase() : null, themeMatch[1]).run();
+      const assignments: string[] = [];
+      const values: unknown[] = [];
+      if (name) { assignments.push("name=?"); values.push(name); }
+      if (hasColor) { assignments.push("color=?"); values.push(typeof color === "string" ? color.toLowerCase() : null); }
+      if (hasDescription) { assignments.push("description=?"); values.push(description); }
+      if (hasIconUrl) { assignments.push("icon_url=?"); values.push(iconUrl); }
+      if (assignments.length) {
+        await env.DB.prepare(`UPDATE themes SET ${assignments.join(", ")} WHERE id=?`).bind(...values, themeMatch[1]).run();
       }
-
-      if (hasDescription && !(name && hasColor)) {
-        await env.DB.prepare("UPDATE themes SET description=? WHERE id=?").bind(description, themeMatch[1]).run();
+      const previousIconKey = typeof current.icon_url === "string" ? current.icon_url.split("?")[0] : null;
+      const nextIconKey = typeof iconUrl === "string" ? iconUrl.split("?")[0] : null;
+      if (hasIconUrl && previousIconKey && previousIconKey !== nextIconKey) {
+        try { await env.MEDIA.delete(previousIconKey); } catch (error) { console.warn("Failed to clean up previous theme icon", error); }
       }
-      const updated = await env.DB.prepare("SELECT id, name, color, description FROM themes WHERE id=?")
+      const updated = await env.DB.prepare("SELECT id, name, color, description, icon_url FROM themes WHERE id=?")
         .bind(themeMatch[1]).first();
       return Response.json(updated, { headers: corsHeaders });
     }
@@ -323,7 +326,7 @@ export default {
       if (!isAuthorized(request)) {
         return Response.json({ error: "Unauthorized" }, { status: 401, headers: corsHeaders });
       }
-      const existing = await env.DB.prepare("SELECT id FROM themes WHERE id=?").bind(themeMatch[1]).first();
+      const existing = await env.DB.prepare("SELECT id, icon_url FROM themes WHERE id=?").bind(themeMatch[1]).first();
       if (!existing) {
         return Response.json({ error: "Temat hittades inte." }, { status: 404, headers: corsHeaders });
       }
@@ -331,6 +334,9 @@ export default {
         env.DB.prepare("UPDATE drinks SET theme_id=NULL WHERE theme_id=?").bind(themeMatch[1]),
         env.DB.prepare("DELETE FROM themes WHERE id=?").bind(themeMatch[1]),
       ]);
+      if (existing.icon_url) {
+        try { await env.MEDIA.delete(String(existing.icon_url).split("?")[0]); } catch (error) { console.warn("Failed to clean up deleted theme icon", error); }
+      }
       return Response.json({ success: true }, { headers: corsHeaders });
     }
 
@@ -859,6 +865,33 @@ export default {
 
     const filename = url.searchParams.get("filename");
     const date = url.searchParams.get("date");
+
+    if (url.searchParams.get("kind") === "theme-icon") {
+      const slug = url.searchParams.get("slug") || "";
+      const contentType = request.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
+      const length = Number(request.headers.get("Content-Length") || 0);
+      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || contentType !== "image/webp" ||
+          (length && length > 2 * 1024 * 1024) || !request.body) {
+        return Response.json({ error: "Emblemet måste vara en WebP-bild under 2 MB." }, { status: 400, headers: corsHeaders });
+      }
+      const bytes = await new Response(request.body).arrayBuffer();
+      if (bytes.byteLength > 2 * 1024 * 1024 || bytes.byteLength < 12) {
+        return Response.json({ error: "Emblemet måste vara en WebP-bild under 2 MB." }, { status: 400, headers: corsHeaders });
+      }
+      const data = new Uint8Array(bytes);
+      const signature = new TextDecoder().decode(data.slice(0, 4));
+      const format = new TextDecoder().decode(data.slice(8, 12));
+      if (signature !== "RIFF" || format !== "WEBP") {
+        return Response.json({ error: "Filen är inte en giltig WebP-bild." }, { status: 400, headers: corsHeaders });
+      }
+      const key = `themes/${slug}.webp`;
+      await env.MEDIA.put(key, bytes, { httpMetadata: { contentType: "image/webp", cacheControl: "public, max-age=0, must-revalidate" } });
+      const stored = await env.MEDIA.head(key);
+      if (!stored || stored.size !== bytes.byteLength) {
+        return Response.json({ error: "Emblemet kunde inte verifieras efter uppladdning.", key }, { status: 500, headers: corsHeaders });
+      }
+      return Response.json({ key, url: `${key}?v=${Date.now()}` }, { status: 201, headers: corsHeaders });
+    }
 
     if (!filename || !date) {
       return new Response(
