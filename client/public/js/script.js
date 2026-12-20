@@ -230,7 +230,7 @@ function renderThemeSpotlight() {
         }
         emblem.alt = theme.name;
         emblem.src = `${R2_BASE_URL.replace(/\/$/, "")}/${theme.icon_url.replace(/^\//, "")}`;
-        body.prepend(emblem);
+        copy.prepend(emblem);
         copy.classList.remove("no-emblem");
     } else {
         emblem?.remove();

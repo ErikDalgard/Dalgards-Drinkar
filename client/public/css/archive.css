@@ -262,49 +262,49 @@ body.archive-page .search-suggestion[aria-selected="true"] {
   text-wrap: pretty;
 }
 
-@media (max-width: 600px) {
-  .theme-spotlight { margin: 1rem 1rem 0; 
-    align-items: flex-start; 
-    flex-direction: column; 
-    gap: 0.9rem; 
-    padding: 1.25rem 1.35rem;
+@media (max-width: 640px) {
+  .theme-spotlight {
+    margin: 1rem 1rem 0;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.9rem;
+    padding: 1.1rem 1.1rem;
     border-radius: 16px;
   }
-  .theme-spotlight-description { 
-    font-size: 0.925rem;
-    line-height: 1.6;
-  }
-}
-@media (max-width: 640px) {
+
   .theme-spotlight-copy {
     display: block;
   }
 
-  .theme-spotlight-title {
-    margin: 0 0 0.5rem;
-    text-align: left;
-    hyphens: none;
-  }
-
-  .theme-spotlight-body::after {
+  .theme-spotlight-copy::after {
     content: "";
     display: table;
     clear: both;
   }
 
+  .theme-spotlight-title {
+    margin: 0 0 0.45rem;
+    font-size: clamp(1.6rem, 6.2vw, 2.1rem);
+    line-height: 1.1;
+    text-align: left;
+    hyphens: none;
+  }
+
   .theme-spotlight-description {
     margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.55;
     text-wrap: wrap;
   }
 
   .theme-spotlight-emblem {
     float: right;
-    width: 6.5rem;
-    height: 6.5rem;
-    margin: 0 -0.5rem 0.4rem 0.75rem;
+    width: 6rem;
+    height: 6rem;
+    margin: 0 -0.4rem 0.35rem 0.65rem;
     -webkit-shape-outside: circle(50%);
     shape-outside: circle(50%);
-    shape-margin: 0.5rem;
+    shape-margin: 0.35rem;
   }
 }
 
