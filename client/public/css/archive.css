@@ -591,38 +591,42 @@ body.drink-page-active #theme-spotlight {
 
 .card-favorite {
   position: absolute;
-  top: .65rem;
-  right: .65rem;
+  top: .6rem;
+  right: .6rem;
   z-index: 3;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   padding: 0;
-  border: 1px solid rgba(255,248,239,.85);
+  border: 1px solid rgba(255, 248, 239, .28);
   border-radius: 50%;
-  background: rgba(255,248,239,.94);
-  color: var(--accent);
-  box-shadow: 0 2px 9px rgba(30,20,12,.22);
+  background: rgba(38, 23, 11, .45);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: #f5ebe0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .2);
   cursor: pointer;
-  transition: transform .16s ease, background .16s ease, color .16s ease;
+  transition: transform .16s ease, background .16s ease, border-color .16s ease, color .16s ease;
 }
 
 .card-favorite svg {
-  width: 21px;
-  height: 21px;
+  width: 19px;
+  height: 19px;
+  transform: translateY(0.5px);
 }
 
 .card-favorite:hover {
   transform: scale(1.08);
-  background: var(--leaf);
+  background: rgba(38, 23, 11, .72);
+  border-color: rgba(255, 248, 239, .5);
   color: #fff;
 }
 
 .card-favorite.is-favorite {
-  border-color: var(--leaf);
+  border-color: rgba(245, 235, 224, .35);
   background: var(--leaf);
-  color: #fff;
+  color: #f2ece4; 
 }
 
 .card-favorite.is-favorite svg {
