@@ -211,7 +211,7 @@ function renderThemeSpotlight() {
     const title = document.getElementById("theme-spotlight-title");
     const description = document.getElementById("theme-spotlight-description");
     title.textContent = theme.name;
-    description.textContent = theme.description.trim();
+    description.textContent = theme.description.trim().replace(/\s+(\S+)$/, "\u00a0$1");
 
     const copy = document.querySelector(".theme-spotlight-copy");
     let body = copy.querySelector(".theme-spotlight-body");
@@ -222,18 +222,20 @@ function renderThemeSpotlight() {
         body.append(description);
     }
 
-    let emblem = body.querySelector(".theme-spotlight-emblem");
+    let emblem = copy.querySelector(".theme-spotlight-emblem");
     if (theme.icon_url) {
         if (!emblem) {
             emblem = document.createElement("img");
             emblem.className = "theme-spotlight-emblem";
             emblem.alt = "";
-            body.prepend(emblem);
         }
         emblem.alt = theme.name;
         emblem.src = `${R2_BASE_URL.replace(/\/$/, "")}/${theme.icon_url.replace(/^\//, "")}`;
+        copy.prepend(emblem);
+        copy.classList.remove("no-emblem");
     } else {
         emblem?.remove();
+        copy.classList.add("no-emblem");
     }
 }
 function renderLoadMore(totalBatches) {
