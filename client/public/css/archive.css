@@ -301,14 +301,14 @@ body.archive-page .search-suggestion[aria-selected="true"] {
   }
 
   .theme-spotlight-emblem {
-    float: right;
-    width: 7rem;
-    height: 7rem;
-    margin: 0 -0.8rem 0.5rem 0.75rem;
-    -webkit-shape-outside: circle(50%);
-    shape-outside: circle(50%);
-    shape-margin: 0.55rem;
-  }
+      float: right;
+      width: 7rem;
+      height: 7rem;
+      margin: -0.5rem -0.8rem 0.25rem 0.75rem;
+      -webkit-shape-outside: circle(50%);
+      shape-outside: circle(50%);
+      shape-margin: 0.4rem;
+    }
 }
 
 @media (min-width: 641px) {

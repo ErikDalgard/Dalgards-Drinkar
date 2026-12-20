@@ -211,8 +211,7 @@ function renderThemeSpotlight() {
     const title = document.getElementById("theme-spotlight-title");
     const description = document.getElementById("theme-spotlight-description");
     title.textContent = theme.name;
-    description.textContent = theme.description.trim().replace(/\s+(\S+)$/, "\u00a0$1");
-
+    description.textContent = theme.description.trim();
     const copy = document.querySelector(".theme-spotlight-copy");
     let body = copy.querySelector(".theme-spotlight-body");
     if (!body) {
