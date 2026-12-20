@@ -448,11 +448,11 @@ export function createThemeEditor(getKey, getDrinks, onChange, showToast) {
         iconPreview.hidden = false;
         iconPreview.src = previewObjectUrl;
         clearIcon.hidden = false;
-        showToast("Emblemet är klart att sparas.", "info");
+        showToast("Bilden är klar att sparas.", "info");
         resetCropControls();
         updateSaveButton();
       } catch (error) {
-        showToast(error.message || "Kunde inte beskära emblemet.", "error");
+        showToast(error.message || "Kunde inte beskära bilden.", "error");
       } finally {
         uploadIcon.disabled = !cropImage;
       }
@@ -469,7 +469,7 @@ export function createThemeEditor(getKey, getDrinks, onChange, showToast) {
       fileName.textContent = "Ingen fil vald";
       clearIcon.hidden = true;
       resetCropControls({ clearInput: true });
-      showToast("Emblemet tas bort när du sparar.", "info");
+      showToast("Bilden tas bort när du sparar.", "info");
       updateSaveButton();
     });
 

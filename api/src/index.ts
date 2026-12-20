@@ -885,12 +885,12 @@ export default {
       const length = Number(request.headers.get("Content-Length") || 0);
       if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || !format ||
           (length && length > 2 * 1024 * 1024) || !request.body) {
-        return Response.json({ error: "Emblemet måste vara en PNG-, JPEG- eller WebP-bild under 2 MB." }, { status: 400, headers: corsHeaders });
+        return Response.json({ error: "Bilden måste vara en PNG-, JPEG- eller WebP-bild under 2 MB." }, { status: 400, headers: corsHeaders });
       }
       const bytes = await new Response(request.body).arrayBuffer();
       const minimumSize = Math.max(...format.signatures.map((signature) => signature.offset + signature.bytes.length));
       if (bytes.byteLength > 2 * 1024 * 1024 || bytes.byteLength < minimumSize) {
-        return Response.json({ error: "Emblemet måste vara en PNG-, JPEG- eller WebP-bild under 2 MB." }, { status: 400, headers: corsHeaders });
+        return Response.json({ error: "Bilden måste vara en PNG-, JPEG- eller WebP-bild under 2 MB." }, { status: 400, headers: corsHeaders });
       }
       const data = new Uint8Array(bytes);
       const signatureMatches = format.signatures.every(({ offset, bytes: signature }) =>
@@ -902,7 +902,7 @@ export default {
       await env.MEDIA.put(key, bytes, { httpMetadata: { contentType: contentType!, cacheControl: "public, max-age=0, must-revalidate" } });
       const stored = await env.MEDIA.head(key);
       if (!stored || stored.size !== bytes.byteLength) {
-        return Response.json({ error: "Emblemet kunde inte verifieras efter uppladdning.", key }, { status: 500, headers: corsHeaders });
+        return Response.json({ error: "Bilden kunde inte verifieras efter uppladdning.", key }, { status: 500, headers: corsHeaders });
       }
       return Response.json({ key, url: `${key}?v=${Date.now()}` }, { status: 201, headers: corsHeaders });
     }
