@@ -207,8 +207,34 @@ function renderThemeSpotlight() {
     }
     card.hidden = false;
     card.style.setProperty("--spotlight-color", themePickerColor(theme.name));
-    document.getElementById("theme-spotlight-title").textContent = theme.name;
-    document.getElementById("theme-spotlight-description").textContent = theme.description.trim();
+
+    const title = document.getElementById("theme-spotlight-title");
+    const description = document.getElementById("theme-spotlight-description");
+    title.textContent = theme.name;
+    description.textContent = theme.description.trim();
+
+    const copy = document.querySelector(".theme-spotlight-copy");
+    let body = copy.querySelector(".theme-spotlight-body");
+    if (!body) {
+        body = document.createElement("div");
+        body.className = "theme-spotlight-body";
+        title.after(body);
+        body.append(description);
+    }
+
+    let emblem = body.querySelector(".theme-spotlight-emblem");
+    if (theme.icon_url) {
+        if (!emblem) {
+            emblem = document.createElement("img");
+            emblem.className = "theme-spotlight-emblem";
+            emblem.alt = "";
+            body.prepend(emblem);
+        }
+        emblem.alt = theme.name;
+        emblem.src = `${R2_BASE_URL.replace(/\/$/, "")}/${theme.icon_url.replace(/^\//, "")}`;
+    } else {
+        emblem?.remove();
+    }
 }
 function renderLoadMore(totalBatches) {
     const el = document.getElementById("pagination");

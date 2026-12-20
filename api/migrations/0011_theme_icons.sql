@@ -1,0 +1,1 @@
+ALTER TABLE themes ADD COLUMN icon_url TEXT;

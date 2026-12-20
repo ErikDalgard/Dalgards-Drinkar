@@ -204,6 +204,7 @@ export function createThemeEditor(getKey, getDrinks, onChange, showToast) {
         search.value = "";
         searchResults.classList.remove("open");
         render();
+        search.scrollIntoView({ block: "center" });
       });
       const actions = document.createElement("div");
       actions.className = "admin-theme-actions";
@@ -241,6 +242,244 @@ export function createThemeEditor(getKey, getDrinks, onChange, showToast) {
     const descriptionLabel = document.createElement("span");
     descriptionLabel.textContent = "Beskrivning";
     descriptionField.append(descriptionLabel, description);
+    const CROP_SIZE = 512;
+
+    const iconField = document.createElement("div");
+    iconField.className = "admin-theme-icon-field";
+
+    const iconLabel = document.createElement("label");
+    iconLabel.textContent = "Bild";
+
+    const iconInput = document.createElement("input");
+    iconInput.type = "file";
+    iconInput.accept = "image/png,image/jpeg,image/webp";
+    iconInput.className = "file-input-hidden";
+    iconInput.id = `theme-icon-file-${theme.id ?? "new"}`;
+    iconInput.setAttribute("aria-label", `Välj bild för ${theme.name}`);
+    const fileWrap = document.createElement("div");
+    fileWrap.className = "file-input-wrap admin-theme-icon-file-wrap";
+    const fileButton = document.createElement("label");
+    fileButton.className = "btn btn-secondary file-button";
+    fileButton.htmlFor = iconInput.id;
+    fileButton.textContent = "Välj fil";
+    const fileName = document.createElement("span");
+    fileName.className = "file-name";
+    const storedIconFilename = (url) => url ? decodeURIComponent(url.split("?")[0].split("/").pop() || "") : "Ingen fil vald";
+    fileName.textContent = storedIconFilename(theme.icon_url);
+    fileWrap.append(fileButton, fileName);
+
+    const cropCanvas = document.createElement("canvas");
+    cropCanvas.width = CROP_SIZE;
+    cropCanvas.height = CROP_SIZE;
+    cropCanvas.className = "admin-theme-icon-crop";
+    cropCanvas.hidden = true;
+
+    const zoom = document.createElement("input");
+    zoom.type = "range";
+    zoom.min = "1";
+    zoom.max = "3";
+    zoom.step = "0.01";
+    zoom.value = "1";
+    zoom.setAttribute("aria-label", "Zooma emblembeskärning");
+    zoom.hidden = true;
+
+    const iconPreview = document.createElement("img");
+    iconPreview.className = "admin-theme-icon-preview";
+    iconPreview.alt = theme.name;
+    iconPreview.hidden = !theme.icon_url;
+    if (theme.icon_url) {
+      iconPreview.src = `${R2_BASE_URL.replace(/\/$/, "")}/${theme.icon_url.replace(/^\//, "")}`;
+    }
+    iconPreview.onerror = () => {
+      iconPreview.hidden = true;
+      iconPreview.removeAttribute("src");
+    };
+    const iconPreviewWrap = document.createElement("div");
+    iconPreviewWrap.className = "admin-theme-icon-preview-wrap";
+    iconPreviewWrap.append(iconPreview);
+
+    const iconStatus = document.createElement("span");
+    iconStatus.className = "admin-theme-icon-status";
+    iconStatus.setAttribute("role", "status");
+
+    const iconActions = document.createElement("div");
+    iconActions.className = "admin-theme-icon-actions";
+
+    const clearIcon = document.createElement("button");
+    clearIcon.type = "button";
+    clearIcon.className = "admin-theme-drink-remove admin-theme-icon-remove";
+    clearIcon.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg>';
+    clearIcon.title = `Ta bort bilden för ${theme.name}`;
+    clearIcon.setAttribute("aria-label", `Ta bort bilden för ${theme.name}`);
+    clearIcon.hidden = !theme.icon_url;
+    iconPreviewWrap.append(clearIcon);
+
+    const uploadIcon = document.createElement("button");
+    uploadIcon.type = "button";
+    uploadIcon.className = "btn btn-secondary";
+    uploadIcon.textContent = "Beskär";
+    uploadIcon.hidden = true;
+    uploadIcon.disabled = true;
+
+    const cropCtx = cropCanvas.getContext("2d");
+    cropCtx.imageSmoothingEnabled = true;
+    cropCtx.imageSmoothingQuality = "high";
+
+    let cropImage = null;
+    let scale = 1;
+    let offsetX = 0;
+    let offsetY = 0;
+    let pointer = null;
+    let pendingIconBlob = null;
+    let pendingIconClear = false;
+    let previewObjectUrl = null;
+
+    const resetCropControls = ({ clearInput = false } = {}) => {
+      cropImage = null;
+      cropCanvas.hidden = true;
+      zoom.hidden = true;
+      uploadIcon.hidden = true;
+      uploadIcon.disabled = true;
+      if (clearInput) {
+        iconInput.value = "";
+        fileName.textContent = storedIconFilename(pendingIconClear ? null : theme.icon_url);
+      }
+    };
+
+    const drawCrop = () => {
+      if (!cropImage) return;
+      const base = Math.max(
+        CROP_SIZE / cropImage.naturalWidth,
+        CROP_SIZE / cropImage.naturalHeight
+      );
+      const w = cropImage.naturalWidth * base * scale;
+      const h = cropImage.naturalHeight * base * scale;
+
+      offsetX = Math.min(0, Math.max(CROP_SIZE - w, offsetX));
+      offsetY = Math.min(0, Math.max(CROP_SIZE - h, offsetY));
+
+      cropCtx.clearRect(0, 0, CROP_SIZE, CROP_SIZE);
+      cropCtx.drawImage(cropImage, offsetX, offsetY, w, h);
+    };
+
+    iconInput.addEventListener("change", () => {
+      const file = iconInput.files?.[0];
+      iconStatus.textContent = "";
+      uploadIcon.disabled = true;
+
+      if (!file) {
+        resetCropControls({ clearInput: true });
+        iconStatus.textContent = "";
+        return;
+      }
+
+      if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 10 * 1024 * 1024) {
+        iconStatus.textContent = "Välj PNG, JPEG eller WebP under 10 MB.";
+        resetCropControls({ clearInput: true });
+        return;
+      }
+
+      fileName.textContent = file.name;
+
+      const image = new Image();
+      image.onload = () => {
+        cropImage = image;
+        scale = 1;
+        zoom.value = "1";
+
+        const base = Math.max(CROP_SIZE / image.width, CROP_SIZE / image.height);
+        offsetX = (CROP_SIZE - image.width * base) / 2;
+        offsetY = (CROP_SIZE - image.height * base) / 2;
+
+        cropCanvas.hidden = false;
+        zoom.hidden = false;
+        uploadIcon.hidden = false;
+        uploadIcon.disabled = false;
+
+        drawCrop();
+        URL.revokeObjectURL(image.src);
+      };
+
+      image.onerror = () => {
+        iconStatus.textContent = "Kunde inte läsa bilden.";
+        resetCropControls({ clearInput: true });
+      };
+
+      image.src = URL.createObjectURL(file);
+    });
+
+    zoom.addEventListener("input", () => {
+      scale = Number(zoom.value);
+      drawCrop();
+    });
+
+    cropCanvas.addEventListener("pointerdown", (event) => {
+      pointer = { x: event.clientX, y: event.clientY };
+      cropCanvas.setPointerCapture(event.pointerId);
+    });
+
+    cropCanvas.addEventListener("pointermove", (event) => {
+      if (!pointer) return;
+      const ratio = CROP_SIZE / cropCanvas.getBoundingClientRect().width;
+      offsetX += (event.clientX - pointer.x) * ratio;
+      offsetY += (event.clientY - pointer.y) * ratio;
+      pointer = { x: event.clientX, y: event.clientY };
+      drawCrop();
+    });
+
+    cropCanvas.addEventListener("pointerup", () => {
+      pointer = null;
+    });
+    cropCanvas.addEventListener("pointercancel", () => {
+      pointer = null;
+    });
+
+    uploadIcon.addEventListener("click", async () => {
+      if (!cropImage || busy) return;
+      uploadIcon.disabled = true;
+      iconStatus.textContent = "Beskär emblemet och spara ändringen med Spara.";
+
+      try {
+        const blob = await new Promise((resolve) =>
+          cropCanvas.toBlob(resolve, "image/webp", 0.92)
+        );
+        if (!blob) throw new Error("Kunde inte skapa WebP-bilden.");
+
+        pendingIconBlob = blob;
+        pendingIconClear = false;
+        if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+        previewObjectUrl = URL.createObjectURL(blob);
+        iconPreview.removeAttribute("src");
+        iconPreview.hidden = false;
+        iconPreview.src = previewObjectUrl;
+        clearIcon.hidden = false;
+        iconStatus.textContent = "Bilden är klart att sparas.";
+        resetCropControls();
+        updateSaveButton();
+      } catch (error) {
+        iconStatus.textContent = error.message || "Kunde inte beskära bilden.";
+      } finally {
+        uploadIcon.disabled = !cropImage;
+      }
+    });
+
+    clearIcon.addEventListener("click", () => {
+      if (busy) return;
+      pendingIconBlob = null;
+      pendingIconClear = true;
+      if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+      previewObjectUrl = null;
+      iconPreview.removeAttribute("src");
+      iconPreview.hidden = true;
+      fileName.textContent = "Ingen fil vald";
+      clearIcon.hidden = true;
+      resetCropControls({ clearInput: true });
+      iconStatus.textContent = "Bilden tas bort när du sparar.";
+      updateSaveButton();
+    });
+
+    iconActions.append(fileWrap, zoom, uploadIcon);
+    iconField.append(iconLabel, iconInput, iconPreviewWrap, cropCanvas, iconActions, iconStatus);
 
     const colorField = document.createElement("div");
     colorField.className = "admin-theme-color-field";
@@ -298,9 +537,10 @@ export function createThemeEditor(getKey, getDrinks, onChange, showToast) {
       const nameChanged = !creating && name.value.trim() !== theme.name;
       const colorChanged = !creating && selectedColor !== (theme.color || null);
       const descriptionChanged = !creating && description.value.trim() !== (theme.description || "");
+      const iconChanged = pendingIconBlob !== null || pendingIconClear;
       const canSave = creating
         ? Boolean(name.value.trim())
-        : (nameChanged || colorChanged || descriptionChanged) && Boolean(name.value.trim());
+        : (nameChanged || colorChanged || descriptionChanged || iconChanged) && Boolean(name.value.trim());
       save.disabled = !canSave;
       colorPicker.title = "Välj temafärg";
       save.classList.toggle("btn-primary", canSave);
@@ -313,11 +553,20 @@ export function createThemeEditor(getKey, getDrinks, onChange, showToast) {
     name.addEventListener("input", updateSaveButton);
     description.addEventListener("input", updateSaveButton);
     updateSaveButton();
-    save.addEventListener("click", () => {
+    save.addEventListener("click", async () => {
       if (creating) {
         createTheme(theme, name.value);
       } else {
-        update(theme, name.value, selectedColor, description.value);
+        const saved = await update(theme, name.value, selectedColor, description.value, {
+          pendingIconBlob,
+          pendingIconClear,
+        });
+        if (saved) {
+          pendingIconBlob = null;
+          pendingIconClear = false;
+          if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+          previewObjectUrl = null;
+        }
       }
     });
     const actions = document.createElement("div");
@@ -332,7 +581,7 @@ export function createThemeEditor(getKey, getDrinks, onChange, showToast) {
       remove.addEventListener("click", () => removeTheme(theme));
       actions.append(remove);
     }
-    row.append(nameField, descriptionField, colorField, count, actions);
+    row.append(nameField, descriptionField, iconField, colorField, count, actions);
     return row;
   }
 
@@ -396,6 +645,14 @@ export function createThemeEditor(getKey, getDrinks, onChange, showToast) {
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const data = await response.json();
+    if (method === "PUT" && body && Object.hasOwn(body, "icon_url")) {
+      console.log("[theme-icon] Theme update response:", {
+        path,
+        status: response.status,
+        ok: response.ok,
+        data,
+      });
+    }
     if (!response.ok) {
       throw new Error(response.status === 401
         ? "Logga in igen för att ändra teman."
@@ -404,20 +661,59 @@ export function createThemeEditor(getKey, getDrinks, onChange, showToast) {
     return data;
   }
 
-  async function update(theme, value, color, description) {
+  async function update(theme, value, color, description, iconChanges = {}) {
     if (busy) return;
     busy = true;
     setStatus("Sparar…");
     try {
-      await send(`/themes/${theme.id}`, "PUT", { name: value, color, description });
+      const payload = { name: value, color, description };
+      if (iconChanges.pendingIconClear) {
+        payload.icon_url = null;
+      } else if (iconChanges.pendingIconBlob) {
+        const baseSlug = value.trim().normalize("NFKD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "") || "theme";
+        const slug = `${baseSlug}-${theme.id}`;
+        const uploadUrl = `${API_BASE}/upload?kind=theme-icon&slug=${encodeURIComponent(slug)}&filename=icon.webp&date=2000-01-01`;
+        console.log("[theme-icon] Uploading:", {
+          slug,
+          uploadUrl,
+          blobSize: iconChanges.pendingIconBlob.size,
+          blobType: iconChanges.pendingIconBlob.type,
+        });
+        const response = await fetch(uploadUrl, {
+          method: "POST",
+          headers: {
+            "X-Admin-Key": getKey(),
+            "Content-Type": "image/webp",
+          },
+          body: iconChanges.pendingIconBlob,
+        });
+        const data = await response.json();
+        console.log("[theme-icon] Upload response:", {
+          status: response.status,
+          ok: response.ok,
+          data,
+        });
+        if (!response.ok) throw new Error(data.error || "Uppladdningen misslyckades.");
+        if (!data.key || typeof data.url !== "string" || data.url.split("?")[0] !== data.key) {
+          throw new Error("Servern kunde inte bekräfta R2-nyckeln. Kontrollera att API:t är uppdaterat.");
+        }
+        payload.icon_url = data.url;
+      }
+      await send(`/themes/${theme.id}`, "PUT", payload);
       editingThemeId = null;
       editingThemeDraft = null;
       selectedThemeKey = null;
       await reload();
       setStatus("");
       showToast("Temat har sparats!", "success");
+      return true;
     } catch (error) {
       setStatus(error.message || "Kunde inte spara temat.", true);
+      return false;
     } finally {
       busy = false;
     }
