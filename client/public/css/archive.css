@@ -265,6 +265,7 @@ body.archive-page .search-suggestion[aria-selected="true"] {
   margin: 0.25rem 0 0;
   color: rgba(245, 235, 224, 0.85);
   font: 400 1rem/1.65 "Archivo", sans-serif;
+  text-wrap: pretty;
 }
 
 @media (max-width: 600px) {
@@ -295,9 +296,11 @@ body.archive-page .search-suggestion[aria-selected="true"] {
   }
   .theme-spotlight-emblem {
     float: right;
-    width: 8.75rem;
-    height: 8.75rem;
+    width: 7rem;
+    height: 7rem;
     shape-outside: circle(50%);
+    margin-right: -0.8rem;
+    margin-top: -3rem;
     shape-margin: 0.5rem;
   }
 }
