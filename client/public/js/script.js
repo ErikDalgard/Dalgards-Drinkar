@@ -25,6 +25,7 @@ let analyticsTimer = null;
 let themeCatalog = [];
 let initialRenderComplete = false;
 let cardImageObserver = null;
+let bottomEggObserver = null;
 function reportPageView() {
     fetch(`${API_BASE}/analytics/event`, {
         method: "POST",
@@ -190,12 +191,101 @@ function render() {
         document.getElementById("empty-reset").textContent = "Rensa filter";
     }
     renderLoadMore(totalBatches);
+    updateBottomScrollEgg();
     if (!initialRenderComplete) {
         initialRenderComplete = true;
         if (document.documentElement.classList.contains("is-standalone")) {
             document.dispatchEvent(new Event("app:initial-render"));
         }
     }
+}
+function updateBottomScrollEgg() {
+    bottomEggObserver?.disconnect();
+    bottomEggObserver = null;
+    const footer = document.querySelector(".site-footer");
+    const state = filters.getState();
+    const noFilters = !state.theme && !state.category && !state.favoritesOnly && !state.spirits.length && !state.tastes.length && !state.search.trim() && !state.dateFrom && !state.dateTo;
+    const renderedCount = document.querySelectorAll("#grid .card").length;
+    const allRendered = allVideos.length >= PAGE_SIZE && renderedCount === allVideos.length && !document.querySelector("#pagination .load-more");
+    if (!footer || !noFilters || !allRendered || sessionStorage.getItem("bottom-scroll-egg-shown")) return;
+    bottomEggObserver = new IntersectionObserver((entries, observer) => {
+        if (!entries.some(entry => entry.isIntersecting) || sessionStorage.getItem("bottom-scroll-egg-shown")) return;
+        sessionStorage.setItem("bottom-scroll-egg-shown", "1");
+        observer.disconnect();
+        bottomEggObserver = null;
+        showBottomScrollEgg(allVideos.length);
+    }, { threshold: 0.25 });
+    bottomEggObserver.observe(footer);
+}
+function showBottomScrollEgg(totalCount) {
+    const toast = document.createElement("section");
+    toast.className = "bottom-scroll-egg";
+    toast.setAttribute("role", "dialog");
+    toast.setAttribute("aria-labelledby", "bottom-scroll-egg-title");
+    toast.innerHTML = `
+    <button type="button" class="bottom-scroll-egg-close" aria-label="Stäng">×</button>
+    <h2 id="bottom-scroll-egg-title">
+        Snyggt, du skrollade faktiskt igenom alla våra ${Number(totalCount)} drinkar!
+    </h2>
+    <p>Vilken drink saknade du?</p>
+    <button type="button" class="btn btn-primary bottom-scroll-egg-cta">Skicka förslag</button>
+    `;
+    toast.querySelector("h2").textContent = `Snyggt, du skrollade faktiskt igenom alla våra ${totalCount} drinkar!`;
+    const close = () => toast.remove();
+    toast.querySelector(".bottom-scroll-egg-close").addEventListener("click", close);
+    toast.querySelector(".bottom-scroll-egg-cta").addEventListener("click", () => {
+        close();
+        const message = document.getElementById("contact-message");
+        if (message && !message.value) message.placeholder = "Vilken drink saknade du?";
+        document.getElementById("contact-dialog")?.showModal();
+    });
+    document.body.appendChild(toast);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const canvas = document.createElement("canvas");
+    canvas.className = "bottom-scroll-confetti";
+    canvas.setAttribute("aria-hidden", "true");
+    document.body.appendChild(canvas);
+    const ctx = canvas.getContext("2d");
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr;
+    ctx.scale(dpr, dpr);
+    const colors = ["#c89a67", "#fef3c7", "#6b7654", "#8b6b4a", "#f5ebe0"];
+        const bits = Array.from({ length: 140 }, () => ({
+            x: Math.random() * innerWidth,
+            y: -Math.random() * innerHeight * 1.1,
+            vy: 1.6 + Math.random() * 2.4,
+            vx: (Math.random() - .5) * 1.8,
+            size: 3 + Math.random() * 4.5,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            angle: Math.random() * 6,
+            spin: (Math.random() - .5) * .12
+        }));
+
+        const started = performance.now();
+        const duration = 5000; 
+    function frame(now) {
+        const elapsed = now - started;
+        ctx.clearRect(0, 0, innerWidth, innerHeight);
+        ctx.globalAlpha = elapsed > duration - 900
+            ? Math.max(0, (duration - elapsed) / 900)
+            : 1;
+
+        bits.forEach(bit => {
+            bit.x += bit.vx;
+            bit.y += bit.vy;
+            bit.angle += bit.spin;
+            ctx.save();
+            ctx.translate(bit.x, bit.y);
+            ctx.rotate(bit.angle);
+            ctx.fillStyle = bit.color;
+            ctx.fillRect(-bit.size / 2, -bit.size / 2, bit.size, bit.size * 1.5);
+            ctx.restore();
+        });
+
+        if (elapsed < duration) requestAnimationFrame(frame);
+        else canvas.remove();
+    }
+    requestAnimationFrame(frame);
 }
 function renderThemeSpotlight() {
     const card = document.getElementById("theme-spotlight");
