@@ -204,6 +204,7 @@ export function createThemeEditor(getKey, getDrinks, onChange, showToast) {
         search.value = "";
         searchResults.classList.remove("open");
         render();
+        search.scrollIntoView({ block: "center" });
       });
       const actions = document.createElement("div");
       actions.className = "admin-theme-actions";
