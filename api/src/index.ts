@@ -280,7 +280,7 @@ export default {
       }
       const iconUrl = hasIconUrl ? (payload?.icon_url === null ? null : payload?.icon_url) : undefined;
       if (hasIconUrl && iconUrl !== null &&
-          (typeof iconUrl !== "string" || !/^themes\/[a-z0-9]+(?:-[a-z0-9]+)*\.webp(?:\?v=\d+)?$/.test(iconUrl))) {
+          (typeof iconUrl !== "string" || !/^themes\/[a-z0-9]+(?:-[a-z0-9]+)*\.(?:webp|png|jpg)(?:\?v=\d+)?$/.test(iconUrl))) {
         return Response.json({ error: "Ogiltig emblemfil." }, { status: 400, headers: corsHeaders });
       }
       if (hasColor && color !== null &&
@@ -869,23 +869,37 @@ export default {
     if (url.searchParams.get("kind") === "theme-icon") {
       const slug = url.searchParams.get("slug") || "";
       const contentType = request.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
+      const formats: Record<string, { extension: string; signatures: Array<{ offset: number; bytes: number[] }> }> = {
+        "image/webp": { extension: "webp", signatures: [
+          { offset: 0, bytes: [0x52, 0x49, 0x46, 0x46] },
+          { offset: 8, bytes: [0x57, 0x45, 0x42, 0x50] },
+        ] },
+        "image/png": { extension: "png", signatures: [
+          { offset: 0, bytes: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] },
+        ] },
+        "image/jpeg": { extension: "jpg", signatures: [
+          { offset: 0, bytes: [0xff, 0xd8, 0xff] },
+        ] },
+      };
+      const format = contentType ? formats[contentType] : undefined;
       const length = Number(request.headers.get("Content-Length") || 0);
-      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || contentType !== "image/webp" ||
+      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || !format ||
           (length && length > 2 * 1024 * 1024) || !request.body) {
-        return Response.json({ error: "Emblemet måste vara en WebP-bild under 2 MB." }, { status: 400, headers: corsHeaders });
+        return Response.json({ error: "Emblemet måste vara en PNG-, JPEG- eller WebP-bild under 2 MB." }, { status: 400, headers: corsHeaders });
       }
       const bytes = await new Response(request.body).arrayBuffer();
-      if (bytes.byteLength > 2 * 1024 * 1024 || bytes.byteLength < 12) {
-        return Response.json({ error: "Emblemet måste vara en WebP-bild under 2 MB." }, { status: 400, headers: corsHeaders });
+      const minimumSize = Math.max(...format.signatures.map((signature) => signature.offset + signature.bytes.length));
+      if (bytes.byteLength > 2 * 1024 * 1024 || bytes.byteLength < minimumSize) {
+        return Response.json({ error: "Emblemet måste vara en PNG-, JPEG- eller WebP-bild under 2 MB." }, { status: 400, headers: corsHeaders });
       }
       const data = new Uint8Array(bytes);
-      const signature = new TextDecoder().decode(data.slice(0, 4));
-      const format = new TextDecoder().decode(data.slice(8, 12));
-      if (signature !== "RIFF" || format !== "WEBP") {
-        return Response.json({ error: "Filen är inte en giltig WebP-bild." }, { status: 400, headers: corsHeaders });
+      const signatureMatches = format.signatures.every(({ offset, bytes: signature }) =>
+        signature.every((byte, index) => data[offset + index] === byte));
+      if (!signatureMatches) {
+        return Response.json({ error: "Filtypen matchar inte bildens innehåll." }, { status: 400, headers: corsHeaders });
       }
-      const key = `themes/${slug}.webp`;
-      await env.MEDIA.put(key, bytes, { httpMetadata: { contentType: "image/webp", cacheControl: "public, max-age=0, must-revalidate" } });
+      const key = `themes/${slug}.${format.extension}`;
+      await env.MEDIA.put(key, bytes, { httpMetadata: { contentType: contentType!, cacheControl: "public, max-age=0, must-revalidate" } });
       const stored = await env.MEDIA.head(key);
       if (!stored || stored.size !== bytes.byteLength) {
         return Response.json({ error: "Emblemet kunde inte verifieras efter uppladdning.", key }, { status: 500, headers: corsHeaders });

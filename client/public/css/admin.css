@@ -360,7 +360,6 @@ body:has(.admin-wrap:not(.logged-in)) {
 .admin-theme-icon-crop:active { cursor: grabbing; }
 .admin-theme-icon-field input[type="range"] { width: min(220px, 100%); max-width: 100%; }
 .admin-theme-icon-actions > .btn { max-width: 100%; white-space: normal; text-align: center; }
-.admin-theme-icon-status { min-height: 1.2em; text-align: center; letter-spacing: normal; text-transform: none; }
 
 .admin-theme-name-field .theme-name {
   width: 100%;
@@ -825,6 +824,12 @@ body:has(.admin-wrap:not(.logged-in)) {
   background: #2f5c3f;
   color: #eafaf0;
   border: 1px solid #4a8a63;
+}
+
+.toast.info {
+  background: #3b2a20;
+  color: #fff8ef;
+  border: 1px solid #879b72;
 }
 
 .toast.error {
