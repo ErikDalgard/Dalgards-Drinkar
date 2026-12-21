@@ -392,7 +392,7 @@ export function triggerAlcoholFreeEasterEgg({ onPourStrong, onReset } = {}) {
     });
     window.addEventListener("keydown", onKeyDown);
 
-    backdrop.querySelector("[data-pour]").focus();
+    backdrop.querySelector("[data-sober]")?.focus();
 }
 
 export function checkAlcoholFreeSearch(searchTerm, handlers) {
