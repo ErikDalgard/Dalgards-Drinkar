@@ -223,14 +223,12 @@ function showBottomScrollEgg(totalCount) {
     toast.setAttribute("role", "dialog");
     toast.setAttribute("aria-labelledby", "bottom-scroll-egg-title");
     toast.innerHTML = `
-    <button type="button" class="bottom-scroll-egg-close" aria-label="Stäng">×</button>
-    <h2 id="bottom-scroll-egg-title">
-        Snyggt, du skrollade faktiskt igenom alla våra ${Number(totalCount)} drinkar!
-    </h2>
-    <p>Vilken drink saknade du?</p>
-    <button type="button" class="btn btn-primary bottom-scroll-egg-cta">Skicka förslag</button>
+        <button type="button" class="bottom-scroll-egg-close" aria-label="Stäng">×</button>
+        <h2 id="bottom-scroll-egg-title">Du klarade alla ${Number(totalCount)} drinkar!</h2>
+        <p>Snyggt! Men vilken drink saknade du?</p>
+        <button type="button" class="btn btn-primary bottom-scroll-egg-cta">Skicka förslag</button>
     `;
-    toast.querySelector("h2").textContent = `Snyggt, du skrollade faktiskt igenom alla våra ${totalCount} drinkar!`;
+
     const close = () => toast.remove();
     toast.querySelector(".bottom-scroll-egg-close").addEventListener("click", close);
     toast.querySelector(".bottom-scroll-egg-cta").addEventListener("click", () => {
@@ -367,9 +365,6 @@ export function triggerAlcoholFreeEasterEgg({ onPourStrong, onReset } = {}) {
                 Urkällan tappade precis balansen.
             </p>
             <div class="af-egg-actions">
-                <button type="button" class="btn btn-primary" data-pour>
-                    Förlåt, ge mig något spännande! 
-                </button>
                 <button type="button" class="btn btn-secondary" data-sober>
                     Tillbaka
                 </button>
@@ -391,7 +386,6 @@ export function triggerAlcoholFreeEasterEgg({ onPourStrong, onReset } = {}) {
         }
     }
 
-    backdrop.querySelector("[data-pour]").addEventListener("click", () => close(onPourStrong));
     backdrop.querySelector("[data-sober]").addEventListener("click", () => close(onReset));
     backdrop.addEventListener("click", (event) => {
         if (event.target === backdrop) close(onReset);
