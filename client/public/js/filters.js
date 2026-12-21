@@ -6,12 +6,16 @@ import { isFavorite, subscribeFavorites } from "./favorites.js";
 export const ENABLE_CATEGORY_FILTER = true;
 
 export function createFilters(themes, onChange, videos = [], onAnalytics = null, categories = []) {
-    const searchIndex = new Map(
-        videos.map((v) => [
-            v.id,
-            `${v.drink ?? ""} ${v.note ?? ""} ${v.theme ?? ""} ${v.date ?? ""} ${v.ingredients ?? ""} ${v.steps ?? ""}`.toLowerCase(),
-        ])
-    );
+    const searchIndex = new WeakMap();
+
+    function getSearchText(v) {
+        let text = searchIndex.get(v);
+        if (text === undefined) {
+            text = `${v.drink ?? ""} ${v.note ?? ""} ${v.theme ?? ""} ${v.date ?? ""} ${v.ingredients ?? ""} ${v.steps ?? ""}`.toLowerCase();
+            searchIndex.set(v, text);
+        }
+        return text;
+    }
 
     let selectedCategory = "";
     document.getElementById("category-filter-group").hidden = false;
@@ -728,7 +732,7 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null,
             matchesTasteFilters(v.taste, selectedTastes) &&
             (!dateFrom || v.date >= dateFrom) &&
             (!dateTo || v.date <= dateTo) &&
-            (!q || (searchIndex.get(v.id) ?? "").includes(q))
+            ((!q || getSearchText(v).includes(q)))
         );
     }
 
