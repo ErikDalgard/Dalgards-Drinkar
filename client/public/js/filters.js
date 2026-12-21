@@ -6,15 +6,19 @@ import { isFavorite, subscribeFavorites } from "./favorites.js";
 export const ENABLE_CATEGORY_FILTER = true;
 
 export function createFilters(themes, onChange, videos = [], onAnalytics = null, categories = []) {
-    const categoryEnabled = ENABLE_CATEGORY_FILTER || new URLSearchParams(globalThis.window?.location?.search || "").get("categories") === "1";
+    const searchIndex = new Map(
+        videos.map((v) => [
+            v.id,
+            `${v.drink ?? ""} ${v.note ?? ""} ${v.theme ?? ""} ${v.date ?? ""} ${v.ingredients ?? ""} ${v.steps ?? ""}`.toLowerCase(),
+        ])
+    );
+
     let selectedCategory = "";
-    if (categoryEnabled) {
-        document.getElementById("category-filter-group").hidden = false;
-        document.getElementById("date-picker-group").hidden = false;
-        const dateRange = document.getElementById("date-range-filter");
-        dateRange.hidden = false;
-        document.getElementById("date-picker-input-slot").append(dateRange);
-    }
+    document.getElementById("category-filter-group").hidden = false;
+    document.getElementById("date-picker-group").hidden = false;
+    const dateRange = document.getElementById("date-range-filter");
+    dateRange.hidden = false;
+    document.getElementById("date-picker-input-slot").append(dateRange);
     let selectedTheme = "";
     let favoritesOnly = false;
     const selectedSpirits = new Set();
@@ -126,21 +130,20 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null,
         updateSpiritLabel();
         updateSpiritChipStyles();
         document.getElementById("theme-picker-label").textContent = selectedTheme || "Alla teman";
-        if (categoryEnabled) {
-            updateCategoryLabel();
-            const from = document.getElementById("date-from").value;
-            const to = document.getElementById("date-to").value;
-            const fmt = (value) => formatDrinkDate(value).replace(/^0/, "");
-            document.getElementById("date-picker-label").textContent = from && to
-                ? `${fmt(from)} – ${fmt(to)}` : from ? `Från ${fmt(from)}` : to ? `Till ${fmt(to)}` : "Alla datum";
-        }
+        updateCategoryLabel();
+        const from = document.getElementById("date-from").value;
+        const to = document.getElementById("date-to").value;
+        const fmt = (value) => formatDrinkDate(value).replace(/^0/, "");
+        document.getElementById("date-picker-label").textContent = from && to
+            ? `${fmt(from)} – ${fmt(to)}` : from ? `Från ${fmt(from)}` : to ? `Till ${fmt(to)}` : "Alla datum";
         document.querySelectorAll("#theme-chip-list .theme-chip").forEach((chip) => {
             const active = chip.dataset.theme === (selectedTheme || "__all__");
             chip.classList.toggle("active", active);
             chip.setAttribute("aria-pressed", String(active));
         });
         renderActiveFilters();
-        updateResultCount();
+        const resultCount = apply(videos).length;
+        updateResultCount(resultCount);
         onChange();
         onAnalytics?.({
             theme: selectedTheme,
@@ -148,12 +151,11 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null,
             spirits: [...selectedSpirits],
             tastes: [...selectedTastes],
             search: document.getElementById("search").value,
-            resultCount: apply(videos).length,
+            resultCount,
         });
     }
 
-    function updateResultCount() {
-        const count = apply(videos).length;
+    function updateResultCount(count = apply(videos).length) {
         applyButton.textContent = count === 1 ? "Visa 1 drink" : `Visa ${count} drinkar`;
     }
 
@@ -347,7 +349,6 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null,
     }
     function closeCategoryPicker() { if (!categoryPanel) return; closePickerPanel(categoryPanel, categoryToggle); }
     function closeDatePicker() { if (!datePanel) return; closePickerPanel(datePanel, dateToggle); }
-    if (categoryEnabled) {
       const list = document.getElementById("category-chip-list");
       [...categories].forEach((category) => {
         const chip = document.createElement("button");
@@ -366,7 +367,7 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null,
       categoryToggle.addEventListener("click",()=>categoryPanel.hidden ? openPicker(categoryPanel, categoryToggle) : closeCategoryPicker());
       datePanel=document.getElementById("date-picker-panel"); dateToggle=document.getElementById("date-picker-toggle");
       dateToggle.addEventListener("click",()=>datePanel.hidden ? openPicker(datePanel, dateToggle) : closeDatePicker());
-    }
+    
 
     // ============================================
     // Theme Selection & Picker
@@ -557,9 +558,15 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null,
     });
 
     // Search, sorting & modal
-    document.getElementById("search").addEventListener("input", () => {
-        notifyChange();
-    });
+    let searchDebounceTimer = null;
+    document.getElementById("search").addEventListener("input", (event)=>{
+        clearTimeout(searchDebounceTimer);
+        if(!event.target.value.trim()){
+            notifyChange();
+            return;
+        }
+        searchDebounceTimer = setTimeout(notifyChange, 120);
+    })
 
     document.getElementById("sort-order").addEventListener("change", () => {
         notifyChange();
@@ -688,7 +695,7 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null,
 
     function setState(state) {
         selectedTheme = themes.includes(state.theme) ? state.theme : "";
-        selectedCategory = categoryEnabled && categories.some(c => c.name === state.category) ? state.category : "";
+        selectedCategory = categories.some(c => c.name === state.category) ? state.category : "";
         favoritesOnly = state.favoritesOnly === true;
         selectedSpirits.clear();
         (state.spirits || []).filter((spirit) => SPIRITS.includes(spirit)).forEach((spirit) => selectedSpirits.add(spirit));
@@ -704,28 +711,32 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null,
     function apply(videos) {
         const q = document.getElementById("search").value.toLowerCase();
         const theme = selectedTheme;
-        const category = selectedCategory;
+        const categoryId = selectedCategory
+            ? Number(categories.find((c) => c.name === selectedCategory)?.id)
+            : null;
+        const spirits = [...selectedSpirits];
         const dateFrom = document.getElementById("date-from").value;
         const dateTo = document.getElementById("date-to").value;
-        return videos.filter((v) => (!theme || v.theme === theme) && (!category || Number(v.category_id ?? v.categoryId) === Number(categories.find(c=>c.name===category)?.id)) &&
+
+        return videos.filter((v) =>
+            (!theme || v.theme === theme) &&
+            (categoryId === null || Number(v.category_id ?? v.categoryId) === categoryId) &&
             (!favoritesOnly || isFavorite(v.id)) &&
             (!selectedIds || selectedIds.has(String(v.id))) &&
-            (selectedSpirits.size === 0 ||
-                [...selectedSpirits].every((s) => ingredientsContainSpirit(v.ingredients, s))) &&
+            (spirits.length === 0 ||
+                spirits.every((s) => ingredientsContainSpirit(v.ingredients, s))) &&
             matchesTasteFilters(v.taste, selectedTastes) &&
             (!dateFrom || v.date >= dateFrom) &&
             (!dateTo || v.date <= dateTo) &&
-            (!q ||
-                `${v.drink} ${v.note} ${v.theme} ${v.date} ${v.ingredients} ${v.steps}`
-                    .toLowerCase()
-                    .includes(q.toLowerCase())));
+            (!q || (searchIndex.get(v.id) ?? "").includes(q))
+        );
     }
 
     updateTasteControls();
     syncFavoriteControl();
     updateResultCount();
     buildThemeChips(themes);
-    if (categoryEnabled) { document.getElementById("date-from").addEventListener("change", notifyChange); document.getElementById("date-to").addEventListener("change", notifyChange); }
+    document.getElementById("date-from").addEventListener("change", notifyChange); document.getElementById("date-to").addEventListener("change", notifyChange); 
     buildSpiritChips();
     updateSpiritChipStyles();
     renderActiveFilters();
