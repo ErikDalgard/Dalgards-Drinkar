@@ -182,9 +182,8 @@ function appendTasteProfile(container, tasteStr, grouped = false) {
     container.appendChild(profileContainer);
 }
 
-const INGREDIENT_UNIT_PATTERN = /^((?:cl|dl|ml|l|g|kg|st|tsk|msk|stänk|droppar?|blad|klyft(?:a|or)|dash(?:es)?)\b)\s+(.+)$/i;
-const INGREDIENT_RANGE_PATTERN =
-    /^(\d+(?:[.,]\d+)?\s*[-–]\s*\d+(?:[.,]\d+)?(?:\s+(?:cl|dl|ml|l|g|kg|st|tsk|msk|stänk|droppar?|blad|klyft(?:a|or)|dash(?:es)?))?)\s+(.+)$/i;
+const INGREDIENT_UNIT_PATTERN = /^((?:cl|dl|ml|l|g|kg|st|krm|tsk|msk|stänk|droppar?|blad|klyft(?:a|or)|dash(?:es)?)\b)\s+(.+)$/i;
+const INGREDIENT_RANGE_PATTERN = /^(\d+(?:[.,]\d+)?\s*[-–]\s*\d+(?:[.,]\d+)?(?:\s+(?:cl|dl|ml|l|g|kg|st|krm|tsk|msk|stänk|droppar?|blad|klyft(?:a|or)|dash(?:es)?))?)\s+(.+)$/i;
 
 function makeRecipeSection(title, items, ordered, headingAccessory = null) {
     const section = document.createElement("section");
