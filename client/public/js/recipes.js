@@ -183,6 +183,8 @@ function appendTasteProfile(container, tasteStr, grouped = false) {
 }
 
 const INGREDIENT_UNIT_PATTERN = /^((?:cl|dl|ml|l|g|kg|st|tsk|msk|stänk|droppar?|blad|klyft(?:a|or)|dash(?:es)?)\b)\s+(.+)$/i;
+const INGREDIENT_RANGE_PATTERN =
+    /^(\d+(?:[.,]\d+)?\s*[-–]\s*\d+(?:[.,]\d+)?(?:\s+(?:cl|dl|ml|l|g|kg|st|tsk|msk|stänk|droppar?|blad|klyft(?:a|or)|dash(?:es)?))?)\s+(.+)$/i;
 
 function makeRecipeSection(title, items, ordered, headingAccessory = null) {
     const section = document.createElement("section");
@@ -233,6 +235,7 @@ function makeRecipeSection(title, items, ordered, headingAccessory = null) {
             const item = document.createElement("li");
             if (!ordered) {
                 const match = text.match(INGREDIENT_QUANTITY_PATTERN);
+                const rangeMatch = text.match(INGREDIENT_RANGE_PATTERN);
                 const amount = document.createElement("span");
                 amount.className = "ingredient-amount";
                 const name = document.createElement("span");
@@ -247,6 +250,10 @@ function makeRecipeSection(title, items, ordered, headingAccessory = null) {
                         amount.textContent = qty;
                         name.textContent = match[6];
                     }
+                    item.append(amount, document.createTextNode(" "), name);
+                } else if (rangeMatch) {
+                    amount.textContent = rangeMatch[1].trim();
+                    name.textContent = rangeMatch[2];
                     item.append(amount, document.createTextNode(" "), name);
                 } else {
                     amount.textContent = "";
