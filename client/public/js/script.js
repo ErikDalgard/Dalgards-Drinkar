@@ -77,7 +77,9 @@ async function init() {
         const bannerText = typeof seasonBanner?.text === "string" ? seasonBanner.text.trim() : "";
         const bannerExpiry = seasonBanner?.expiresAt ? Date.parse(seasonBanner.expiresAt) : null;
         if (bannerText && (bannerExpiry === null || (!Number.isNaN(bannerExpiry) && bannerExpiry >= Date.now()))) {
-            appendFormattedText(document.getElementById("season-banner-text"), bannerText);
+            const bannerTextContainer = document.getElementById("season-banner-text");
+            bannerTextContainer.replaceChildren();
+            appendFormattedText(bannerTextContainer, bannerText);
             document.getElementById("season-banner").hidden = false;
         }
     }

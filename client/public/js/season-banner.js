@@ -33,7 +33,7 @@ export function appendFormattedText(container, text) {
       }
     } else {
       const element = container.ownerDocument.createElement(match[1] !== undefined ? "strong" : "em");
-      element.textContent = match[1] ?? match[2];
+      appendFormattedText(element, match[1] ?? match[2]);
       container.appendChild(element);
     }
     cursor = index + match[0].length;
@@ -46,11 +46,13 @@ export function serializeFormattedText(container) {
     if (node.nodeType === 3) return node.nodeValue ?? "";
     if (node.nodeType !== 1) return "";
     const tag = node.tagName.toLowerCase();
+    if (tag === "br") return "\n";
     const children = [...node.childNodes].map(serialize).join("");
     if (tag === "strong" || tag === "b") return `**${children}**`;
     if (tag === "em" || tag === "i") return `*${children}*`;
     if (tag === "a") return `[${children}](${node.getAttribute("href") ?? ""})`;
+    if (tag === "div" || tag === "p") return `\n${children}`;
     return children;
   }
-  return [...container.childNodes].map(serialize).join("");
+  return [...container.childNodes].map(serialize).join("").replace(/\n{3,}/g, "\n\n").trim();
 }

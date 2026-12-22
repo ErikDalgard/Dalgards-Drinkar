@@ -609,9 +609,13 @@ let savedSeasonBannerRange = null;
 function setSeasonBannerEditorText(text) {
   seasonBannerEditor.replaceChildren();
   appendFormattedText(seasonBannerEditor, text);
+  
 }
 function updateSeasonBannerCounter() {
-  document.getElementById("season-banner-counter").textContent = `${seasonBannerEditor.textContent.length}/100`;
+  const visibleLength = seasonBannerEditor.textContent.length;
+  const counter = document.getElementById("season-banner-counter");
+  counter.textContent = `${visibleLength}/300`;
+  counter.classList.toggle("is-over-limit", visibleLength > 300);
 }
 async function loadSeasonBanner() {
   seasonBannerLoaded = true;
@@ -628,12 +632,9 @@ async function loadSeasonBanner() {
   }
 }
 seasonBannerEditor.addEventListener("input", updateSeasonBannerCounter);
-seasonBannerEditor.addEventListener("keydown", (event) => {
-  if (event.key === "Enter") event.preventDefault();
-});
 seasonBannerEditor.addEventListener("paste", (event) => {
   event.preventDefault();
-  const plainText = (event.clipboardData?.getData("text/plain") || "").replace(/[\r\n]+/g, " ");
+  const plainText = event.clipboardData?.getData("text/plain") || "";
   document.execCommand("insertText", false, plainText);
   seasonBannerEditor.dispatchEvent(new Event("input", { bubbles: true }));
 });
@@ -768,6 +769,8 @@ document.getElementById("season-banner-clear").addEventListener("click", async (
 async function saveSeasonBanner(text, expiresAt) {
   try {
     const data = await categoryRequest("/admin/settings/season-banner", "PUT", { text, expiresAt });
+    console.log("Sparat:", JSON.stringify(text));
+    console.log("Svar:", JSON.stringify(data.text));
     setSeasonBannerEditorText(data.text);
     seasonBannerExpiry.value = data.expiresAt ? new Date(new Date(data.expiresAt).getTime() - new Date(data.expiresAt).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "";
     updateSeasonBannerCounter();

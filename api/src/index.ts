@@ -53,7 +53,7 @@ export default {
       const payload = body && typeof body === "object" && !Array.isArray(body) ? body as Record<string, unknown> : null;
       if (!payload || typeof payload.text !== "string") return Response.json({ error: "Texten måste vara en sträng." }, { status: 400, headers: corsHeaders });
       const text = payload.text.trim();
-      if (text.length > 100) return Response.json({ error: "Texten får vara högst 100 tecken." }, { status: 400, headers: corsHeaders });
+      if (text.length > 300) return Response.json({ error: "Texten får vara högst 300 tecken." }, { status: 400, headers: corsHeaders });
       const rawExpiry = payload.expiresAt;
       const expiryText = typeof rawExpiry === "string" ? rawExpiry.trim() : rawExpiry;
       if (expiryText !== undefined && expiryText !== null && expiryText !== "" && (typeof expiryText !== "string" || Number.isNaN(Date.parse(expiryText)))) {
