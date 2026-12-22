@@ -38,6 +38,33 @@ export default {
       return "Other";
     }
 
+    // Seasonal hero notice
+    if (url.pathname === "/settings/season-banner" && request.method === "GET") {
+      const row = await env.DB.prepare("SELECT text, expires_at FROM season_banner WHERE id=1").first();
+      const active = row && row.text && (!row.expires_at || !Number.isNaN(Date.parse(row.expires_at)) && Date.parse(row.expires_at) >= Date.now());
+      return Response.json(active ? { text: row.text, expiresAt: row.expires_at ?? null } : null, {
+        headers: { ...corsHeaders, "Cache-Control": "public, max-age=60" },
+      });
+    }
+    if (url.pathname === "/admin/settings/season-banner" && request.method === "PUT") {
+      if (!isAuthorized(request)) return Response.json({ error: "Unauthorized" }, { status: 401, headers: corsHeaders });
+      let body: unknown;
+      try { body = await request.json(); } catch { return Response.json({ error: "Ogiltig JSON" }, { status: 400, headers: corsHeaders }); }
+      const payload = body && typeof body === "object" && !Array.isArray(body) ? body as Record<string, unknown> : null;
+      if (!payload || typeof payload.text !== "string") return Response.json({ error: "Texten måste vara en sträng." }, { status: 400, headers: corsHeaders });
+      const text = payload.text.trim();
+      if (text.length > 60) return Response.json({ error: "Texten får vara högst 60 tecken." }, { status: 400, headers: corsHeaders });
+      const rawExpiry = payload.expiresAt;
+      const expiryText = typeof rawExpiry === "string" ? rawExpiry.trim() : rawExpiry;
+      if (expiryText !== undefined && expiryText !== null && expiryText !== "" && (typeof expiryText !== "string" || Number.isNaN(Date.parse(expiryText)))) {
+        return Response.json({ error: "Slutdatumet måste vara ett giltigt datum." }, { status: 400, headers: corsHeaders });
+      }
+      const expiresAt = typeof expiryText === "string" && expiryText ? expiryText : null;
+      await env.DB.prepare(`INSERT INTO season_banner (id, text, expires_at) VALUES (1, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET text=excluded.text, expires_at=excluded.expires_at, updated_at=CURRENT_TIMESTAMP`).bind(text, expiresAt).run();
+      return Response.json({ text, expiresAt }, { headers: corsHeaders });
+    }
+
     // Admin
     if (url.pathname === "/admin/verify" && request.method === "POST") {
       if (!isAuthorized(request)) {

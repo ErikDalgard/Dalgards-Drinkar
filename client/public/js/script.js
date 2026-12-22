@@ -61,17 +61,24 @@ async function init() {
     reportPageView();
     let categoryCatalog = [];
     try {
-        const [res, themes, categories] = await Promise.all([
+        const [res, themes, categories, , seasonBanner] = await Promise.all([
             fetch(`${API_BASE}/drinks`),
             loadThemes(API_BASE),
             fetch(`${API_BASE}/categories`).then(r => r.ok ? r.json() : []),
             loadSpirits(API_BASE),
+            fetch(`${API_BASE}/settings/season-banner`).then(r => r.ok ? r.json() : null).catch(() => null),
         ]);
         if (!res.ok)
             throw new Error(`HTTP ${res.status}`);
         allVideos = await res.json();
         themeCatalog = themes;
         categoryCatalog = categories;
+        const bannerText = typeof seasonBanner?.text === "string" ? seasonBanner.text.trim() : "";
+        const bannerExpiry = seasonBanner?.expiresAt ? Date.parse(seasonBanner.expiresAt) : null;
+        if (bannerText && (bannerExpiry === null || (!Number.isNaN(bannerExpiry) && bannerExpiry >= Date.now()))) {
+            document.getElementById("season-banner-text").textContent = bannerText;
+            document.getElementById("season-banner").hidden = false;
+        }
     }
     catch (err) {
         console.error(err);
