@@ -182,6 +182,8 @@ function appendTasteProfile(container, tasteStr, grouped = false) {
     container.appendChild(profileContainer);
 }
 
+const INGREDIENT_UNIT_PATTERN = /^((?:cl|dl|ml|l|g|kg|st|tsk|msk|stänk|droppar?|blad|klyft(?:a|or)|dash(?:es)?)\b)\s+(.+)$/i;
+
 function makeRecipeSection(title, items, ordered, headingAccessory = null) {
     const section = document.createElement("section");
     section.className = `recipe-section ${ordered ? "recipe-method" : "recipe-shopping"}`;
@@ -229,7 +231,31 @@ function makeRecipeSection(title, items, ordered, headingAccessory = null) {
         list.setAttribute("role", "list");
         group.items.forEach((text) => {
             const item = document.createElement("li");
-            item.textContent = text;
+            if (!ordered) {
+                const match = text.match(INGREDIENT_QUANTITY_PATTERN);
+                const amount = document.createElement("span");
+                amount.className = "ingredient-amount";
+                const name = document.createElement("span");
+                name.className = "ingredient-name";
+                if (match && !/^\d+(?:[.,]\d+)?[-–]\d/.test(text)) {
+                    const qty = `${match[2]}${match[3] ? `${match[3]}${match[4]}` : ""}`.trim();
+                    const unitMatch = match[6].match(INGREDIENT_UNIT_PATTERN);
+                    if (unitMatch) {
+                        amount.textContent = `${qty} ${unitMatch[1]}`;
+                        name.textContent = unitMatch[2];
+                    } else {
+                        amount.textContent = qty;
+                        name.textContent = match[6];
+                    }
+                    item.append(amount, document.createTextNode(" "), name);
+                } else {
+                    amount.textContent = "";
+                    name.textContent = text;
+                    item.append(amount, name);
+                }
+            } else {
+                item.textContent = text;
+            }
             list.appendChild(item);
         });
         target.appendChild(list);

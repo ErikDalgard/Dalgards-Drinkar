@@ -623,6 +623,7 @@ body.drink-page-active .site-footer {
   border: 0;
 }
 
+/* Recipe layout and presentation */
 .drink-detail #recipe-groups {
   display: flex;
   flex-direction: column;
@@ -678,47 +679,74 @@ body.drink-page-active .site-footer {
 
 .drink-detail .recipe-ingredients,
 .drink-detail .recipe-steps {
-  color: var(--surface);
-  font-size: 1.45rem;
-  font-weight: 500;
-  line-height: 1.65;
-}
-
-.drink-detail .recipe-section .recipe-ingredients,
-.drink-detail .recipe-section .recipe-steps {
+  list-style: none;
   padding: 0;
   margin: 0;
-  list-style: none;
+  color: var(--surface);
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.35;
 }
 
-.drink-detail .recipe-section .recipe-ingredients li {
-  padding: .55rem 0;
+.drink-detail .recipe-ingredients li {
+  display: grid;
+  grid-template-columns: 4rem 1fr;
+  gap: 0.75rem;
+  align-items: baseline;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.drink-detail .recipe-section .recipe-ingredients li+li {
+.drink-detail .recipe-ingredients li+li {
   margin: 0;
-  border-top: 1px solid rgba(255,248,239,.2);
+}
+
+.drink-detail .recipe-ingredients li:first-child {
+  padding-top: 0.25rem;
+}
+
+.drink-detail .recipe-ingredients li:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.drink-detail .ingredient-amount {
+  font-size: 1em;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+
+.drink-detail .recipe-ingredients .ingredient-amount:empty::before {
+  content: "—";
+}
+
+.drink-detail .ingredient-name::first-letter {
+  text-transform: uppercase;
 }
 
 .drink-detail .recipe-section .recipe-steps {
   counter-reset: recipe-step;
 }
 
-.drink-detail .recipe-section .recipe-steps li {
+.drink-detail .recipe-steps li {
   position: relative;
-  min-height: 1.8rem;
+  min-height: 1.7rem;
   padding-left: 2.5rem;
   counter-increment: recipe-step;
 }
 
-.drink-detail .recipe-section .recipe-steps li+li {
+.drink-detail .recipe-steps li+li {
   margin-top: 1rem;
 }
 
-.drink-detail .recipe-section .recipe-steps li::before {
+.drink-detail .recipe-steps li:last-child {
+  margin-bottom: 0;
+}
+
+.drink-detail .recipe-steps li::before {
   content: counter(recipe-step);
   position: absolute;
-  top: .15em;
+  top: 0;
   left: 0;
   display: grid;
   place-items: center;
@@ -727,7 +755,7 @@ body.drink-page-active .site-footer {
   border-radius: 50%;
   background: var(--leaf);
   color: var(--surface);
-  font-size: .9rem;
+  font-size: 0.85rem;
   font-weight: 700;
   line-height: 1;
 }
@@ -995,12 +1023,6 @@ body.drink-page-active .site-footer {
     padding: 1rem;
   }
 
-  .drink-detail .recipe-ingredients,
-  .drink-detail .recipe-steps {
-    font-size: 1.25rem;
-    font-weight: 500;
-  }
-
   .drink-detail .date {
     font-size: 1rem;
   }
@@ -1010,9 +1032,6 @@ body.drink-page-active .site-footer {
 
   .detail-skeleton-heading {
     width: 40%;
-  }
-  .modal .recipe-section {
-    padding: 1rem;
   }
 }
 
@@ -1116,53 +1135,9 @@ body.drink-page-active .site-footer {
   margin-top: 0;
 }
 
-.recipe-ingredients {
-  margin: 0;
-  padding-left: 1.1rem;
-  font-size: 0.85rem;
-  color: var(--text);
-  line-height: 1.6;
-}
-
-.recipe-ingredients li {
-  margin-bottom: 0.15rem;
-}
-
-.recipe-steps {
-  margin: 0;
-  padding-left: 1.1rem;
-  font-size: 0.85rem;
-  color: var(--text);
-  line-height: 1.6;
-}
-
-.recipe-group-label {
-  font-size: 1.25rem;
-  font-weight: bold;
-  color: #333;
-  margin-top: 2rem;
-  margin-bottom: 1rem;
-  padding-bottom: 0.4rem;
-  border-bottom: 1px solid rgba(0,0,0,0.1);
-}
-
-#recipe-groups .recipe-group:first-child .recipe-group-label {
-  margin-top: 0;
-}
-
 .modal .recipe-block {
   margin-top: 1.25rem;
   padding-top: 1rem;
-}
-
-.modal .recipe-ingredients,
-.modal .recipe-steps {
-  font-size: 1rem;
-  line-height: 1.6;
-}
-
-.modal .recipe-steps li+li {
-  margin-top: 0.5rem;
 }
 
 .modal .recipe-heading {
@@ -1185,8 +1160,6 @@ body.drink-page-active .site-footer {
   line-height: 1.4;
 }
 
-.modal .recipe-ingredients,
-.modal .recipe-steps,
 .modal .recipe-portions {
   color: var(--surface);
 }
@@ -1276,57 +1249,6 @@ body.drink-page-active .site-footer {
   margin-left: 0.2rem;
 }
 
-.modal .recipe-section .recipe-ingredients {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-.modal .recipe-section .recipe-steps {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  counter-reset: recipe-step;
-}
-
-.modal .recipe-section .recipe-ingredients li {
-  margin: 0;
-  padding: 0.55rem 0;
-}
-
-.modal .recipe-section .recipe-ingredients li+li {
-  border-top: 1px solid rgba(255,248,239,.2);
-  margin-top: 0;
-}
-
-.modal .recipe-section .recipe-steps li {
-  position: relative;
-  counter-increment: recipe-step;
-  min-height: 1.8rem;
-  padding-left: 2.5rem;
-}
-
-.modal .recipe-section .recipe-steps li+li {
-  margin-top: 1rem;
-}
-
-.modal .recipe-section .recipe-steps li::before {
-  content: counter(recipe-step);
-  position: absolute;
-  top: 0.15em;
-  left: 0;
-  display: grid;
-  place-items: center;
-  width: 1.7rem;
-  height: 1.7rem;
-  border-radius: 50%;
-  background: var(--leaf);
-  color: #fff;
-  font-size: 0.9rem;
-  font-weight: 600;
-  line-height: 1;
-}
-
 .recipe-spirit-links {
   margin-top: 1.5rem;
   padding-top: 1rem;
@@ -1399,41 +1321,7 @@ body.drink-page-active .site-footer {
   color: var(--surface);
 }
 
-.modal .recipe-subsection {
-  padding: .85rem 1rem;
-  border: 1px solid rgba(255,248,239,.28);
-  border-radius: 8px;
-  background: var(--glass-bg);
-}
-
-.modal .recipe-subsection+.recipe-subsection {
-  margin-top: .8rem;
-}
-
-.modal .recipe-subheading {
-  margin: 0 0 .5rem;
-  color: var(--surface);
-  font-size: 1.15em;
-  font-weight: 700;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-
 @media (min-width:701px) {
-  .modal .recipe-ingredients {
-    font-size: 1.25rem;
-    line-height: 1.65;
-  }
-
-  .modal .recipe-steps {
-    font-size: 1.25rem;
-    line-height: 1.65;
-  }
-
-  .modal .recipe-ingredients li+li {
-    margin-top: 0.25rem;
-  }
-
   .modal .recipe-group-label {
     font-size: 1.6rem;
   }

@@ -15,6 +15,8 @@ test('recipe headings become subsections rather than ingredients or numbered ste
   assert.deepEqual([...document.querySelectorAll('.recipe-shopping h4')].map(el => el.textContent), ['Drinken', 'Bärsyrup']);
   assert.deepEqual([...document.querySelectorAll('.recipe-method h4')].map(el => el.textContent), ['Bärsyrup', 'Drinken']);
   assert.deepEqual([...document.querySelectorAll('ul')].map(el => el.children.length), [1, 2]);
+  assert.equal(document.querySelector('.recipe-ingredients li .ingredient-amount').textContent, '5 cl');
+  assert.equal(document.querySelector('.recipe-ingredients li .ingredient-name').textContent, 'gin');
   // Each method section gets its own ordered list, restarting at 1.
   assert.deepEqual([...document.querySelectorAll('ol')].map(el => el.children.length), [2, 2]);
   assert.deepEqual([...document.querySelectorAll('ol li')].map(el => el.textContent), ['Koka', 'Låt svalna', 'Skaka', 'Sila']);
@@ -40,6 +42,8 @@ test('scales leading ingredient quantities while preserving unmeasured text and 
     '4-8 cl lime',
     'toppa med sodavatten',
   ]);
+  assert.deepEqual([...document.querySelectorAll('.ingredient-amount')].map(el => el.textContent), ['20 cl', '6 dl', '', '']);
+  assert.deepEqual([...document.querySelectorAll('.ingredient-name')].map(el => el.textContent), ['gin', 'syrup', '4-8 cl lime', 'toppa med sodavatten']);
   assert.deepEqual([...document.querySelectorAll('.recipe-steps li')].map(el => el.textContent), [
     'Rör med 1 isbit',
     'toppa med sodavatten',
