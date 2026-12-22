@@ -42,8 +42,8 @@ test('scales leading ingredient quantities while preserving unmeasured text and 
     '4-8 cl lime',
     'toppa med sodavatten',
   ]);
-  assert.deepEqual([...document.querySelectorAll('.ingredient-amount')].map(el => el.textContent), ['20 cl', '6 dl', '', '']);
-  assert.deepEqual([...document.querySelectorAll('.ingredient-name')].map(el => el.textContent), ['gin', 'syrup', '4-8 cl lime', 'toppa med sodavatten']);
+  assert.deepEqual([...document.querySelectorAll('.ingredient-amount')].map(el => el.textContent), ['20 cl', '6 dl', '4-8 cl', '']);
+  assert.deepEqual([...document.querySelectorAll('.ingredient-name')].map(el => el.textContent), ['gin', 'syrup', 'lime', 'toppa med sodavatten']);
   assert.deepEqual([...document.querySelectorAll('.recipe-steps li')].map(el => el.textContent), [
     'Rör med 1 isbit',
     'toppa med sodavatten',
