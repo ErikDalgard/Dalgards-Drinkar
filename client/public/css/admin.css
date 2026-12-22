@@ -1583,6 +1583,8 @@ textarea.admin-recipe-value {
 #admin-page-navigation { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .admin-season-banner { max-width: 640px; }
 .admin-season-banner-form { display: grid; gap: 0.75rem; }
+.season-banner-toolbar { display: flex; gap: 0.35rem; margin-bottom: 0.4rem; }
+.season-banner-toolbar .btn { min-width: 38px; min-height: 32px; padding: 0.25rem 0.55rem; }
 .admin-season-banner-actions { display: flex; gap: 0.6rem; }
 #season-banner-counter { color: rgba(255, 248, 239, 0.7); text-align: right; }
 #season-banner-feedback { min-height: 1.3em; margin: 0; }
