@@ -296,10 +296,11 @@ header h1:hover {
 }
 
 .season-banner {
+  width: max-content;
   display: inline-flex;
   align-items: center; 
   gap: 0.5rem;
-  max-width: min(92%, 340px);
+  max-width: min(92vw, 64rem);
   margin: 0 0 0.7rem;
   padding: 0.4rem 0.9rem;
   border: 1px solid rgba(255, 255, 255, 0.2);
@@ -311,6 +312,7 @@ header h1:hover {
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   animation: season-banner-glow 3.5s ease-in-out infinite;
+  white-space: nowrap;
 }
 
 .season-banner::before {
@@ -367,6 +369,11 @@ header h1:hover {
         rgba(24, 15, 9, 0.48) 100%
       ),
       url('../assets/bg.JPG');
+    .season-banner {
+    width: auto;
+    white-space: normal;
+    text-align: center;
+  }
   }
 
   .brand-header {
