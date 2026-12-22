@@ -2373,3 +2373,20 @@ textarea.input {
 .admin-spirit-edit[hidden] {
   display: none !important;
 }
+
+
+#season-banner-expiry,
+.admin-season-banner-form input[type="datetime-local"] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  min-height: 2.75rem; 
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.admin-season-banner-form .filter-group {
+  min-width: 0;
+}
