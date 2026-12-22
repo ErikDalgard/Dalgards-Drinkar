@@ -51,8 +51,8 @@ describe("public API", () => {
     const saved = await request("/admin/settings/season-banner", "PUT", { text: "  Nästa säsong  ", expiresAt: null }, env.ADMIN_KEY);
     expect(await saved.json()).toEqual({ text: "Nästa säsong", expiresAt: null });
     expect(await (await request("/settings/season-banner")).json()).toEqual({ text: "Nästa säsong", expiresAt: null });
-    expect((await request("/admin/settings/season-banner", "PUT", { text: "x".repeat(101) }, env.ADMIN_KEY)).status).toBe(400);
-    expect((await request("/admin/settings/season-banner", "PUT", { text: "x".repeat(100) }, env.ADMIN_KEY)).status).toBe(200);
+    expect((await request("/admin/settings/season-banner", "PUT", { text: "x".repeat(301) }, env.ADMIN_KEY)).status).toBe(400);
+    expect((await request("/admin/settings/season-banner", "PUT", { text: "x".repeat(300) }, env.ADMIN_KEY)).status).toBe(200);
     expect((await request("/admin/settings/season-banner", "PUT", { text: "Hej", expiresAt: "not a date" }, env.ADMIN_KEY)).status).toBe(400);
     await request("/admin/settings/season-banner", "PUT", { text: "Utgången", expiresAt: "2000-01-01" }, env.ADMIN_KEY);
     expect(await (await request("/settings/season-banner")).json()).toBeNull();
