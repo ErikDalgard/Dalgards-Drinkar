@@ -133,6 +133,7 @@ test('recipe subsections and their headings have clear spacing', async ({ page }
 test('opens the correct suggestion with ArrowDown and Enter', async ({ page }) => {
   const search = page.getByRole('combobox', { name: 'Sök efter en drink' });
   await search.fill('dry martini');
+  await expect(page.getByRole('listbox', { name: 'Drinkförslag' }).getByRole('option')).toHaveCount(2);
   await search.press('ArrowDown');
   await search.press('Enter');
   await expect(page.locator('#modal-note')).toHaveText('Den nyare versionen');
