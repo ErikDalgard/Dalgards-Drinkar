@@ -256,9 +256,19 @@
     <section id="admin-season-banner-view" class="admin-season-banner" aria-labelledby="admin-season-banner-title" hidden>
       <form id="season-banner-form" class="admin-season-banner-form">
         <div class="filter-group full-width">
-          <label for="season-banner-input">Text</label>
-          <input id="season-banner-input" class="input" type="text" maxlength="60" placeholder="Nästa säsong: Dalgardstoppen - Släpps 28 dec">
-          <small id="season-banner-counter" aria-live="polite">0/60</small>
+          <label for="season-banner-editor">Text</label>
+          <div class="season-banner-toolbar" role="toolbar" aria-label="Formatera notis">
+            <button type="button" class="btn admin-subnav-button" data-season-format="bold" aria-label="Fetstil"><strong>B</strong></button>
+            <button type="button" class="btn admin-subnav-button" data-season-format="italic" aria-label="Kursiv"><em>I</em></button>
+            <button type="button" class="btn admin-subnav-button" data-season-format="link">Länk</button>
+          </div>
+          <div id="season-banner-editor" contenteditable="true" class="input" role="textbox" aria-label="Notistext"></div>
+          <div id="season-banner-link-row" class="season-banner-link-row" hidden>
+            <input id="season-banner-link-url" class="input" type="url" placeholder="https://... eller /?drink=12" aria-label="Länkadress">
+            <button type="button" id="season-banner-link-apply" class="btn btn-primary">Lägg till</button>
+            <button type="button" id="season-banner-link-cancel" class="btn btn-secondary">Avbryt</button>
+          </div>
+          <small id="season-banner-counter" aria-live="polite">0/100</small>
         </div>
         <div class="filter-group full-width">
           <label for="season-banner-expiry">Slutdatum (valfritt)</label>

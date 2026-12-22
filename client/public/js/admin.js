@@ -5,6 +5,7 @@ import { createAdminPreview } from "./admin-preview.js";
 import { createDrinkVariants } from "./admin-variants.js?v=20261119";
 import { createTasteFields } from "./admin-taste-fields.js";
 import { renderAdminTimeline } from "./admin-timeline.js?v=20261125-timeline-connections";
+import { appendFormattedText, serializeFormattedText } from "./season-banner.js";
 import { createThemeEditor } from "./admin-themes.js";
 import { THEMES } from "./theme-catalog.js";
 
@@ -599,16 +600,24 @@ function requestAdminMode(mode) {
   selectAdminMode(mode);
 }
 
-const seasonBannerInput = document.getElementById("season-banner-input");
+const seasonBannerEditor = document.getElementById("season-banner-editor");
 const seasonBannerExpiry = document.getElementById("season-banner-expiry");
+const seasonBannerLinkRow = document.getElementById("season-banner-link-row");
+const seasonBannerLinkUrl = document.getElementById("season-banner-link-url");
+let savedSeasonBannerRange = null;
+
+function setSeasonBannerEditorText(text) {
+  seasonBannerEditor.replaceChildren();
+  appendFormattedText(seasonBannerEditor, text);
+}
 function updateSeasonBannerCounter() {
-  document.getElementById("season-banner-counter").textContent = `${seasonBannerInput.value.length}/60`;
+  document.getElementById("season-banner-counter").textContent = `${seasonBannerEditor.textContent.length}/100`;
 }
 async function loadSeasonBanner() {
   seasonBannerLoaded = true;
   try {
     const data = await categoryRequest("/settings/season-banner", "GET");
-    seasonBannerInput.value = data?.text || "";
+    setSeasonBannerEditorText(data?.text || "");
     if (data?.expiresAt) {
       const date = new Date(data.expiresAt);
       seasonBannerExpiry.value = Number.isNaN(date.getTime()) ? "" : new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
@@ -618,10 +627,127 @@ async function loadSeasonBanner() {
     seasonBannerLoaded = false;
   }
 }
-seasonBannerInput.addEventListener("input", updateSeasonBannerCounter);
+seasonBannerEditor.addEventListener("input", updateSeasonBannerCounter);
+seasonBannerEditor.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") event.preventDefault();
+});
+seasonBannerEditor.addEventListener("paste", (event) => {
+  event.preventDefault();
+  const plainText = (event.clipboardData?.getData("text/plain") || "").replace(/[\r\n]+/g, " ");
+  document.execCommand("insertText", false, plainText);
+  seasonBannerEditor.dispatchEvent(new Event("input", { bubbles: true }));
+});
+document.querySelectorAll("[data-season-format]").forEach((button) => {
+  button.addEventListener("mousedown", (event) => {
+    event.preventDefault();
+    const selection = window.getSelection();
+    savedSeasonBannerRange = selection?.rangeCount ? selection.getRangeAt(0).cloneRange() : null;
+    if (savedSeasonBannerRange && !seasonBannerEditor.contains(savedSeasonBannerRange.commonAncestorContainer)) savedSeasonBannerRange = null;
+  });
+  button.addEventListener("click", () => {
+    const type = button.dataset.seasonFormat;
+    if (type === "link") {
+      seasonBannerLinkRow.hidden = false;
+      seasonBannerLinkUrl.focus();
+      return;
+    }
+    seasonBannerEditor.focus();
+    if (savedSeasonBannerRange) {
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(savedSeasonBannerRange);
+    }
+    document.execCommand(type, false);
+    savedSeasonBannerRange = null;
+    seasonBannerEditor.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+});
+function validSeasonBannerHref(value) {
+  const href = value.trim();
+  if (!href) return null;
+  if (/^\/(?!\/)/.test(href) || href.startsWith("#")) return href;
+
+  // If it already has a scheme (e.g. https:, http:, javascript:), validate it strictly
+  if (/^[a-z][a-z0-9+.-]*:/i.test(href)) {
+    try {
+      const url = new URL(href);
+      return url.protocol === "http:" || url.protocol === "https:" ? url.href : null;
+    } catch {
+      return null;
+    }
+  }
+
+  // Otherwise assume https:// for domain-like input (e.g. www.google.com, dalgardsdrinkar.com/foo)
+  if (href.includes(".") && !/\s/.test(href)) {
+    try {
+      return new URL(`https://${href}`).href;
+    } catch {
+      return null;
+    }
+  }
+
+  return null;
+}
+function applySeasonBannerLink() {
+  const href = validSeasonBannerHref(seasonBannerLinkUrl.value);
+  if (!href) {
+    showToast("Ange en giltig länk (/..., #... eller http/https).", "error");
+    seasonBannerLinkUrl.focus();
+    return;
+  }
+  seasonBannerEditor.focus();
+  const selection = window.getSelection();
+  if (savedSeasonBannerRange) {
+    selection.removeAllRanges();
+    selection.addRange(savedSeasonBannerRange);
+  }
+  const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+  const selectedText = range && seasonBannerEditor.contains(range.commonAncestorContainer) && !range.collapsed;
+  if (selectedText) {
+    document.execCommand("createLink", false, href);
+    const linkedNode = selection.anchorNode?.nodeType === Node.ELEMENT_NODE
+      ? selection.anchorNode
+      : selection.anchorNode?.parentElement;
+    const anchor = linkedNode?.closest?.("a") || [...seasonBannerEditor.querySelectorAll("a")].find((item) => item.getAttribute("href") === href);
+    if (anchor) {
+      const caret = document.createRange();
+      caret.setStartAfter(anchor);
+      caret.collapse(true);
+      selection.removeAllRanges();
+      selection.addRange(caret);
+    }
+  } else {
+    const anchor = document.createElement("a");
+    anchor.href = href;
+    anchor.textContent = href;
+    if (range && seasonBannerEditor.contains(range.commonAncestorContainer)) {
+      range.deleteContents();
+      range.insertNode(anchor);
+      range.setStartAfter(anchor);
+      range.collapse(true);
+      selection.removeAllRanges();
+      selection.addRange(range);
+    } else seasonBannerEditor.appendChild(anchor);
+  }
+  seasonBannerEditor.dispatchEvent(new Event("input", { bubbles: true }));
+  savedSeasonBannerRange = null;
+  seasonBannerLinkUrl.value = "";
+  seasonBannerLinkRow.hidden = true;
+  seasonBannerEditor.focus();
+}
+document.getElementById("season-banner-link-apply").addEventListener("click", applySeasonBannerLink);
+seasonBannerLinkUrl.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") { event.preventDefault(); applySeasonBannerLink(); }
+});
+document.getElementById("season-banner-link-cancel").addEventListener("click", () => {
+  savedSeasonBannerRange = null;
+  seasonBannerLinkUrl.value = "";
+  seasonBannerLinkRow.hidden = true;
+  seasonBannerEditor.focus();
+});
 document.getElementById("season-banner-form").addEventListener("submit", async (event) => {
   event.preventDefault();
-  const response = await saveSeasonBanner(seasonBannerInput.value, seasonBannerExpiry.value || null);
+  const response = await saveSeasonBanner(serializeFormattedText(seasonBannerEditor), seasonBannerExpiry.value || null);
   if (response) {
     showToast("Notisen har sparats", "success");
   } else {
@@ -629,7 +755,7 @@ document.getElementById("season-banner-form").addEventListener("submit", async (
   }
 });
 document.getElementById("season-banner-clear").addEventListener("click", async () => {
-  seasonBannerInput.value = "";
+  setSeasonBannerEditorText("");
   seasonBannerExpiry.value = "";
   updateSeasonBannerCounter();
   const response = await saveSeasonBanner("", null);
@@ -642,7 +768,7 @@ document.getElementById("season-banner-clear").addEventListener("click", async (
 async function saveSeasonBanner(text, expiresAt) {
   try {
     const data = await categoryRequest("/admin/settings/season-banner", "PUT", { text, expiresAt });
-    seasonBannerInput.value = data.text;
+    setSeasonBannerEditorText(data.text);
     seasonBannerExpiry.value = data.expiresAt ? new Date(new Date(data.expiresAt).getTime() - new Date(data.expiresAt).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "";
     updateSeasonBannerCounter();
     return true;

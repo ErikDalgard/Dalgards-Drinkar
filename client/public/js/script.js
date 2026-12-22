@@ -11,6 +11,7 @@ import { loadSpirits } from "./spirits.js";
 import { loadThemes } from "./theme-catalog.js";
 import { initNewYearTheme, attachNewYearFilter } from "./new-year.js";
 import { createFavoriteMilestones } from "./favorite-milestones.js";
+import { appendFormattedText } from "./season-banner.js";
 
 let allVideos = [];
 let visibleBatches = 1;
@@ -76,7 +77,7 @@ async function init() {
         const bannerText = typeof seasonBanner?.text === "string" ? seasonBanner.text.trim() : "";
         const bannerExpiry = seasonBanner?.expiresAt ? Date.parse(seasonBanner.expiresAt) : null;
         if (bannerText && (bannerExpiry === null || (!Number.isNaN(bannerExpiry) && bannerExpiry >= Date.now()))) {
-            document.getElementById("season-banner-text").textContent = bannerText;
+            appendFormattedText(document.getElementById("season-banner-text"), bannerText);
             document.getElementById("season-banner").hidden = false;
         }
     }

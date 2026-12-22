@@ -1088,3 +1088,47 @@ header h1:hover {
   border-color: rgba(255, 248, 239, 0.55);
   background: rgba(255, 248, 239, 0.13);
 }
+
+.season-banner strong { font-weight: 700; }
+.season-banner em { font-style: italic; }
+.season-banner a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-color: color-mix(in srgb, var(--leaf) 80%, #fff8ef);
+}
+.season-banner a:hover { color: #fff; }
+
+.season-banner strong { font-weight: 700; }
+.season-banner em { font-style: italic; }
+.season-banner a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-color: color-mix(in srgb, var(--leaf) 80%, #fff8ef);
+}
+.season-banner a:hover { color: #fff; }
+
+#season-banner-editor {
+  min-height: 44px;
+  white-space: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+#season-banner-editor strong,
+#season-banner-editor b { font-weight: 700; }
+#season-banner-editor em,
+#season-banner-editor i { font-style: italic; }
+#season-banner-editor a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-color: color-mix(in srgb, var(--leaf) 80%, #fff8ef);
+}
+#season-banner-link-row { display: flex; align-items: center; gap: 0.4rem; }
+#season-banner-link-row[hidden] { display: none; }
+#season-banner-link-url { flex: 1 1 12rem; min-width: 8rem; }
+@media (max-width: 520px) {
+  #season-banner-link-row { flex-wrap: wrap; }
+  #season-banner-link-url { flex-basis: 100%; }
+}
