@@ -621,13 +621,23 @@ async function loadSeasonBanner() {
 seasonBannerInput.addEventListener("input", updateSeasonBannerCounter);
 document.getElementById("season-banner-form").addEventListener("submit", async (event) => {
   event.preventDefault();
-  await saveSeasonBanner(seasonBannerInput.value, seasonBannerExpiry.value || null);
+  const response = await saveSeasonBanner(seasonBannerInput.value, seasonBannerExpiry.value || null);
+  if (response) {
+    showToast("Notisen har sparats", "success");
+  } else {
+    showToast("Kunde inte spara notis", "error");
+  }
 });
 document.getElementById("season-banner-clear").addEventListener("click", async () => {
   seasonBannerInput.value = "";
   seasonBannerExpiry.value = "";
   updateSeasonBannerCounter();
-  await saveSeasonBanner("", null);
+  const response = await saveSeasonBanner("", null);
+  if (response) {
+    showToast("Notisen har raderats", "success");
+  } else {
+    showToast("Kunde inte radera notis", "error");
+  }
 });
 async function saveSeasonBanner(text, expiresAt) {
   try {
@@ -635,9 +645,9 @@ async function saveSeasonBanner(text, expiresAt) {
     seasonBannerInput.value = data.text;
     seasonBannerExpiry.value = data.expiresAt ? new Date(new Date(data.expiresAt).getTime() - new Date(data.expiresAt).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "";
     updateSeasonBannerCounter();
-    showToast("Notis har sparats",  "success")
+    return true;
   } catch (error) {
-    showToast("Kunde inte spara notis: " + (error.message || "Okänt fel"), "error");
+    return false;
   }
 }
 
