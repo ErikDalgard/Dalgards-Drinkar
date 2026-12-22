@@ -460,8 +460,9 @@ function createDrinkView(onThemeSelect, onClose, onSpiritSelect, mediaUrl, pageM
         video.hidden = true;
         video.poster = v.photo ? mediaUrl(v.photo) : "";
         showMediaPreview(video.poster);
-        document.getElementById("modal-drink").textContent =
-            v.drink;
+        const modalDrink = document.getElementById("modal-drink");
+        modalDrink.textContent = v.drink;
+        requestAnimationFrame(() => fitDrinkTitle(modalDrink));
         const modalTheme = document.getElementById("modal-theme");
         const hue = themeHue(v.theme || "");
         modalTheme.textContent = v.theme;
@@ -598,4 +599,25 @@ async function closeModal({ updateHistory = true } = {}) {
         onThemeSelect(theme);
     });
     return { open: openModal, close: closeModal };
+}
+
+
+function fitDrinkTitle(el, minRem = 1.4) {
+  el.style.fontSize = "";
+  const parentWidth = el.clientWidth;
+  if (!parentWidth) return;
+
+  const prevWrap = el.style.overflowWrap;
+  el.style.overflowWrap = "normal";
+
+  let sizePx = parseFloat(getComputedStyle(el).fontSize);
+  const rootPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const minPx = minRem * rootPx;
+
+  while (el.scrollWidth > parentWidth && sizePx > minPx) {
+    sizePx -= 1;
+    el.style.fontSize = `${sizePx}px`;
+  }
+
+  el.style.overflowWrap = prevWrap;
 }
