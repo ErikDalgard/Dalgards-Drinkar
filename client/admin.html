@@ -47,7 +47,11 @@
     <nav class="admin-navigation" aria-label="Välj adminvy">
       <button type="button" class="btn admin-nav-button" data-admin-group="drinks" aria-pressed="true" aria-controls="admin-drinks-navigation admin-drinks-view">Drinkar</button>
       <button type="button" class="btn admin-nav-button" data-admin-group="catalogs" aria-pressed="false" aria-controls="admin-catalog-navigation admin-filters-view admin-themes-view">Kataloger</button>
-      <button type="button" class="btn admin-nav-button" data-admin-group="timeline" aria-pressed="false" aria-controls="admin-timeline-view">Tidslinje</button>
+      <button type="button" class="btn admin-nav-button" data-admin-group="page" aria-pressed="false" aria-controls="admin-page-navigation admin-timeline-view admin-season-banner-view">Sidan</button>
+    </nav>
+    <nav id="admin-page-navigation" class="admin-subnavigation" aria-label="Sidinställningar" hidden>
+      <button type="button" class="btn admin-subnav-button" data-admin-mode="timeline" aria-pressed="false" aria-controls="admin-timeline-view">Tidslinje</button>
+      <button type="button" class="btn admin-subnav-button" data-admin-mode="season-banner" aria-pressed="false" aria-controls="admin-season-banner-view">Notis</button>
     </nav>
     <nav id="admin-drinks-navigation" class="admin-subnavigation" aria-label="Drinkhantering">
       <button type="button" class="btn admin-subnav-button" data-admin-mode="add" aria-pressed="true" aria-controls="admin-drinks-view">Skapa</button>
@@ -248,6 +252,23 @@
       <div id="admin-timeline-content">
         <p class="admin-timeline-empty">Tidslinjen laddas…</p>
       </div>
+    </section>
+    <section id="admin-season-banner-view" class="admin-season-banner" aria-labelledby="admin-season-banner-title" hidden>
+      <form id="season-banner-form" class="admin-season-banner-form">
+        <div class="filter-group full-width">
+          <label for="season-banner-input">Text</label>
+          <input id="season-banner-input" class="input" type="text" maxlength="60" placeholder="Nästa säsong: Dalgardstoppen - Släpps 28 dec">
+          <small id="season-banner-counter" aria-live="polite">0/60</small>
+        </div>
+        <div class="filter-group full-width">
+          <label for="season-banner-expiry">Slutdatum (valfritt)</label>
+          <input id="season-banner-expiry" class="input" type="datetime-local">
+        </div>
+        <div class="admin-season-banner-actions">
+          <button type="submit" class="btn btn-primary">Spara</button>
+          <button type="button" id="season-banner-clear" class="btn btn-secondary">Rensa</button>
+        </div>
+      </form>
     </section>
 
     <div id="status-msg" class="upload-status">

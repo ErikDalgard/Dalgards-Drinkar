@@ -533,13 +533,17 @@ function updateThemeOptions(selectDefault = true) {
 
 let drinkMode = "add";
 let catalogMode = "themes";
+let pageMode = "timeline";
+let seasonBannerLoaded = false;
 
 function selectAdminMode(mode) {
   const group = mode === "add" || mode === "edit" || mode === "trash"
     ? "drinks"
     : mode === "filters" || mode === "themes" || mode === "categories"
       ? "catalogs"
-      : "timeline";
+      : mode === "timeline" || mode === "season-banner"
+        ? "page"
+        : "drinks";
   document.querySelectorAll("[data-admin-group]").forEach((button) => {
     button.setAttribute("aria-pressed", String(button.dataset.adminGroup === group));
   });
@@ -548,17 +552,20 @@ function selectAdminMode(mode) {
   });
   document.getElementById("admin-drinks-navigation").hidden = group !== "drinks";
   document.getElementById("admin-catalog-navigation").hidden = group !== "catalogs";
-  document.getElementById("admin-drinks-view").hidden =
-    mode === "filters" || mode === "themes" || mode === "categories" || mode === "timeline" || mode === "trash";
+  document.getElementById("admin-page-navigation").hidden = group !== "page";
+  document.getElementById("admin-drinks-view").hidden = mode !== "add" && mode !== "edit";
   document.getElementById("admin-trash-view").hidden = mode !== "trash";
   document.getElementById("admin-filters-view").hidden = mode !== "filters";
   document.getElementById("admin-themes-view").hidden = mode !== "themes";
   document.getElementById("admin-categories-view").hidden = mode !== "categories";
   document.getElementById("admin-timeline-view").hidden = mode !== "timeline";
+  document.getElementById("admin-season-banner-view").hidden = mode !== "season-banner";
   if (group === "catalogs") catalogMode = mode;
+  if (group === "page") pageMode = mode;
+  if (mode === "season-banner" && !seasonBannerLoaded) loadSeasonBanner();
 
   // Switching to filters and back keeps the current drink draft/search intact.
-  if (mode === "filters" || mode === "themes" || mode === "categories" || mode === "timeline" ||
+  if (mode === "filters" || mode === "themes" || mode === "categories" || mode === "timeline" || mode === "season-banner" ||
       mode === "trash" || mode === drinkMode) return;
   drinkMode = mode;
   const isEdit = mode === "edit";
@@ -587,9 +594,51 @@ function selectAdminMode(mode) {
 
 function requestAdminMode(mode) {
   if (isSaving) return;
-  if (mode !== "filters" && mode !== "themes" && mode !== "categories" && mode !== "timeline" &&
+  if (mode !== "filters" && mode !== "themes" && mode !== "categories" && mode !== "timeline" && mode !== "season-banner" &&
       mode !== drinkMode && !unsavedChanges.confirmDiscard(drinkForm)) return;
   selectAdminMode(mode);
+}
+
+const seasonBannerInput = document.getElementById("season-banner-input");
+const seasonBannerExpiry = document.getElementById("season-banner-expiry");
+function updateSeasonBannerCounter() {
+  document.getElementById("season-banner-counter").textContent = `${seasonBannerInput.value.length}/60`;
+}
+async function loadSeasonBanner() {
+  seasonBannerLoaded = true;
+  try {
+    const data = await categoryRequest("/settings/season-banner", "GET");
+    seasonBannerInput.value = data?.text || "";
+    if (data?.expiresAt) {
+      const date = new Date(data.expiresAt);
+      seasonBannerExpiry.value = Number.isNaN(date.getTime()) ? "" : new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    } else seasonBannerExpiry.value = "";
+    updateSeasonBannerCounter();
+  } catch (error) {
+    seasonBannerLoaded = false;
+  }
+}
+seasonBannerInput.addEventListener("input", updateSeasonBannerCounter);
+document.getElementById("season-banner-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  await saveSeasonBanner(seasonBannerInput.value, seasonBannerExpiry.value || null);
+});
+document.getElementById("season-banner-clear").addEventListener("click", async () => {
+  seasonBannerInput.value = "";
+  seasonBannerExpiry.value = "";
+  updateSeasonBannerCounter();
+  await saveSeasonBanner("", null);
+});
+async function saveSeasonBanner(text, expiresAt) {
+  try {
+    const data = await categoryRequest("/admin/settings/season-banner", "PUT", { text, expiresAt });
+    seasonBannerInput.value = data.text;
+    seasonBannerExpiry.value = data.expiresAt ? new Date(new Date(data.expiresAt).getTime() - new Date(data.expiresAt).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "";
+    updateSeasonBannerCounter();
+    showToast("Notis har sparats",  "success")
+  } catch (error) {
+    showToast("Kunde inte spara notis: " + (error.message || "Okänt fel"), "error");
+  }
 }
 
 document.querySelectorAll("[data-admin-mode]").forEach((button) => {
@@ -606,7 +655,7 @@ document.querySelectorAll("[data-admin-group]").forEach((button) => {
     const mode = {
       drinks: drinkMode,
       catalogs: catalogMode,
-      timeline: "timeline",
+      page: pageMode,
     }[button.dataset.adminGroup];
     requestAdminMode(mode);
   });

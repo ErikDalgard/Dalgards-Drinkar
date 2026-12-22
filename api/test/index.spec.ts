@@ -39,9 +39,23 @@ beforeEach(async () => {
   await env.DB.exec(`CREATE TABLE IF NOT EXISTS themes (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL COLLATE NOCASE UNIQUE, position INTEGER NOT NULL DEFAULT 0, color TEXT DEFAULT NULL, description TEXT DEFAULT NULL, icon_url TEXT DEFAULT NULL)`);
   await env.DB.exec(`CREATE TABLE IF NOT EXISTS categories (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL DEFAULT (datetime('now')))`);
   await env.DB.exec(`CREATE TABLE IF NOT EXISTS drinks (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT NOT NULL, theme_id INTEGER REFERENCES themes(id) ON DELETE SET NULL, category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL, drink TEXT NOT NULL, video_url TEXT NOT NULL, photo_url TEXT, note TEXT, ingredients TEXT, steps TEXT, taste TEXT, servings INTEGER NOT NULL DEFAULT 1, deleted_at TEXT DEFAULT NULL)`);
+  await env.DB.exec(`CREATE TABLE IF NOT EXISTS season_banner (id INTEGER PRIMARY KEY CHECK (id = 1), text TEXT NOT NULL DEFAULT '', expires_at TEXT, updated_at TEXT DEFAULT CURRENT_TIMESTAMP)`);
 });
 
 describe("public API", () => {
+  it("saves and serves the seasonal banner with expiry and validation", async () => {
+    const empty = await request("/settings/season-banner");
+    expect(await empty.json()).toBeNull();
+    expect(empty.headers.get("Cache-Control")).toBe("public, max-age=60");
+    expect((await request("/admin/settings/season-banner", "PUT", { text: "Hej" })).status).toBe(401);
+    const saved = await request("/admin/settings/season-banner", "PUT", { text: "  Nästa säsong  ", expiresAt: null }, env.ADMIN_KEY);
+    expect(await saved.json()).toEqual({ text: "Nästa säsong", expiresAt: null });
+    expect(await (await request("/settings/season-banner")).json()).toEqual({ text: "Nästa säsong", expiresAt: null });
+    expect((await request("/admin/settings/season-banner", "PUT", { text: "x".repeat(61) }, env.ADMIN_KEY)).status).toBe(400);
+    expect((await request("/admin/settings/season-banner", "PUT", { text: "Hej", expiresAt: "not a date" }, env.ADMIN_KEY)).status).toBe(400);
+    await request("/admin/settings/season-banner", "PUT", { text: "Utgången", expiresAt: "2000-01-01" }, env.ADMIN_KEY);
+    expect(await (await request("/settings/season-banner")).json()).toBeNull();
+  });
   it("returns an empty JSON list without authentication", async () => {
     const response = await request("/drinks");
     expect(response.headers.get("Content-Type")).toContain("application/json");

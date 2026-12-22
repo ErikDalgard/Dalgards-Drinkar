@@ -295,6 +295,46 @@ header h1:hover {
   text-wrap: balance;
 }
 
+.season-banner {
+  display: inline-flex;
+  align-items: center; 
+  gap: 0.5rem;
+  max-width: min(92%, 340px);
+  margin: 0 0 0.7rem;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff8ef;
+  font-size: 0.85rem;
+  line-height: 1.35;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: season-banner-glow 3.5s ease-in-out infinite;
+}
+
+.season-banner::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--leaf);
+  box-shadow: 0 0 8px var(--leaf);
+  flex-shrink: 0;
+}
+.season-banner[hidden] { display: none; }
+
+@keyframes season-banner-glow {
+  0%, 100% {
+    border-color: rgba(255, 255, 255, 0.18);
+    box-shadow: 0 0 0 0 transparent;
+  }
+  50% {
+    border-color: color-mix(in srgb, var(--leaf) 65%, transparent);
+    box-shadow: 0 0 14px 1px color-mix(in srgb, var(--leaf) 35%, transparent);
+  }
+}
+
 .hero-title em {
   font-style: italic;
   font-weight: 500;
