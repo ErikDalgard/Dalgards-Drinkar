@@ -23,13 +23,13 @@ export function createSearchSuggestions(onSelect) {
         const rect = target.getBoundingClientRect();
         const visibleHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
 
-        if (rect.top > visibleHeight * 0.45) {
-            const targetTop = rect.top + window.scrollY;
-            window.scrollTo({
-                top: Math.max(0, targetTop - headerOffset),
-                behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-            });
-        }
+        if (rect.top > headerOffset + 8) {
+                const targetTop = rect.top + window.scrollY;
+                window.scrollTo({
+                    top: Math.max(0, targetTop - headerOffset),
+                    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+                });
+            }
     }
 
     function syncClearButton() {
