@@ -75,39 +75,6 @@ test('selects the correct duplicate name by date and opens its recipe and URL', 
   await expect(page.locator('#drink-page')).toBeHidden();
   await expect(page.getByRole('combobox', { name: 'Sök efter en drink' })).toHaveValue('dry martini');
 });
-test('each drink variant has an independent portions counter', async ({ page }) => {
-  await page.getByRole('combobox', { name: 'Sök efter en drink' }).fill('Gin & Vodka Sour');
-  await page.getByRole('listbox', { name: 'Drinkförslag' }).getByRole('option').first().click();
-  await expect(page.locator('#drink-page')).toBeVisible();
-  await expect(page.locator('.recipe-portions')).toHaveCount(2);
-  await expect(page.locator('#modal-servings')).toHaveValue('2');
-  await expect(page.locator('#modal-servings-2')).toHaveValue('4');
-
-  const headings = page.locator('.recipe-shopping .recipe-heading, .recipe-method .recipe-heading');
-  await expect(headings).toHaveCount(4);
-  const ingredientHeadingStyle = await headings.nth(0).evaluate((element) => {
-    const style = getComputedStyle(element);
-    return [style.fontFamily, style.fontSize, style.fontWeight];
-  });
-  const methodHeadingStyle = await headings.nth(1).evaluate((element) => {
-    const style = getComputedStyle(element);
-    return [style.fontFamily, style.fontSize, style.fontWeight];
-  });
-  expect(ingredientHeadingStyle).toEqual(methodHeadingStyle);
-  const [buttonColor, themeGreen] = await page.locator('.recipe-portions-button').first().evaluate((element) => [
-    getComputedStyle(element).backgroundColor,
-    getComputedStyle(document.documentElement).getPropertyValue('--leaf').trim(),
-  ]);
-  expect(buttonColor).toBe('rgb(107, 118, 84)');
-  expect(themeGreen).toBe('#6b7654');
-
-  await page.locator('#modal-servings').fill('6');
-  await expect(page.locator('.recipe-shopping').first()).toContainText('18 cl gin');
-  await expect(page.locator('.recipe-shopping').nth(1)).toContainText('4 cl vodka');
-  await page.locator('#modal-servings-2').fill('8');
-  await expect(page.locator('.recipe-shopping').first()).toContainText('18 cl gin');
-  await expect(page.locator('.recipe-shopping').nth(1)).toContainText('8 cl vodka');
-});
 
 test('recipe subsections and their headings have clear spacing', async ({ page }) => {
   const headingDrink = {

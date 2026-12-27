@@ -21,8 +21,6 @@ export function createSearchSuggestions(onSelect) {
         const header = document.querySelector("header");
         const headerOffset = header ? header.getBoundingClientRect().bottom + 12 : 76;
         const rect = target.getBoundingClientRect();
-        const visibleHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-
         if (rect.top > headerOffset + 8) {
                 const targetTop = rect.top + window.scrollY;
                 window.scrollTo({
