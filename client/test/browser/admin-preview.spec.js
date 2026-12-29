@@ -6,6 +6,7 @@ const savedDrink = {
   url: 'existing.mp4', photo: 'existing.jpeg', ingredients: '6 cl whiskey;3 cl citronjuice',
   steps: 'Skaka;Sila', taste: '', servings: 2,
 };
+const { id: _savedDrinkId, ...savedDrinkFields } = savedDrink;
 let writes;
 test.beforeEach(async ({ page }) => {
   writes = [];
@@ -100,7 +101,7 @@ test('existing media enables edit preview; saving resets action availability', a
   await expect(page.locator('#submit-btn')).toBeVisible();
   await expect(page.locator('#submit-btn')).toBeDisabled();
   await expect(preview).toBeDisabled();
-  expect(writes).toEqual([{ path: '/drinks/42', body: { ...savedDrink, id: undefined, category_id: null, drink: 'Edited Sour', servings: 4 } }]);
+  expect(writes).toEqual([{ path: '/drinks/42', body: { ...savedDrinkFields, drink: 'Edited Sour', servings: 4, season_ids: [] } }]);
 });
 
 test('admin can preview and save a separate servings baseline for each drink', async ({ page }) => {
