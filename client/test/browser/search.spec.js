@@ -137,3 +137,14 @@ test('loading more drinks and returning from the detail page keeps all visible d
   await expect(page.locator('#grid .card')).toHaveCount(27);
   await expect(page.locator('#count')).toHaveText('Visar 27 av 27 drinkar');
 });
+
+test('resets the rendered card batch when search criteria change after loading more', async ({ page }) => {
+  await expect(page.locator('#count')).toHaveText('Visar 27 av 27 drinkar');
+  await page.getByRole('button', { name: 'Visa fler drinkar', exact: true }).click();
+  await expect(page.locator('#grid .card')).toHaveCount(27);
+
+  await page.getByRole('combobox', { name: 'Sök efter en drink' }).fill('martini');
+  await expect(page.locator('#count')).toHaveText('Visar 26 av 27 drinkar');
+  await expect(page.locator('#grid .card')).toHaveCount(24);
+  await expect(page.getByRole('button', { name: 'Visa fler drinkar', exact: true })).toBeVisible();
+});

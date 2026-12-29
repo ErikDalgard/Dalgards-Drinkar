@@ -14,9 +14,9 @@ import { createFavoriteMilestones } from "./favorite-milestones.js";
 import { appendFormattedText } from "./season-banner.js";
 
 let allVideos = [];
-let visibleBatches = 1;
-let animateCardsFrom = null;
 const PAGE_SIZE = 24;
+let renderedCardLimit = PAGE_SIZE;
+let animateCardsFrom = null;
 let filters;
 let filterLinks;
 let drinkPage;
@@ -94,7 +94,7 @@ async function init() {
     const themeNames = themeCatalog.map((theme) => theme.name);
     buildThemeColorMap(themeCatalog);
     filters = createFilters(themeNames, () => {
-        visibleBatches = 1;
+        resetRenderedCardLimit();
         animateCardsFrom = null;
         filterLinks?.update();
         render();
@@ -116,12 +116,15 @@ async function init() {
     drinkNavigation.restore();
     document.documentElement.classList.remove("drink-page-loading");
 }
+function resetRenderedCardLimit() {
+    renderedCardLimit = PAGE_SIZE;
+}
 function render() {
     const filtered = filters.apply(allVideos);
     searchSuggestions?.update(filtered);
+    renderedCardLimit = Math.min(renderedCardLimit, Math.max(PAGE_SIZE, filtered.length));
     const totalBatches = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-    visibleBatches = Math.max(1, Math.min(visibleBatches, totalBatches));
-    const end = visibleBatches * PAGE_SIZE;
+    const end = renderedCardLimit;
     const sortSelect = document.getElementById("sort-order");
     sortSelect.title = `Sortering: ${sortSelect.selectedOptions[0].textContent}`;
     filtered.sort((a, b) => compareDrinks(a, b, sortSelect.value));
@@ -338,7 +341,7 @@ function renderThemeSpotlight() {
 function renderLoadMore(totalBatches) {
     const el = document.getElementById("pagination");
     el.innerHTML = "";
-    if (visibleBatches >= totalBatches)
+    if (renderedCardLimit >= totalBatches * PAGE_SIZE)
         return;
     const loadMore = document.createElement("button");
     loadMore.className = "btn btn-primary load-more";
@@ -346,7 +349,7 @@ function renderLoadMore(totalBatches) {
     loadMore.addEventListener("click", () => {
         const previousCount = document.querySelectorAll("#grid .card").length;
         animateCardsFrom = previousCount;
-        visibleBatches += 1;
+        renderedCardLimit += PAGE_SIZE;
         render();
     });
     el.appendChild(loadMore);
