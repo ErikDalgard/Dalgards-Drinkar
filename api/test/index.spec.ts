@@ -31,8 +31,11 @@ async function list() {
     categoryId: number | null;
     category_id: number | null;
     category: string;
+    season_ids: number[];
+    seasonIds: number[];
+    seasons: string[];
   }>>();
-  return drinks.map(({ themeId: _themeId, categoryId: _categoryId, category_id: _category_id, category: _category, ...drink }) => drink);
+  return drinks.map(({ themeId: _themeId, categoryId: _categoryId, category_id: _category_id, category: _category, season_ids: _season_ids, seasonIds: _seasonIds, seasons: _seasons, ...drink }) => drink);
 }
 beforeEach(async () => {
   // Test schema matches the columns currently used by the API.
@@ -40,6 +43,8 @@ beforeEach(async () => {
   await env.DB.exec(`CREATE TABLE IF NOT EXISTS categories (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL DEFAULT (datetime('now')))`);
   await env.DB.exec(`CREATE TABLE IF NOT EXISTS drinks (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT NOT NULL, theme_id INTEGER REFERENCES themes(id) ON DELETE SET NULL, category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL, drink TEXT NOT NULL, video_url TEXT NOT NULL, photo_url TEXT, note TEXT, ingredients TEXT, steps TEXT, taste TEXT, servings INTEGER NOT NULL DEFAULT 1, deleted_at TEXT DEFAULT NULL)`);
   await env.DB.exec(`CREATE TABLE IF NOT EXISTS season_banner (id INTEGER PRIMARY KEY CHECK (id = 1), text TEXT NOT NULL DEFAULT '', expires_at TEXT, updated_at TEXT DEFAULT CURRENT_TIMESTAMP)`);
+  await env.DB.exec(`CREATE TABLE IF NOT EXISTS seasons (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL DEFAULT (datetime('now')))`);
+  await env.DB.exec(`CREATE TABLE IF NOT EXISTS drink_seasons (drink_id INTEGER NOT NULL REFERENCES drinks(id) ON DELETE CASCADE, season_id INTEGER NOT NULL REFERENCES seasons(id) ON DELETE CASCADE, PRIMARY KEY (drink_id, season_id))`);
 });
 
 describe("public API", () => {
@@ -131,6 +136,21 @@ describe("public API", () => {
     const removed = await request(`/categories/${category.id}`, "DELETE", undefined, env.ADMIN_KEY);
     expect(removed.status).toBe(200);
     expect(await (await request(`/drinks/${drinkId}`)).json()).toMatchObject({ categoryId: null, category_id: null });
+  });
+
+  it("creates and edits drinks with multiple seasons, clears them, and filters by a season", async () => {
+    const summer = await (await request("/categories", "POST", { name: "Sommar" }, env.ADMIN_KEY)).json<{ id: number }>();
+    const newYear = await (await request("/categories", "POST", { name: "Nyår" }, env.ADMIN_KEY)).json<{ id: number }>();
+    const drinkId = await create({ season_ids: [summer.id, newYear.id] });
+    expect(await (await request(`/drinks/${drinkId}`)).json()).toMatchObject({ season_ids: [summer.id, newYear.id], seasons: ["Sommar", "Nyår"] });
+    expect(await (await request(`/drinks?season_id=${summer.id}`)).json()).toMatchObject([expect.objectContaining({ id: drinkId })]);
+    expect(await (await request(`/drinks?season_id=${newYear.id}`)).json()).toMatchObject([expect.objectContaining({ id: drinkId })]);
+    const edited = await request(`/drinks/${drinkId}`, "PUT", { ...sample, season_ids: [newYear.id] }, env.ADMIN_KEY);
+    expect(edited.status).toBe(200);
+    expect(await (await request(`/drinks/${drinkId}`)).json()).toMatchObject({ season_ids: [newYear.id], seasons: ["Nyår"] });
+    const cleared = await request(`/drinks/${drinkId}`, "PUT", { ...sample, season_ids: [] }, env.ADMIN_KEY);
+    expect(cleared.status).toBe(200);
+    expect(await (await request(`/drinks/${drinkId}`)).json()).toMatchObject({ season_ids: [], seasons: [] });
   });
 
   it("creates a theme with its color and selected drinks in one request", async () => {

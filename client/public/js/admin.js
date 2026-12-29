@@ -55,13 +55,13 @@ function collectDrink() {
     ...variants.servings,
   ];
   const themeSelect = document.getElementById("f-theme");
-  const categorySelect = document.getElementById("f-category");
+  const seasonIds = [...document.querySelectorAll("#season-picker-panel input:checked")].map((input) => Number(input.value));
   return {
     date: document.getElementById("f-date").value.trim(),
     drink: names.join(" & "),
     theme: themeSelect.value ? themeSelect.selectedOptions[0]?.textContent || "" : "",
     themeId: themeSelect.value ? Number(themeSelect.value) : null,
-    category_id: categorySelect.value ? Number(categorySelect.value) : null,
+    season_ids: seasonIds,
     note: document.getElementById("f-note").value,
     servings: servings.length > 1 ? servings : servings[0],
     ingredients: ingredients.join("||"),
@@ -386,13 +386,47 @@ async function loadCategoryCatalog() {
   const res = await fetch(`${API_BASE}/categories`);
   if (!res.ok) throw new Error("Kunde inte ladda säsonger");
   categoryCatalog = await res.json();
-  const select = document.getElementById("f-category");
-  const selected = select.value;
-  select.replaceChildren(new Option("Ingen säsong", ""));
-  categoryCatalog.forEach((c) => select.add(new Option(c.name, String(c.id))));
-  select.value = [...select.options].some(o => o.value === selected) ? selected : "";
+  renderSeasonPicker();
   renderCategoryCatalog();
 }
+function renderSeasonPicker(selected = null) {
+  const panel = document.getElementById("season-picker-panel");
+  if (!panel) return;
+  const chosen = selected || new Set([...panel.querySelectorAll("input:checked")].map((input) => Number(input.value)));
+  panel.replaceChildren();
+  const seasonOrder = ["Höst", "Jul", "Midsommar", "Nyår", "Påsk", "Sommar", "Vinter", "Vår"];
+  [...categoryCatalog].sort((a, b) => {
+    const ai = seasonOrder.indexOf(a.name), bi = seasonOrder.indexOf(b.name);
+    return (ai < 0 ? seasonOrder.length : ai) - (bi < 0 ? seasonOrder.length : bi) || a.name.localeCompare(b.name, "sv");
+  }).forEach((season) => {
+    const label = document.createElement("label"); label.className = "season-picker-chip";
+    const checkbox = document.createElement("input"); checkbox.type = "checkbox"; checkbox.value = String(season.id); checkbox.checked = chosen.has(Number(season.id));
+    checkbox.addEventListener("change", updateSeasonPickerLabel);
+    const text = document.createElement("span"); text.textContent = season.name;
+    label.append(checkbox, text); panel.append(label);
+  });
+  updateSeasonPickerLabel();
+}
+function updateSeasonPickerLabel() {
+  const toggle = document.getElementById("season-picker-toggle");
+  const names = [...document.querySelectorAll("#season-picker-panel input:checked")].map((input) => categoryCatalog.find((season) => Number(season.id) === Number(input.value))?.name).filter(Boolean);
+  toggle.textContent = names.length ? names.join(", ") : "Välj säsong";
+}
+document.getElementById("season-picker-toggle")?.addEventListener("click", () => {
+  const panel = document.getElementById("season-picker-panel"); panel.hidden = !panel.hidden;
+  document.getElementById("season-picker-toggle").setAttribute("aria-expanded", String(!panel.hidden));
+});
+document.addEventListener("click", (event) => {
+  const wrap = document.getElementById("season-multi-select"); if (wrap && !wrap.contains(event.target)) {
+    const panel = document.getElementById("season-picker-panel"); panel.hidden = true;
+    document.getElementById("season-picker-toggle").setAttribute("aria-expanded", "false");
+  }
+});
+document.addEventListener("keydown", (event) => { if (event.key === "Escape") {
+  const panel = document.getElementById("season-picker-panel"); if (panel && !panel.hidden) {
+    panel.hidden = true; document.getElementById("season-picker-toggle").setAttribute("aria-expanded", "false");
+  }
+}});
 function renderCategoryCatalog() {
   const list = document.getElementById("categories-list");
   if (!list) return;
@@ -450,12 +484,12 @@ function renderCategoryDetail() {
   const members = document.getElementById("category-drinks-list"); members.replaceChildren();
   const selectedDrinks = allDrinks.filter(drink => isNew
     ? draftCategoryDrinkIds.has(Number(drink.id))
-    : Number(drink.categoryId) === Number(category.id));
+    : (drink.season_ids || drink.seasonIds || [drink.categoryId]).some((id) => Number(id) === Number(category.id)));
   selectedDrinks.sort((a,b)=>String(b.date).localeCompare(String(a.date))).forEach(drink => {
     const row=document.createElement("div"); row.className="admin-theme-drink-row";
     const info=document.createElement("div"); info.className="admin-theme-drink-info search-suggestion"; populateSearchSuggestion(info,drink);
     const remove=document.createElement("button"); remove.type="button"; remove.className="admin-theme-drink-remove"; remove.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg>'; remove.title=`Ta bort ${drink.drink} från kategorin`; remove.setAttribute("aria-label", `Ta bort ${drink.drink} från kategorin`);
-    remove.addEventListener("click",async()=>{remove.disabled=true;try{if(isNew){draftCategoryDrinkIds.delete(Number(drink.id));renderCategoryDetail();showToast("Drinken har tagits bort från säsongen.","success");return;}await categoryRequest(`/drinks/${drink.id}/category`,"PUT",{category_id:null});await Promise.all([loadDrinks(),loadCategoryCatalog()]);showToast("Drinken har tagits bort från säsongen.","success");}catch(error){remove.disabled=false;showCategoryError(error);}});
+    remove.addEventListener("click",async()=>{remove.disabled=true;try{if(isNew){draftCategoryDrinkIds.delete(Number(drink.id));renderCategoryDetail();showToast("Drinken har tagits bort från säsongen.","success");return;}const seasons=(drink.season_ids||drink.seasonIds||[]).filter(id=>Number(id)!==Number(category.id));await categoryRequest(`/drinks/${drink.id}/category`,"PUT",{season_ids:seasons});await Promise.all([loadDrinks(),loadCategoryCatalog()]);showToast("Drinken har tagits bort från säsongen.","success");}catch(error){remove.disabled=false;showCategoryError(error);}});
     row.append(info,remove);members.append(row);
   });
   renderCategorySearchResults();
@@ -469,10 +503,10 @@ function renderCategorySearchResults() {
   if((!isNew&&!category)||!query){results.classList.remove("open");return;}
   const matches=allDrinks.filter(d=>isNew
     ? !draftCategoryDrinkIds.has(Number(d.id))
-    : Number(d.categoryId)!==Number(category.id))
+    : !(d.season_ids||d.seasonIds||[]).some(id=>Number(id)===Number(category.id)))
     .filter(d=>`${d.drink} ${d.date} ${d.category||""}`.toLocaleLowerCase("sv").includes(query)).slice(0,20);
   if(!matches.length){const empty=document.createElement("div");empty.className="edit-search-empty";empty.textContent="Inga drinkar hittades";results.append(empty);results.classList.add("open");return;}
-  matches.forEach(drink=>{const item=document.createElement("button");item.type="button";item.className="edit-search-result search-suggestion";populateSearchSuggestion(item,drink);item.addEventListener("click",async()=>{item.disabled=true;try{if(isNew){draftCategoryDrinkIds.add(Number(drink.id));input.value="";renderCategoryDetail();showToast("Drinken har lagts till i säsongen.","success");return;}await categoryRequest(`/drinks/${drink.id}/category`,"PUT",{category_id:category.id});input.value="";await Promise.all([loadDrinks(),loadCategoryCatalog()]);showToast("Drinken har lagts till i säsongen.","success");}catch(error){item.disabled=false;showCategoryError(error);}});results.append(item);});
+  matches.forEach(drink=>{const item=document.createElement("button");item.type="button";item.className="edit-search-result search-suggestion";populateSearchSuggestion(item,drink);item.addEventListener("click",async()=>{item.disabled=true;try{if(isNew){draftCategoryDrinkIds.add(Number(drink.id));input.value="";renderCategoryDetail();showToast("Drink tillagd","success");return;}const seasons=[...(drink.season_ids||drink.seasonIds||[]),Number(category.id)];await categoryRequest(`/drinks/${drink.id}/category`,"PUT",{season_ids:seasons});input.value="";await Promise.all([loadDrinks(),loadCategoryCatalog()]);showToast("Drink tillagd","success");}catch(error){item.disabled=false;showCategoryError(error);}});results.append(item);});
   results.classList.add("open");
 }
 function updateCategorySaveButton() {
@@ -492,7 +526,7 @@ document.getElementById("category-save-name")?.addEventListener("click",async()=
   const name=document.getElementById("category-edit-name").value.trim();
   if(selectedCategoryId === "new"){
     const created=await categoryRequest("/categories","POST",{name});
-    for(const id of draftCategoryDrinkIds) await categoryRequest(`/drinks/${id}/category`,"PUT",{category_id:created.id});
+    for(const id of draftCategoryDrinkIds) await categoryRequest(`/drinks/${id}/category`,"PUT",{season_ids:[created.id]});
     await loadDrinks(); await loadCategoryCatalog(); closeCategory();
     showToast("Kategorin har skapats.", "success");
   } else {
@@ -937,7 +971,6 @@ function clearForm() {
     "f-date",
     "f-drink",
     "f-theme",
-    "f-category",
     "f-note",
     "f-servings",
     "f-video-url",
@@ -946,6 +979,7 @@ function clearForm() {
   ].forEach((id) => {
     document.getElementById(id).value = "";
   });
+  renderSeasonPicker(new Set());
   document.getElementById("f-servings").value = "1";
   updatePrimaryServingsButtons();
   updatePrimaryServingsLabel();
@@ -1051,7 +1085,7 @@ function fillForm(d) {
   document.getElementById("f-drink").value = drinkNames[0] || "";
   updatePrimaryServingsLabel();
   document.getElementById("f-theme").value = d.themeId == null ? "" : String(d.themeId);
-  document.getElementById("f-category").value = d.categoryId == null ? "" : String(d.categoryId);
+  renderSeasonPicker(new Set((d.season_ids || d.seasonIds || (d.categoryId == null ? [] : [d.categoryId])).map(Number)));
   document.getElementById("f-note").value = d.note;
   const servings = Array.isArray(d.servings) ? d.servings : null;
   document.getElementById("f-servings").value = String(servings?.[0] ?? d.servings ?? 1);

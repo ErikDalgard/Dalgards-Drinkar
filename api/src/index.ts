@@ -84,8 +84,10 @@ export default {
         return Response.json({ error: "Unauthorized" }, { status: 401, headers: corsHeaders });
       }
       const { results } = await env.DB.prepare(
-        `SELECT drinks.*, themes.name AS theme_name, categories.name AS category_name
-         FROM drinks LEFT JOIN themes ON themes.id = drinks.theme_id LEFT JOIN categories ON categories.id = drinks.category_id
+        `SELECT drinks.*, themes.name AS theme_name,
+          (SELECT GROUP_CONCAT(ds.season_id) FROM drink_seasons ds WHERE ds.drink_id=drinks.id) AS season_ids_csv,
+          (SELECT GROUP_CONCAT(s.name, '|||') FROM drink_seasons ds JOIN seasons s ON s.id=ds.season_id WHERE ds.drink_id=drinks.id) AS season_names_csv
+         FROM drinks LEFT JOIN themes ON themes.id = drinks.theme_id
          WHERE drinks.deleted_at IS NOT NULL
          ORDER BY drinks.deleted_at DESC`
       ).all();
@@ -139,9 +141,10 @@ export default {
     // Categories
     if (url.pathname === "/categories" && request.method === "GET") {
       const { results } = await env.DB.prepare(
-        `SELECT categories.id, categories.name, COUNT(drinks.id) AS drink_count
-         FROM categories LEFT JOIN drinks ON drinks.category_id=categories.id AND drinks.deleted_at IS NULL
-         GROUP BY categories.id ORDER BY categories.name COLLATE NOCASE`
+        `SELECT seasons.id, seasons.name, COUNT(drink_seasons.drink_id) AS drink_count
+         FROM seasons LEFT JOIN drink_seasons ON drink_seasons.season_id=seasons.id
+         LEFT JOIN drinks ON drinks.id=drink_seasons.drink_id AND drinks.deleted_at IS NULL
+         GROUP BY seasons.id ORDER BY seasons.name COLLATE NOCASE`
       ).all();
       return Response.json(results.map((row: any) => ({ id: row.id, name: row.name, drinkCount: row.drink_count })), { headers: corsHeaders });
     }
@@ -151,8 +154,8 @@ export default {
       try { body = await request.json(); } catch { return Response.json({ error: "Ogiltig JSON" }, { status: 400, headers: corsHeaders }); }
       const name = normalizeThemeName(body?.name);
       if (!name) return Response.json({ error: "Kategorinamn måste vara 1–80 tecken." }, { status: 400, headers: corsHeaders });
-      if (await env.DB.prepare("SELECT id FROM categories WHERE name=?").bind(name).first()) return Response.json({ error: "Kategorin finns redan." }, { status: 409, headers: corsHeaders });
-      const created = await env.DB.prepare("INSERT INTO categories(name) VALUES (?)").bind(name).run();
+      if (await env.DB.prepare("SELECT id FROM seasons WHERE name=?").bind(name).first()) return Response.json({ error: "Kategorin finns redan." }, { status: 409, headers: corsHeaders });
+      const created = await env.DB.prepare("INSERT INTO seasons(name) VALUES (?)").bind(name).run();
       return Response.json({ id: created.meta.last_row_id, name }, { status: 201, headers: corsHeaders });
     }
     const categoryMatch = url.pathname.match(/^\/categories\/(\d+)$/);
@@ -162,19 +165,19 @@ export default {
       try { body = await request.json(); } catch { return Response.json({ error: "Ogiltig JSON" }, { status: 400, headers: corsHeaders }); }
       const name = normalizeThemeName(body?.name);
       if (!name) return Response.json({ error: "Kategorinamn måste vara 1–80 tecken." }, { status: 400, headers: corsHeaders });
-      const current = await env.DB.prepare("SELECT id FROM categories WHERE id=?").bind(categoryMatch[1]).first();
+      const current = await env.DB.prepare("SELECT id FROM seasons WHERE id=?").bind(categoryMatch[1]).first();
       if (!current) return Response.json({ error: "Kategorin hittades inte." }, { status: 404, headers: corsHeaders });
-      if (await env.DB.prepare("SELECT id FROM categories WHERE name=? AND id<>?").bind(name, categoryMatch[1]).first()) return Response.json({ error: "Kategorin finns redan." }, { status: 409, headers: corsHeaders });
-      await env.DB.prepare("UPDATE categories SET name=? WHERE id=?").bind(name, categoryMatch[1]).run();
+      if (await env.DB.prepare("SELECT id FROM seasons WHERE name=? AND id<>?").bind(name, categoryMatch[1]).first()) return Response.json({ error: "Kategorin finns redan." }, { status: 409, headers: corsHeaders });
+      await env.DB.prepare("UPDATE seasons SET name=? WHERE id=?").bind(name, categoryMatch[1]).run();
       return Response.json({ id: Number(categoryMatch[1]), name }, { headers: corsHeaders });
     }
     if (categoryMatch && request.method === "DELETE") {
       if (!isAuthorized(request)) return Response.json({ error: "Unauthorized" }, { status: 401, headers: corsHeaders });
-      const existing = await env.DB.prepare("SELECT id FROM categories WHERE id=?").bind(categoryMatch[1]).first();
+      const existing = await env.DB.prepare("SELECT id FROM seasons WHERE id=?").bind(categoryMatch[1]).first();
       if (!existing) return Response.json({ error: "Kategorin hittades inte." }, { status: 404, headers: corsHeaders });
       await env.DB.batch([
-        env.DB.prepare("UPDATE drinks SET category_id=NULL WHERE category_id=?").bind(categoryMatch[1]),
-        env.DB.prepare("DELETE FROM categories WHERE id=?").bind(categoryMatch[1]),
+        env.DB.prepare("DELETE FROM drink_seasons WHERE season_id=?").bind(categoryMatch[1]),
+        env.DB.prepare("DELETE FROM seasons WHERE id=?").bind(categoryMatch[1]),
       ]);
       return Response.json({ success: true }, { headers: corsHeaders });
     }
@@ -522,12 +525,18 @@ export default {
       // Drinks
       // GET /drinks — hämta alla, publik, ingen nyckel krävs
       if (url.pathname === "/drinks" && request.method === "GET") {
+        const seasonId = url.searchParams.get("season_id");
+        const seasonFilter = seasonId ? Number(seasonId) : null;
+        if (seasonId && (!Number.isSafeInteger(seasonFilter) || Number(seasonFilter) <= 0)) return Response.json({ error: "Ogiltig säsong." }, { status: 400, headers: corsHeaders });
         const { results } = await env.DB.prepare(
-          `SELECT drinks.*, themes.name AS theme_name, categories.name AS category_name
-          FROM drinks LEFT JOIN themes ON themes.id = drinks.theme_id LEFT JOIN categories ON categories.id = drinks.category_id
+          `SELECT drinks.*, themes.name AS theme_name,
+          (SELECT GROUP_CONCAT(ds.season_id) FROM drink_seasons ds WHERE ds.drink_id=drinks.id) AS season_ids_csv,
+          (SELECT GROUP_CONCAT(s.name, '|||') FROM drink_seasons ds JOIN seasons s ON s.id=ds.season_id WHERE ds.drink_id=drinks.id) AS season_names_csv
+          FROM drinks LEFT JOIN themes ON themes.id = drinks.theme_id
           WHERE drinks.deleted_at IS NULL
+            AND (? IS NULL OR EXISTS (SELECT 1 FROM drink_seasons filter_ds WHERE filter_ds.drink_id=drinks.id AND filter_ds.season_id=?))
           ORDER BY drinks.date DESC`
-        ).all();
+        ).bind(seasonFilter, seasonFilter).all();
         const drinks = results.map(rowToDrink);
         return new Response(JSON.stringify(drinks), {
           headers: { "Content-Type": "application/json", ...corsHeaders },
@@ -538,8 +547,10 @@ export default {
     const getMatch = url.pathname.match(/^\/drinks\/(\d+)$/);
     if (getMatch && request.method === "GET") {
       const row = await env.DB.prepare(
-        `SELECT drinks.*, themes.name AS theme_name, categories.name AS category_name
-         FROM drinks LEFT JOIN themes ON themes.id = drinks.theme_id LEFT JOIN categories ON categories.id = drinks.category_id
+        `SELECT drinks.*, themes.name AS theme_name,
+          (SELECT GROUP_CONCAT(ds.season_id) FROM drink_seasons ds WHERE ds.drink_id=drinks.id) AS season_ids_csv,
+          (SELECT GROUP_CONCAT(s.name, '|||') FROM drink_seasons ds JOIN seasons s ON s.id=ds.season_id WHERE ds.drink_id=drinks.id) AS season_names_csv
+         FROM drinks LEFT JOIN themes ON themes.id = drinks.theme_id
          WHERE drinks.id=? AND drinks.deleted_at IS NULL`
       )
         .bind(getMatch[1]).first();
@@ -573,10 +584,20 @@ export default {
       if (!isAuthorized(request)) return Response.json({ error: "Unauthorized" }, { status: 401, headers: corsHeaders });
       let body: any;
       try { body = await request.json(); } catch { return Response.json({ error: "Ogiltig JSON" }, { status: 400, headers: corsHeaders }); }
-      const categoryId = await resolveCategory(env.DB, body?.category_id ?? body?.categoryId);
-      if (!categoryId.valid) return Response.json({ error: "Välj en giltig kategori." }, { status: 400, headers: corsHeaders });
-      const result = await env.DB.prepare("UPDATE drinks SET category_id=? WHERE id=? AND deleted_at IS NULL").bind(categoryId.id, drinkCategoryMatch[1]).run();
-      if (!result.meta.changes) return Response.json({ error: "Drink not found" }, { status: 404, headers: corsHeaders });
+      let seasonIds;
+      if (body?.season_ids !== undefined || body?.seasonIds !== undefined) {
+        seasonIds = await resolveSeasonIds(env.DB, body.season_ids ?? body.seasonIds);
+      } else {
+        const categoryId = await resolveCategory(env.DB, body?.category_id ?? body?.categoryId);
+        seasonIds = categoryId.valid ? await resolveSeasonIds(env.DB, categoryId.id == null ? [] : [categoryId.id]) : { valid: false, ids: [] };
+      }
+      if (!seasonIds.valid) return Response.json({ error: "Välj giltiga säsonger." }, { status: 400, headers: corsHeaders });
+      const exists = await env.DB.prepare("SELECT id FROM drinks WHERE id=? AND deleted_at IS NULL").bind(drinkCategoryMatch[1]).first();
+      if (!exists) return Response.json({ error: "Drink not found" }, { status: 404, headers: corsHeaders });
+      await env.DB.batch([
+        env.DB.prepare("DELETE FROM drink_seasons WHERE drink_id=?").bind(drinkCategoryMatch[1]),
+        ...seasonIds.ids.map((seasonId: number) => env.DB.prepare("INSERT INTO drink_seasons (drink_id, season_id) VALUES (?, ?)").bind(drinkCategoryMatch[1], seasonId)),
+      ]);
       return Response.json({ success: true }, { headers: corsHeaders });
     }
 
@@ -593,8 +614,8 @@ export default {
       if (!theme.valid) {
         return Response.json({ error: "Välj ett giltigt tema." }, { status: 400, headers: corsHeaders });
       }
-      const categoryId = await resolveCategory(env.DB, body.category_id ?? body.categoryId);
-      if (!categoryId.valid) return Response.json({ error: "Välj en giltig kategori." }, { status: 400, headers: corsHeaders });
+      const seasonIds = await resolveSeasonIds(env.DB, body.season_ids ?? body.seasonIds ?? (body.category_id == null ? [] : [body.category_id]));
+      if (!seasonIds.valid) return Response.json({ error: "Välj giltiga säsonger." }, { status: 400, headers: corsHeaders });
       const servings = normalizeServings(body.servings);
       if (servings === null) {
         return Response.json({ error: "Portionsantal måste vara positiva heltal." }, {
@@ -603,14 +624,15 @@ export default {
         });
       }
       const storedServings = serializeServings(servings);
-      const result = await env.DB.prepare(
-        `INSERT INTO drinks (date, theme_id, category_id, drink, video_url, photo_url, note, ingredients, steps, taste, servings)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      const createStatements = [env.DB.prepare(
+        `INSERT INTO drinks (date, theme_id, drink, video_url, photo_url, note, ingredients, steps, taste, servings)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       ).bind(
-        body.date, theme.id, categoryId.id, body.drink, body.url,
+        body.date, theme.id, body.drink, body.url,
         body.photo || "", body.note || "", body.ingredients || "",
         body.steps || "", body.taste || "", storedServings
-      ).run();
+      ), ...seasonIds.ids.map((seasonId: number) => env.DB.prepare("INSERT INTO drink_seasons (drink_id, season_id) SELECT last_insert_rowid(), ?").bind(seasonId))];
+      const [result] = await env.DB.batch(createStatements);
 
       console.log(JSON.stringify({
         event: "drink_created",
@@ -636,8 +658,10 @@ export default {
       const id = putMatch[1];
       const body: any = await request.json();
       const previous = await env.DB.prepare(
-        `SELECT drinks.*, themes.name AS theme_name, categories.name AS category_name
-         FROM drinks LEFT JOIN themes ON themes.id = drinks.theme_id LEFT JOIN categories ON categories.id = drinks.category_id
+        `SELECT drinks.*, themes.name AS theme_name,
+          (SELECT GROUP_CONCAT(ds.season_id) FROM drink_seasons ds WHERE ds.drink_id=drinks.id) AS season_ids_csv,
+          (SELECT GROUP_CONCAT(s.name, '|||') FROM drink_seasons ds JOIN seasons s ON s.id=ds.season_id WHERE ds.drink_id=drinks.id) AS season_names_csv
+         FROM drinks LEFT JOIN themes ON themes.id = drinks.theme_id
          WHERE drinks.id=? AND drinks.deleted_at IS NULL`
       )
         .bind(id).first();
@@ -648,8 +672,8 @@ export default {
       if (!theme.valid) {
         return Response.json({ error: "Välj ett giltigt tema." }, { status: 400, headers: corsHeaders });
       }
-      const categoryId = await resolveCategory(env.DB, body.category_id ?? body.categoryId);
-      if (!categoryId.valid) return Response.json({ error: "Välj en giltig kategori." }, { status: 400, headers: corsHeaders });
+      const seasonIds = await resolveSeasonIds(env.DB, body.season_ids ?? body.seasonIds ?? (body.category_id == null ? [] : [body.category_id]));
+      if (!seasonIds.valid) return Response.json({ error: "Välj giltiga säsonger." }, { status: 400, headers: corsHeaders });
       const previousServings = parseStoredServings(previous?.servings ?? 1);
       const servings = normalizeServings(body.servings, previousServings);
       if (servings === null) {
@@ -660,17 +684,23 @@ export default {
       }
       const storedServings = serializeServings(servings);
       await env.DB.prepare(
-        `UPDATE drinks SET date=?, theme_id=?, category_id=?, drink=?, video_url=?, photo_url=?,
+        `UPDATE drinks SET date=?, theme_id=?, drink=?, video_url=?, photo_url=?,
          note=?, ingredients=?, steps=?, taste=?, servings=? WHERE id=? AND deleted_at IS NULL`
       ).bind(
-        body.date, theme.id, categoryId.id, body.drink, body.url,
+        body.date, theme.id, body.drink, body.url,
         body.photo || "", body.note || "", body.ingredients || "",
         body.steps || "", body.taste || "", storedServings, id
       ).run();
+      await env.DB.batch([
+        env.DB.prepare("DELETE FROM drink_seasons WHERE drink_id=?").bind(id),
+        ...seasonIds.ids.map((seasonId: number) => env.DB.prepare("INSERT INTO drink_seasons (drink_id, season_id) VALUES (?, ?)").bind(id, seasonId)),
+      ]);
 
       const updated = await env.DB.prepare(
-        `SELECT drinks.*, themes.name AS theme_name, categories.name AS category_name
-         FROM drinks LEFT JOIN themes ON themes.id = drinks.theme_id LEFT JOIN categories ON categories.id = drinks.category_id
+        `SELECT drinks.*, themes.name AS theme_name,
+          (SELECT GROUP_CONCAT(ds.season_id) FROM drink_seasons ds WHERE ds.drink_id=drinks.id) AS season_ids_csv,
+          (SELECT GROUP_CONCAT(s.name, '|||') FROM drink_seasons ds JOIN seasons s ON s.id=ds.season_id WHERE ds.drink_id=drinks.id) AS season_names_csv
+         FROM drinks LEFT JOIN themes ON themes.id = drinks.theme_id
          WHERE drinks.id=? AND drinks.deleted_at IS NULL`
       )
         .bind(id).first();
@@ -1177,13 +1207,18 @@ async function deleteDrinkMedia(bucket: any, key: unknown) {
 }
 
 function rowToDrink(row: any) {
+  const seasonIds = String(row.season_ids_csv || "").split(",").filter(Boolean).map(Number);
+  const seasons = String(row.season_names_csv || "").split("|||").filter(Boolean);
   return {
     id: row.id,
     date: row.date,
     themeId: row.theme_id ?? null,
-    categoryId: row.category_id ?? null,
-    category_id: row.category_id ?? null,
-    category: row.category_name || "",
+    season_ids: seasonIds,
+    seasonIds,
+    seasons,
+    categoryId: seasonIds[0] ?? null,
+    category_id: seasonIds[0] ?? null,
+    category: seasons[0] || "",
     theme: row.theme_name || "",
     drink: row.drink,
     url: row.video_url,
@@ -1200,8 +1235,19 @@ async function resolveCategory(db: any, value: unknown): Promise<{ valid: boolea
   if (value === undefined || value === null || value === "") return { valid: true, id: null };
   const id = typeof value === "number" ? value : Number(value);
   if (!Number.isSafeInteger(id) || id <= 0) return { valid: false, id: null };
-  const found = await db.prepare("SELECT id FROM categories WHERE id=?").bind(id).first();
+  const found = await db.prepare("SELECT id FROM seasons WHERE id=?").bind(id).first();
   return found ? { valid: true, id } : { valid: false, id: null };
+}
+
+async function resolveSeasonIds(db: any, value: unknown): Promise<{ valid: boolean; ids: number[] }> {
+  if (value == null) value = [];
+  if (!Array.isArray(value)) return { valid: false, ids: [] };
+  const ids = [...new Set(value.map((item) => typeof item === "number" ? item : Number(item)))];
+  if (ids.some((id) => !Number.isSafeInteger(id) || id <= 0)) return { valid: false, ids: [] };
+  for (const id of ids) {
+    if (!await db.prepare("SELECT id FROM seasons WHERE id=?").bind(id).first()) return { valid: false, ids: [] };
+  }
+  return { valid: true, ids };
 }
 
 function normalizeThemeName(value: unknown): string | null {
