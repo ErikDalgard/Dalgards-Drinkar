@@ -102,6 +102,8 @@ test('opens the correct suggestion with ArrowDown and Enter', async ({ page }) =
   await search.fill('dry martini');
   await expect(page.getByRole('listbox', { name: 'Drinkförslag' }).getByRole('option')).toHaveCount(2);
   await search.press('ArrowDown');
+  // The debounced result render updates suggestion candidates after the first keypress.
+  await expect(page.locator('#count')).toHaveText('Visar 2 av 27 drinkar');
   await search.press('Enter');
   await expect(page.locator('#modal-note')).toHaveText('Den nyare versionen');
   await expect(page).toHaveURL((url) => url.searchParams.get("drink") === "202");

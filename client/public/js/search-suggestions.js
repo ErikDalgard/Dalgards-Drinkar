@@ -143,9 +143,14 @@ export function createSearchSuggestions(onSelect) {
     });
     return {
         update(drinks) {
+            const activeDrink = matches[active];
             candidates = drinks;
             syncClearButton();
             render();
+            if (activeDrink) {
+                const nextActive = matches.findIndex((drink) => String(drink.id) === String(activeDrink.id));
+                if (nextActive >= 0 && !popup.hidden) highlight(nextActive);
+            }
         },
     };
 }
