@@ -724,7 +724,7 @@ export function createFilters(themes, onChange, videos = [], onAnalytics = null,
 
         return videos.filter((v) =>
             (!theme || v.theme === theme) &&
-            (categoryId === null || Number(v.category_id ?? v.categoryId) === categoryId) &&
+            (categoryId === null || (v.season_ids || v.seasonIds || [v.category_id ?? v.categoryId]).some((id) => Number(id) === categoryId)) &&
             (!favoritesOnly || isFavorite(v.id)) &&
             (!selectedIds || selectedIds.has(String(v.id))) &&
             (spirits.length === 0 ||

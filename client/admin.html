@@ -93,11 +93,10 @@
             <option value="">Inget tema</option>
           </select>
         </div>
-        <div class="filter-group">
-          <label for="f-category">Säsong</label>
-          <select id="f-category" class="input">
-            <option value="">Ingen säsong</option>
-          </select>
+        <div class="filter-group season-multi-select" id="season-multi-select">
+          <label>Säsong</label>
+          <button type="button" class="input season-picker-toggle" id="season-picker-toggle" aria-expanded="false">Välj säsong</button>
+          <div class="season-picker-panel" id="season-picker-panel" hidden></div>
         </div>
       </div>
       <div class="filter-group full-width">
