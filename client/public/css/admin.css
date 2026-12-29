@@ -1589,7 +1589,7 @@ textarea.admin-recipe-value {
 .season-picker-chip { cursor: pointer; }
 .season-picker-chip input { position: absolute; opacity: 0; pointer-events: none; }
 .season-picker-chip span { display: block; padding: .35rem .7rem; border: 1px solid rgba(255,255,255,.28); border-radius: 999px; }
-.season-picker-chip input:checked + span { background: #e7b66c; color: #281e18; border-color: #e7b66c; }
+.season-picker-chip input:checked + span { background: var(--leaf); color: white; border-color: var(--leaf); }
 .season-picker-chip input:focus-visible + span { outline: 2px solid white; outline-offset: 2px; }
 .admin-season-banner-form { display: grid; gap: 0.75rem; }
 .season-banner-toolbar { display: flex; gap: 0.35rem; margin-bottom: 0.4rem; }
