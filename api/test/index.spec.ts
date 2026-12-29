@@ -31,6 +31,9 @@ async function list() {
     categoryId: number | null;
     category_id: number | null;
     category: string;
+    season_ids: number[];
+    seasonIds: number[];
+    seasons: string[];
   }>>();
   return drinks.map(({ themeId: _themeId, categoryId: _categoryId, category_id: _category_id, category: _category, season_ids: _season_ids, seasonIds: _seasonIds, seasons: _seasons, ...drink }) => drink);
 }
