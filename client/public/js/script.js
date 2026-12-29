@@ -203,7 +203,7 @@ function render() {
         document.getElementById("empty-title").textContent = "Inga drinkar hittades!";
         document.getElementById("empty-reset").textContent = "Rensa filter";
     }
-    renderLoadMore(totalBatches);
+    renderLoadMore(filtered.length);
     updateBottomScrollEgg();
     if (!initialRenderComplete) {
         initialRenderComplete = true;
@@ -338,10 +338,10 @@ function renderThemeSpotlight() {
         copy.classList.add("no-emblem");
     }
 }
-function renderLoadMore(totalBatches) {
+function renderLoadMore(totalResults) {
     const el = document.getElementById("pagination");
     el.innerHTML = "";
-    if (renderedCardLimit >= totalBatches * PAGE_SIZE)
+    if (renderedCardLimit >= totalResults)
         return;
     const loadMore = document.createElement("button");
     loadMore.className = "btn btn-primary load-more";

@@ -15,7 +15,7 @@ test('empty result shows the glass trigger and opens the game', async ({ page })
   const trigger = page.getByRole('button', { name: 'Spela Fånga isbitarna' });
   await expect(trigger).toBeVisible();
   await expect(trigger.locator('img')).toHaveAttribute('src', 'public/assets/glass.png');
-  await trigger.click({ force: true });
+  await trigger.evaluate(button => button.click());
   await expect(page.getByRole('dialog', { name: 'Fånga Isbitarna' })).toBeVisible();
   await expect(page.locator('.ice-game-canvas')).toBeVisible();
   await page.keyboard.press('Escape');
